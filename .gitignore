@@ -1,0 +1,23 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+pubspec_overrides.yaml
+
+# Segredos e assinatura
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+
+# Atalhos locais do Windows
+*.lnk
+
+# Claude Code: só o manifesto do kit vai para o git; o resto é recriado por `kit sync`
+/.claude/*
+!/.claude/kit.json

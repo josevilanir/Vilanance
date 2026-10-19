@@ -1,0 +1,229 @@
+import 'package:drift/drift.dart';
+import 'package:finance_core/finance_core.dart';
+
+import 'converters.dart';
+
+// Modelo de dados da §4 da spec. Dinheiro em centavos com sinal; enums
+// gravados pelo nome (`textEnum`); datas de calendário em UTC.
+
+@DataClassName('AccountRow')
+class Accounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get institution => textEnum<Institution>()();
+  TextColumn get kind => textEnum<AccountKind>()();
+  IntColumn get closingDay => integer().nullable()();
+  IntColumn get dueDay => integer().nullable()();
+
+  /// `ACCTID` do OFX, para reconhecer a conta no recebimento (R4.2).
+  TextColumn get fileAccountId => text().nullable()();
+  BoolColumn get isSystem => boolean().withDefault(const Constant(false))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CategoryRow')
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Nome do ícone Material (`restaurant`, `local_activity`…).
+  TextColumn get icon => text()();
+
+  /// Matiz OKLCH da cor da categoria (protótipo); nula = cinza neutro.
+  IntColumn get colorHue => integer().nullable()();
+  TextColumn get nature => textEnum<CategoryNature>()();
+
+  /// R3.1: aparece no "+ Lançar" e pode ter teto.
+  BoolColumn get tracked => boolean().withDefault(const Constant(false))();
+
+  /// Chave da §6 para categorias de sistema; nula nas do usuário.
+  TextColumn get systemKey => textEnum<SystemCategory>().nullable().unique()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('StatementRow')
+class Statements extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  IntColumn get referenceMonth => integer().map(const YearMonthConverter())();
+  DateTimeColumn get closingDate => dateTime().nullable()();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+  IntColumn get printedTotalCents => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Status do lote (§4 ImportBatch.status).
+enum BatchStatus { staging, confirmed, discarded, undone }
+
+@DataClassName('ImportBatchRow')
+class ImportBatches extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().nullable().references(Accounts, #id)();
+  TextColumn get statementId => text().nullable().references(Statements, #id)();
+  TextColumn get fileName => text()();
+
+  /// R5.1: arquivo repetido. Não é único: um lote desfeito pode voltar.
+  TextColumn get fileHash => text()();
+  TextColumn get format => text()();
+  TextColumn get status => textEnum<BatchStatus>()();
+  DateTimeColumn get periodStart => dateTime().nullable()();
+  DateTimeColumn get periodEnd => dateTime().nullable()();
+  IntColumn get readCount => integer().withDefault(const Constant(0))();
+  IntColumn get ignoredCount => integer().withDefault(const Constant(0))();
+
+  /// R4.5: linhas ignoradas com motivo, em JSON.
+  TextColumn get ignoredLines => text().withDefault(const Constant('[]'))();
+
+  /// R4.8: etapa do wizard (1 a 5) para retomar onde parou.
+  IntColumn get wizardStep => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get confirmedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('InstallmentGroupRow')
+class InstallmentGroups extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  TextColumn get cleanDescription => text()();
+  IntColumn get totalInstallments => integer()();
+  IntColumn get installmentAmountCents => integer()();
+  DateTimeColumn get purchaseDate => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('TransactionRow')
+@TableIndex(name: 'tx_account_date', columns: {#accountId, #purchaseDate})
+@TableIndex(name: 'tx_competence', columns: {#competence})
+@TableIndex(name: 'tx_reconciliation', columns: {#reconciliationStatus})
+@TableIndex(name: 'tx_batch', columns: {#batchId})
+class Transactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  TextColumn get statementId => text().nullable().references(Statements, #id)();
+
+  /// Nulo = manual lançado fora do wizard.
+  TextColumn get batchId => text().nullable().references(ImportBatches, #id)();
+  TextColumn get origin => textEnum<TransactionOrigin>()();
+  DateTimeColumn get purchaseDate => dateTime()();
+
+  /// R1: mês de competência, calculado ao gravar.
+  IntColumn get competence => integer().map(const YearMonthConverter())();
+
+  /// R6.1: texto como veio do banco; nulo no manual.
+  TextColumn get originalDescription => text().nullable()();
+  TextColumn get cleanDescription => text()();
+  IntColumn get amountCents => integer()();
+  TextColumn get type => textEnum<TransactionType>()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+
+  /// R2.2.
+  BoolColumn get ownTransfer => boolean().withDefault(const Constant(false))();
+  TextColumn get installmentGroupId =>
+      text().nullable().references(InstallmentGroups, #id)();
+  IntColumn get installmentNumber => integer().nullable()();
+  IntColumn get installmentTotal => integer().nullable()();
+  TextColumn get originalCurrency => text().nullable()();
+  IntColumn get originalAmountCents => integer().nullable()();
+  TextColumn get recordStatus => textEnum<RecordStatus>()();
+
+  /// Revisão do lote (Etapa 4).
+  BoolColumn get includedInBatch =>
+      boolean().withDefault(const Constant(true))();
+  TextColumn get duplicateFlag =>
+      textEnum<DedupFlag>().withDefault(Constant(DedupFlag.none.name))();
+  TextColumn get duplicateOfId => text().nullable()();
+
+  /// Só manuais (R9.4, R11).
+  TextColumn get reconciliationStatus =>
+      textEnum<ReconciliationStatus>().nullable()();
+
+  /// No manual conciliado: o importado que o substituiu. No importado: o
+  /// manual que ele absorveu.
+  TextColumn get reconciledWithId => text().nullable()();
+  TextColumn get pairKind => textEnum<PairKind>().nullable()();
+
+  /// R5.2.
+  TextColumn get dedupHash => text().nullable()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('MerchantRuleRow')
+class MerchantRules extends Table {
+  TextColumn get id => text()();
+  TextColumn get pattern => text()();
+  TextColumn get matchType => textEnum<RuleMatchType>()();
+  TextColumn get cleanName => text().nullable()();
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
+
+  /// Só `user` e `learned` são gravadas; as de sistema vêm do código.
+  TextColumn get origin => textEnum<RuleOrigin>()();
+  IntColumn get priority => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('BudgetRow')
+class Budgets extends Table {
+  TextColumn get id => text()();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get kind => textEnum<BudgetKind>()();
+  IntColumn get basisPoints => integer().nullable()();
+  IntColumn get amountCents => integer().nullable()();
+  IntColumn get validFrom => integer().map(const YearMonthConverter())();
+  IntColumn get validUntil =>
+      integer().map(const YearMonthConverter()).nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Configurações (§4 Settings). Linha única, id = 1.
+///
+/// `INTEGER PRIMARY KEY` é apelido do `rowid` no SQLite e ignora o `DEFAULT`:
+/// o `CHECK` é o que garante a linha única.
+@DataClassName('SettingsRow')
+class AppSettings extends Table {
+  // A DSL do Drift referencia a própria coluna no CHECK; não há recursão.
+  // ignore: recursive_getters
+  IntColumn get id => integer().check(id.equals(1))();
+  BoolColumn get biometricsEnabled =>
+      boolean().withDefault(const Constant(false))();
+
+  /// R13.2: rebloqueio após 30 s em segundo plano.
+  IntColumn get lockAfterSeconds => integer().withDefault(const Constant(30))();
+
+  /// R13.5.
+  BoolColumn get discreetMode => boolean().withDefault(const Constant(false))();
+  BoolColumn get onboardingDone =>
+      boolean().withDefault(const Constant(false))();
+
+  /// R10.3: base para tetos em %.
+  IntColumn get referenceIncomeCents => integer().nullable()();
+
+  /// R9.3: última conta usada no "+ Lançar".
+  TextColumn get lastManualAccountId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -1,0 +1,27 @@
+/// Regras de negócio do Vilanance (spec `docs/proposta-app-financas.md`).
+///
+/// Dart puro: sem Flutter, sem banco, sem I/O. Dinheiro é `int` em centavos com
+/// sinal (negativo = saída).
+library;
+
+export 'src/accounts/account_kind.dart';
+export 'src/budgets/budget.dart';
+export 'src/budgets/budget_evaluation.dart';
+export 'src/calendar/calendar_date.dart';
+export 'src/calendar/year_month.dart';
+export 'src/categories/system_category.dart';
+export 'src/competence/competence.dart';
+export 'src/coverage/coverage.dart';
+export 'src/dedup/dedup.dart';
+export 'src/installments/installment.dart';
+export 'src/merchants/apply_scope.dart';
+export 'src/merchants/merchant_normalizer.dart';
+export 'src/merchants/merchant_rule.dart';
+export 'src/merchants/system_merchant_rules.dart';
+export 'src/reconciliation/pair_outcome.dart';
+export 'src/reconciliation/reconcile.dart';
+export 'src/reconciliation/reconciliation_models.dart';
+export 'src/summary/month_summary.dart';
+export 'src/text/text_folding.dart';
+export 'src/transactions/manual_entry_rules.dart';
+export 'src/transactions/transaction_enums.dart';

@@ -1,0 +1,55 @@
+{
+  "schema": "claude-kit.install.v1",
+  "installedAt": "2026-10-19T23:04:47.186Z",
+  "buckets": [
+    "stack/flutter-dart",
+    "cross/delivery",
+    "cross/testing"
+  ],
+  "evidence": [
+    {
+      "bucket": "stack/flutter-dart",
+      "label": "pubspec.yaml",
+      "where": "pubspec.yaml"
+    }
+  ],
+  "skills": [
+    "code-reviewer",
+    "coding-standards",
+    "dart-flutter-patterns",
+    "flutter-dart-code-review",
+    "git-workflow",
+    "github-ops",
+    "production-audit",
+    "repo-scan",
+    "tdd-workflow",
+    "terminal-ops"
+  ],
+  "agents": [
+    "code-simplifier",
+    "dart-build-resolver",
+    "flutter-reviewer",
+    "refactor-cleaner",
+    "silent-failure-hunter"
+  ],
+  "rules": [
+    "ecc-common-agents",
+    "ecc-common-code-review",
+    "ecc-common-coding-style",
+    "ecc-common-development-workflow",
+    "ecc-common-git-workflow",
+    "ecc-common-hooks",
+    "ecc-common-patterns",
+    "ecc-common-performance",
+    "ecc-common-security",
+    "ecc-common-testing",
+    "vilanir-backend-layers",
+    "vilanir-backend-pillars",
+    "vilanir-ci-workflows",
+    "vilanir-dependencies",
+    "vilanir-frontend-components",
+    "vilanir-prisma-schema",
+    "vilanir-testing",
+    "vilanir-typescript-core"
+  ]
+}

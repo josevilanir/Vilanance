@@ -1,0 +1,10 @@
+name: vilanance_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.9.2
+
+workspace:
+  - app
+  - packages/statement_parser
+  - packages/finance_core

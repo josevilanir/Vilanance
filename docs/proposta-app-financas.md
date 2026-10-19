@@ -1,0 +1,757 @@
+# App de Finanças Pessoais — Especificação v0.1
+
+> Documento de referência para o system design e a implementação.
+> Define **o que** o app faz, **quais regras** valem e **o que cada tela faz**.
+> Todas as regras estão **decididas**. Itens marcados **[v0.2]** ou posteriores estão fora da v0.1.
+
+---
+
+## Sumário
+
+1. Visão geral
+2. Escopo e decisões técnicas
+3. Glossário
+4. Entidades de domínio
+5. Regras de negócio
+6. Categorias iniciais
+7. Mapa de telas e navegação
+8. Especificação das telas
+9. Fluxos ponta a ponta
+10. Roadmap
+11. Pendências
+
+---
+
+## 1. Visão geral
+
+App Android para controlar os gastos que a pessoa **quer** controlar, sem obrigá-la a registrar tudo.
+
+### A ideia central: dois tipos de gasto
+
+| | **Gastos acompanhados** | **Gastos não acompanhados** |
+|---|---|---|
+| O que são | Gastos que dependem de escolha e que a pessoa quer segurar | Gastos inevitáveis ou ocasionais |
+| Exemplos | Saídas, restaurantes, delivery, compras online, lazer | Uber, gasolina, contas, mercado, farmácia |
+| Como entram no app | **Lançados à mão no dia a dia** (e confirmados depois pela fatura) | **Só pela fatura/extrato**, no fechamento |
+| Teto | Sim, opcional por categoria | Não |
+| Quando aparecem nos números | Na hora em que são lançados | Quando a fatura é recebida |
+
+O tipo é uma configuração **da categoria**. O usuário escolhe quais categorias acompanha.
+
+### O mês em dois momentos
+
+```
+Dia 1 ─────────── durante o mês ───────────► Fechamento da fatura ──► Mês completo
+   │                                              │
+   │  "+ Lançar" a cada saída/compra              │  "Receber" a fatura do cartão
+   │  acompanhando a barra de cada teto           │  O app concilia: o que já foi lançado
+   │  (R$ 100... R$ 150... R$ 280 de R$ 450)      │  conta uma vez só; o resto entra
+   │                                              │  como gasto não acompanhado
+```
+
+1. **Durante o mês — Lançar.** No dia 1 os contadores zeram. A cada gasto acompanhado, a pessoa toca em **"+ Lançar"**, informa valor, categoria e como pagou, e vê na hora quanto já gastou de cada teto.
+2. **No fechamento — Receber e conciliar.** Quando a fatura fecha, a pessoa exporta o arquivo no app do banco e compartilha com o app. O **Wizard de Recebimento** lê a fatura e **concilia**: cada lançamento manual que aparece na fatura (mesma data, mesmo valor) é unido ao lançamento do banco e **conta uma vez só**. Os gastos não acompanhados (Uber, gasolina) entram nessa hora. O mês passa a mostrar **tudo** o que foi gasto e para onde foi.
+
+### Princípios
+
+1. **Controlar só o que importa.** Ninguém precisa lançar o Uber. O app pede esforço só onde a pessoa quer controle.
+2. **Nada conta duas vezes.** A conciliação entre manual e fatura é a regra mais importante do app.
+3. **Os números precisam bater com o banco.** Depois do fechamento, o total do cartão confere com a fatura.
+4. **Lançar em 5 segundos.** Valor, categoria, pronto. O resto tem padrão.
+5. **Nada sai do aparelho na v0.1.** Sem backend, sem sync, sem IA na nuvem.
+6. **O app aprende.** Correções de nome e categoria viram regra.
+
+---
+
+## 2. Escopo e decisões técnicas
+
+### Escopo da v0.1
+
+| Item | Decisão |
+|---|---|
+| Plataforma | Android |
+| Bancos | Nubank e Banco do Brasil |
+| Formatos | CSV e OFX (PDF fica para a v0.2) |
+| Armazenamento | Local, banco criptografado |
+| Backend / sync | Fora da v0.1 |
+
+### Decisões técnicas
+
+- Flutter, Android primeiro.
+- Banco local **Drift + SQLCipher**; chave no `flutter_secure_storage`.
+- Estado com **Riverpod**.
+- Motor de leitura como **pacote Dart puro** (`packages/statement_parser`), sem Flutter nem banco de dados, testado com arquivos reais anonimizados.
+- **Motor de conciliação** também isolado e testável (`packages/reconciliation` ou módulo de domínio puro), por ser a regra mais crítica.
+- Dinheiro sempre em **centavos (`int`)**. Sinal: negativo = saída, positivo = entrada.
+- IDs em UUID.
+- Importação por **file picker** e **share sheet do Android**.
+- Biometria com `local_auth`; proteção de tela com `FLAG_SECURE`.
+- Design system: **Finanças Suíço** (minimalismo suíço sobre Material 3).
+
+---
+
+## 3. Glossário
+
+| Termo | Significado |
+|---|---|
+| **Categoria acompanhada** | Categoria que o usuário quer controlar no dia a dia. Aparece no "+ Lançar" e pode ter teto. |
+| **Categoria não acompanhada** | Categoria de gasto inevitável ou ocasional. Entra normalmente só pela fatura/extrato. |
+| **Lançamento manual** | Lançamento criado pelo usuário no "+ Lançar". |
+| **Lançamento importado** | Lançamento lido de um arquivo do banco. |
+| **Conciliação** | Processo que une um lançamento manual ao lançamento importado correspondente, para contar uma vez só. |
+| **Par** | Um manual + um importado que representam o mesmo gasto. Pode ser **automático** ou **sugerido**. |
+| **Aguardando fatura** | Manual feito no cartão ou numa conta que ainda não teve o arquivo recebido cobrindo aquela data. |
+| **Não encontrado** | Manual cuja data está dentro do período de um arquivo recebido, mas sem par nele. |
+| **Não lançado** | Gasto importado numa categoria acompanhada que não tinha lançamento manual (o usuário esqueceu de lançar). |
+| **Conta** | Origem de lançamentos: cartão de crédito, conta corrente ou Carteira (dinheiro). |
+| **Carteira** | Conta de sistema para dinheiro em espécie. Nunca recebe arquivo, então nunca concilia. |
+| **Fatura** | Lançamentos de um cartão com fechamento, vencimento e total impresso. |
+| **Lote** | Tudo o que entra por um Wizard de Recebimento. |
+| **Período do lote** | Intervalo de datas coberto pelo arquivo (primeira à última data). |
+| **Staging** | Estado do lote antes da confirmação. Nada em staging aparece nos números. |
+| **Cobertura** | Até que data cada conta já teve arquivo recebido. Define se um mês está completo. |
+| **Mês parcial / completo** | Parcial: ainda falta receber arquivo de alguma conta para cobrir o mês. Completo: todas as contas importáveis cobertas até o último dia do mês. |
+| **Teto** | Limite mensal de uma categoria acompanhada, em % das entradas ou em valor fixo. |
+| **Regra** | Associação aprendida entre um estabelecimento e um nome limpo e/ou categoria. |
+| **Descrição original / limpa** | Texto como veio do banco (`PAG*JoseDaSilva`) / texto exibido (`Jose Da Silva`). |
+| **Competência** | O mês ao qual um lançamento pertence para fins de soma. |
+
+---
+
+## 4. Entidades de domínio
+
+Visão conceitual para guiar o modelo de dados. Os nomes de campos são sugestões.
+
+### Conta (`Account`)
+| Campo | Descrição |
+|---|---|
+| id, nome | — |
+| instituição | Nubank, Banco do Brasil, Outro, Nenhuma (Carteira) |
+| tipo | Cartão de crédito, Conta corrente, Carteira |
+| diaFechamento, diaVencimento | Só cartão |
+| importável | `false` para a Carteira; `true` para as demais |
+| coberturaAté | Última data coberta por um arquivo recebido e confirmado (derivado dos lotes) |
+| sistema, arquivada | — |
+
+### Categoria (`Category`)
+| Campo | Descrição |
+|---|---|
+| id, nome, ícone, cor | — |
+| natureza | Gasto ou Entrada |
+| **acompanhada** | `true` = aparece no "+ Lançar" e pode ter teto (só categorias de gasto) |
+| sistema, arquivada | — |
+
+### Lançamento (`Transaction`)
+| Campo | Descrição |
+|---|---|
+| id, contaId, faturaId, loteId | loteId nulo = manual |
+| origem | `importado` ou `manual` |
+| dataCompra | — |
+| competência | Mês calculado pela R1 (derivado) |
+| descriçãoOriginal, descriçãoLimpa | Manual: descriçãoOriginal nula |
+| valorCentavos | Com sinal |
+| tipo | compra, estorno, tarifa, iof, pagamentoFatura, transferênciaEntrada, transferênciaSaída, entrada, ajuste |
+| categoriaId | — |
+| transferênciaPrópria | R2.2 |
+| grupoParcelasId, parcelaNúmero, parcelaTotal | R7 |
+| moedaOriginal, valorOriginalCentavos | Compra internacional |
+| status | `staging` ou `confirmado` |
+| incluídoNoLote, marcaDuplicata, duplicataDeId | Revisão do lote |
+| **statusConciliação** | Só manuais: `semConciliação` (Carteira), `aguardando`, `conciliado`, `naoEncontrado` |
+| **conciliadoComId** | No manual conciliado: o importado que o substituiu. No importado: o manual que ele absorveu. |
+| **tipoPar** | `automatico` ou `sugerido` (para auditoria e desfazer) |
+| hashDedup, observação, criadoEm | — |
+
+> **Como a conciliação é guardada:** o manual **não é apagado**. Ele fica com `statusConciliação = conciliado`, sai de todas as somas e aponta para o importado. Isso permite desfazer o par ou desfazer o recebimento e restaurar o manual (R11.10, R11.11).
+
+### Fatura, Lote, Grupo de parcelas, Regra
+Como antes:
+- **Fatura (`Statement`)**: id, contaId, mêsReferência, dataFechamento, dataVencimento, totalImpresso.
+- **Lote (`ImportBatch`)**: id, contaId, faturaId, nomeArquivo, hashArquivo, formato, status (`staging`, `confirmado`, `descartado`, `desfeito`), períodoInício, períodoFim, qtdLidos, qtdIgnorados, linhasIgnoradas, etapaAtualWizard (1 a 5), criadoEm, confirmadoEm.
+- **Grupo de parcelas (`InstallmentGroup`)**: id, contaId, descriçãoLimpa, totalParcelas, valorParcelaCentavos, dataCompra.
+- **Regra (`MerchantRule`)**: id, padrão, tipoCorrespondência, nomeLimpo, categoriaId, origem, prioridade, criadaEm.
+
+### Teto (`Budget`)
+| Campo | Descrição |
+|---|---|
+| id, categoriaId | Só categorias **acompanhadas**; um teto ativo por categoria |
+| tipo | `percentual` ou `valorFixo` |
+| percentual, valorCentavos | — |
+| vigenteDesde, vigenteAté | R10.6 |
+
+### Configurações (`Settings`)
+Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de referência, última conta usada no "+ Lançar".
+
+---
+
+## 5. Regras de negócio
+
+### 5.1 Competência
+
+- **R1.1** Os gastos são agrupados pela **data da compra**, não pelo vencimento da fatura.
+- **R1.2** Conta corrente e Carteira usam a data do lançamento.
+- **R1.3** **Parcelas:** cada parcela pertence ao mês `data da compra + (n − 1) meses`.
+- **R1.4** Sem data original da compra no arquivo, usa-se a data disponível.
+- **R1.5** A visão por fatura existe só no detalhe do cartão (T08), para conferência do total.
+- **R1.6** **Consequência importante:** como a fatura fecha no meio do mês (ex.: dia 25), as compras de 26 a 31 de outubro só chegam na fatura de novembro. Um mês só fica **completo** depois que o arquivo seguinte cobrir até o último dia dele (R12).
+
+### 5.2 O que conta como gasto
+
+| Tipo de lançamento | Entra no gasto do mês? | Regra |
+|---|---|---|
+| Compra (manual ou importada) | Sim | Uma vez só, mesmo que exista manual e importado (R11) |
+| Estorno | Sim, abatendo | Abate na categoria da compra original |
+| IOF, juros, anuidade, tarifa | Sim | Categoria "Tarifas e Juros" |
+| "Pagamento recebido" na fatura | Não | Só para conferir o total |
+| Pagamento de fatura no extrato | Depende | R2.1 |
+| Transferência entre contas próprias | Não | R2.2 |
+| Pix/TED para terceiros | Sim | Categoria sugerida ou "Transferências" |
+| Salário, rendimento, Pix recebido | Não, é entrada | Conta para o saldo |
+| Manual conciliado | Não | Quem conta é o importado que o absorveu |
+
+- **R2.1** Pagamento de fatura no extrato só é ignorado se o cartão estiver cadastrado; senão conta como gasto em "Fatura não detalhada".
+- **R2.2** Transferências entre contas próprias são marcadas manualmente e saem das somas.
+- **R2.3** Saldo do mês = entradas − gastos, sem pagamentos de fatura e transferências próprias.
+
+### 5.3 Categorias acompanhadas
+
+- **R3.1** Toda categoria de gasto é **acompanhada** ou **não acompanhada**. O usuário escolhe no onboarding e pode mudar a qualquer momento em Categorias (T09).
+- **R3.2** Por padrão são acompanhadas: **Restaurantes e Delivery, Lazer e Compras**.
+- **R3.3** Só categorias acompanhadas podem ter **teto** (R10). Uma categoria acompanhada sem teto é permitida: o usuário só acompanha quanto gastou.
+- **R3.4** Deixar de acompanhar uma categoria **encerra o teto** dela e a tira do "+ Lançar". Lançamentos existentes não mudam.
+- **R3.5** O formulário "+ Lançar" mostra as categorias acompanhadas em destaque. As demais ficam recolhidas em **"Outras categorias"**: não são bloqueadas (um Uber pago em dinheiro precisa poder ser lançado), mas não poluem o fluxo principal.
+- **R3.6** Categorias de entrada nunca são acompanhadas.
+
+### 5.4 Lançamento manual
+
+- **R9.1** Criado pelo botão central **"+ Lançar"**, de qualquer tela.
+- **R9.2** Campos: **valor**, **categoria**, **como pagou** (conta) e **data**. Opcionais: descrição, parcelas, observação, transferência própria, tipo entrada.
+- **R9.3** Padrões para lançar em 5 segundos: data = hoje; conta = última usada; tipo = gasto; descrição = nome da categoria se ficar vazia.
+- **R9.4** **Como pagou** define se o lançamento será conciliado:
+  | Como pagou | statusConciliação inicial | Conciliado com |
+  |---|---|---|
+  | Cartão de crédito (Nubank, BB) | `aguardando` | A fatura daquele cartão |
+  | Conta (Pix/débito) | `aguardando` | O extrato daquela conta |
+  | Dinheiro (Carteira) | `semConciliação` | Nunca |
+- **R9.5** Lançamentos manuais são **confirmados na hora** e entram em todos os números imediatamente.
+- **R9.6** Manual tem a etiqueta "Manual" enquanto não for conciliado.
+- **R9.7** Manual parcelado (ex.: R$ 1.200 em 10x) gera um grupo com 10 parcelas manuais de R$ 120, uma por mês (R1.3), cada uma `aguardando` a sua fatura.
+- **R9.8** Manuais passam pelas regras de categorização: descrição com regra preenche a categoria.
+- **R9.9** Sugestões de descrição a partir dos estabelecimentos conhecidos e botão "Salvar e lançar outro".
+- **R9.10** Ao escolher uma categoria com teto, o formulário mostra a prévia do teto (R10.9).
+- **R9.11** Data no futuro não é permitida. Data num mês já **completo** é permitida, com aviso.
+
+### 5.5 Recebimento e lotes
+
+- **R4.1** Cada Wizard de Recebimento gera um **lote** em staging.
+- **R4.2** Banco e formato detectados pelo conteúdo do arquivo; se a conta não for identificada, o usuário escolhe.
+- **R4.3** Nada em staging aparece nos números fora do wizard.
+- **R4.4** Um lote é **confirmado** (passa a valer) ou **descartado** (tudo apagado; nenhum manual é afetado).
+- **R4.5** Linhas não entendidas não somem em silêncio: "X lidos, Y ignorados".
+- **R4.6** Lote confirmado pode ser **desfeito** no histórico (R11.11).
+- **R4.7** Só existe **um lote em staging por vez**.
+- **R4.8** O progresso do wizard é salvo a cada alteração; sair não perde nada.
+- **R4.9** Formatos da v0.1 (sujeitos a confirmação com arquivos reais):
+  - Nubank: CSV da fatura; CSV e/ou OFX do extrato da conta.
+  - Banco do Brasil: OFX do extrato da conta corrente.
+  - Fatura do cartão BB: provavelmente só PDF → v0.2.
+- **R4.10** No wizard, o usuário pode adicionar um lançamento esquecido ("Esqueceu algo?"); ele entra no lote como manual já conciliado com nada (`semConciliação` se Carteira, senão vale a regra normal) e segue o destino do lote.
+
+### 5.6 Deduplicação entre importados
+
+- **R5.1** Mesmo arquivo (mesmo hash) → aviso "Este arquivo já foi recebido em DD/MM", sem criar lote.
+- **R5.2** Impressão digital do lançamento importado: conta + data + valor + descrição normalizada + número da parcela.
+- **R5.3** **Já existe** (mesma impressão digital de um importado confirmado): aparece desmarcado.
+- **R5.4** **Possível duplicata** (outro importado da mesma conta, mesmo valor, até 1 dia, descrição diferente): aparece marcado; o usuário decide.
+- **R5.5** Deduplicação compara só a mesma conta. A comparação com **manuais** não é deduplicação: é conciliação (R11).
+
+### 5.7 Conciliação (manual × importado)
+
+A regra mais importante do app: **o que foi lançado à mão e depois aparece no arquivo do banco conta uma vez só.**
+
+- **R11.1 Quando roda.** Ao entrar na Etapa 3 do wizard, para cada lançamento importado do lote, contra os manuais da **mesma conta** com status `aguardando` ou `naoEncontrado`.
+- **R11.2 Par automático.** Mesma conta, **mesma data** e **mesmo valor** (centavo a centavo). Une sem perguntar.
+- **R11.3 Par sugerido.** Mesma conta e qualquer uma das combinações:
+  - data com até **3 dias** de diferença e mesmo valor; ou
+  - mesma data (ou até 3 dias) e valor com diferença de até **10% ou R$ 5,00** (o que for maior) — cobre gorjeta, frete, arredondamento.
+
+  O par sugerido vem **pré-selecionado para unir**, destacado, e o usuário pode separar com um toque.
+- **R11.4 Desempate.** Se um importado tiver vários candidatos, vence o de menor diferença de data, depois de valor, depois o mais antigo. Cada manual e cada importado participa de **no máximo um par**. Dois ingressos de cinema iguais no mesmo dia formam dois pares, um a um.
+- **R11.5 Parcelas.** A parcela manual `n/N` concilia com a parcela importada `n/N` do mesmo valor (R11.2/R11.3 sobre a parcela). Se o manual foi lançado à vista e a fatura veio parcelada (ou o contrário), vira par **sugerido** com o aviso "Lançado à vista, veio parcelado em 10x"; ao unir, o grupo de parcelas do importado prevalece.
+- **R11.6 Resultado da união.** Fica **um** lançamento, o importado, com:
+  | Campo | Vem de |
+  |---|---|
+  | Valor, data, conta, fatura, parcela, descrição original | **Importado** (é o dado real do banco) |
+  | Descrição limpa, categoria, observação | **Manual** (foi o usuário que escolheu) |
+
+  O manual fica `conciliado`, fora das somas, ligado ao importado. No detalhe aparece "Lançado por você em 12/10 como R$ 80,00".
+- **R11.7 Valor divergente.** Se o par uniu valores diferentes, o gasto passa a valer o da fatura e a diferença aparece no resumo da Etapa 5 ("Ajuste de + R$ 2,50 em 3 lançamentos"). Tetos são recalculados com o valor real.
+- **R11.8 Manual sem par.**
+  - Data do manual **depois do fim do período do lote** → continua `aguardando` ("Aguardando próxima fatura"). É o caso normal das compras depois do fechamento.
+  - Data **dentro do período** → vira `naoEncontrado` e aparece na Etapa 3 com as ações: **"Manter"** (pode ter ido para outra conta ou ainda não ter sido processado), **"Mudar conta"**, **"Excluir"** (compra cancelada). Continua contando nos números enquanto existir.
+- **R11.9 Não lançado.** Importado numa **categoria acompanhada** sem par manual é marcado **"Não lançado"** na Etapa 3. É informativo: conta normalmente no teto, e mostra ao usuário o que escapou do controle diário.
+- **R11.10 Desfazer um par.** No detalhe do lançamento (T04) ou na Etapa 3, "Separar": o manual volta a `aguardando`/`naoEncontrado` e os dois passam a contar separados (o usuário decide o que excluir).
+- **R11.11 Desfazer recebimento.** Apaga os importados do lote e **restaura** todos os manuais que eles tinham absorvido para `aguardando`. Nenhum lançamento manual é perdido.
+- **R11.12 Carteira.** Manuais na Carteira nunca entram na conciliação.
+
+### 5.8 Cobertura e mês completo
+
+- **R12.1** A **cobertura** de uma conta importável é a maior data `períodoFim` entre seus lotes confirmados.
+- **R12.2** Um mês está **completo** quando todas as contas importáveis ativas têm cobertura até o último dia do mês. Caso contrário, está **parcial**.
+- **R12.3** No mês parcial, o Dashboard mostra o total com a etiqueta **"Parcial"** e diz o que falta ("Falta a fatura do Nubank de novembro para fechar os dias 26 a 31").
+- **R12.4** O mês atual é sempre parcial; o Dashboard o mostra como **"Em andamento"**.
+- **R12.5** Contas sem nenhum lote recebido não bloqueiam o status "completo" de meses anteriores à criação da conta.
+
+### 5.9 Higienização de nomes
+
+- **R6.1** A descrição original é sempre guardada.
+- **R6.2** Ordem: regra do usuário → normalização (maiúsculas, sem acento, espaços) → remoção de prefixos de adquirentes (`IFD*`, `PAG*`, `MP*`, `MERCADOPAGO*`, `PG *`, `EC *`, `SUMUP *`, `PICPAY*`, `EBN*`, `HTM*`, lista expansível) → remoção de marcadores de parcela → remoção de cidade/UF final → regra de sistema (`IFD*IFOOD` → "iFood") → Title Case.
+- **R6.3** Lançamento conciliado mantém a descrição limpa do manual (R11.6).
+
+### 5.10 Categorização e regras de memória
+
+- **R7.1** Categoria sugerida: regra do usuário → regra de sistema → sem categoria.
+- **R7.2** Ao mudar categoria (ou renomear), o app pergunta: **Só este / Este e os próximos / Todos**. "Este e os próximos" cria regra; "Todos" cria e atualiza os confirmados com a mesma descrição limpa. Dentro do wizard, também aplica aos itens do lote.
+- **R7.3** Regras do usuário vencem as de sistema; excluir regra não altera lançamentos.
+- **R7.4** Lançamento sem categoria ao confirmar o lote vai para "Outros" (com aviso antes).
+- **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa.
+
+### 5.11 Parcelas
+
+- **R8.1** Parcelas identificadas pelo texto (`2/10`, `Parcela 2/10`, `PARC 02/10`).
+- **R8.2** Agrupamento: mesma conta, descrição limpa, total de parcelas e valor da parcela.
+- **R8.3** Competência pela R1.3.
+- **R8.4 [v0.2]** Projeção de parcelas futuras de compras importadas.
+
+### 5.12 Tetos de gastos
+
+- **R10.1** Um teto mensal por **categoria acompanhada** (R3.3).
+- **R10.2** Tipos: **percentual** das entradas do mês ou **valor fixo**.
+- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (Ajustes); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, o onboarding sugere cadastrar a renda de referência.
+- **R10.4** Consumo = gasto da categoria no mês pela competência, contando manuais `aguardando`/`naoEncontrado` e importados, **sem duplicar conciliados**.
+- **R10.5** Faixas: **Dentro** até 79% (`positive`) · **Atenção** 80–100% (`warning`) · **Estourado** acima de 100% (`danger`) · **Aguardando** sem base.
+- **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
+- **R10.7** Tetos percentuais somando mais de 100% geram aviso, mas podem ser salvos.
+- **R10.8** **Prévia no wizard** (Etapa 5): como cada teto fica se o lote for confirmado, já considerando a conciliação (manuais unidos não somam de novo) e os "Não lançados".
+- **R10.9** **Prévia no "+ Lançar"**: consumo atual → depois de salvar.
+- **R10.10** Avisos visuais dentro do app na v0.1; notificações ficam para depois.
+- **R10.11** Sem acúmulo de sobra entre meses.
+
+### 5.13 Privacidade e segurança
+
+- **R13.1** Biometria (ou PIN do aparelho) ao abrir.
+- **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
+- **R13.3** `FLAG_SECURE`: conteúdo oculto em apps recentes e capturas.
+- **R13.4** Dados criptografados no aparelho; nada enviado a servidor.
+- **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado.
+- **R13.6** Apagar todos os dados, com confirmação dupla.
+
+---
+
+## 6. Categorias iniciais
+
+Categorias de sistema não podem ser excluídas, só renomeadas, recoloridas, arquivadas ou ter o acompanhamento alterado.
+
+### Gastos
+
+| Categoria | Exemplos | Acompanhada por padrão |
+|---|---|---|
+| Restaurantes e Delivery | iFood, restaurantes, bares, cafés | **Sim** |
+| Lazer | Cinema, shows, saídas, jogos, passeios | **Sim** |
+| Compras | Roupas, eletrônicos, compras online, marketplace | **Sim** |
+| Mercado | Supermercado, atacarejo, padaria, feira | Não |
+| Transporte | Uber, 99, combustível, estacionamento, ônibus | Não |
+| Moradia | Aluguel, condomínio, IPTU, manutenção | Não |
+| Contas e Serviços | Luz, água, gás, internet, celular | Não |
+| Assinaturas | Netflix, Spotify, apps, nuvem | Não |
+| Saúde | Farmácia, consultas, exames, plano | Não |
+| Educação | Cursos, livros, faculdade | Não |
+| Cuidados Pessoais | Barbearia, salão, cosméticos, academia | Não |
+| Viagem | Passagens, hospedagem | Não |
+| Pets | Ração, veterinário, pet shop | Não |
+| Presentes e Doações | Presentes, dízimo, ofertas | Não |
+| Tarifas e Juros | IOF, anuidade, juros, tarifas | Não (não pode ser acompanhada) |
+| Transferências | Pix/TED para terceiros | Não |
+| Fatura não detalhada | Pagamento de fatura de cartão não cadastrado | Não (não pode ser acompanhada) |
+| Outros | Fallback | Não |
+
+### Entradas
+
+Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
+
+---
+
+## 7. Mapa de telas e navegação
+
+### Inventário
+
+| ID | Tela | Tipo | Acesso |
+|---|---|---|---|
+| T00 | Bloqueio | Tela cheia | Ao abrir e ao voltar do segundo plano |
+| T01 | Onboarding | Fluxo em 5 passos | Primeira execução |
+| T02 | Início (Dashboard) | Aba | Barra inferior |
+| T03 | Transações | Aba | Barra inferior; atalhos do Início |
+| T04 | Detalhe do lançamento | Tela empilhada | T03, wizard |
+| T05 | Wizard de Recebimento (5 etapas) | Fluxo em tela cheia | Aba Receber; share sheet; aviso no Início |
+| T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão central da barra**, de qualquer aba |
+| T07 | Ajustes | Aba | Barra inferior |
+| T08 | Contas | Tela empilhada | T07 |
+| T09 | Categorias | Tela empilhada | T07 |
+| T10 | Regras de estabelecimentos | Tela empilhada | T07 |
+| T11 | Histórico de recebimentos | Tela empilhada | T07, aba Receber |
+| T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
+| D01 | Diálogo "Aplicar para outros" | Diálogo | T04, wizard |
+
+### Navegação principal
+
+Barra inferior com 5 itens: **Início · Transações · [+ Lançar] · Receber · Ajustes**.
+
+- **+ Lançar** é o botão central em destaque: é a ação do dia a dia.
+- **Receber** é uma aba comum: é a ação do fechamento. Mostra um badge quando há lote pendente.
+
+```mermaid
+flowchart TD
+    Start([Abrir app]) --> T00[T00 Bloqueio]
+    T00 -->|1ª execução| T01[T01 Onboarding]
+    T00 --> T02
+    T01 --> T02[T02 Início]
+
+    Share([Share sheet do Android]) --> T00
+    T00 -.->|arquivo recebido| T05
+
+    NAV{{Barra inferior}}
+    T02 --> NAV
+    NAV --> T03[T03 Transações]
+    NAV -->|+ Lançar| T06[T06 Lançar]
+    NAV -->|Receber| T05[T05 Wizard de Recebimento]
+    NAV --> T07[T07 Ajustes]
+
+    T02 -->|Continuar recebimento| T05
+    T02 -->|Tetos| T12
+    T03 --> T04[T04 Detalhe]
+    T04 --> D01[D01 Aplicar para outros]
+
+    subgraph Wizard [T05 Wizard de Recebimento]
+        E1[1 Receber] --> E2[2 Leitura]
+        E2 --> E3[3 Conciliar]
+        E3 --> E4[4 Revisar]
+        E4 --> E5[5 Confirmar]
+    end
+    E5 -->|Confirmar| T02
+
+    T07 --> T08[T08 Contas]
+    T07 --> T09[T09 Categorias]
+    T07 --> T10[T10 Regras]
+    T07 --> T11[T11 Histórico]
+    T07 --> T12[T12 Tetos]
+```
+
+---
+
+## 8. Especificação das telas
+
+Formato: **Objetivo · Como se chega · O que mostra · O que o usuário pode fazer · Regras · Estados · Para onde vai**
+
+---
+
+### T00 — Bloqueio
+
+**Objetivo:** impedir acesso sem autenticação.
+
+**Como se chega:** ao abrir o app; ao voltar do segundo plano após o tempo configurado; antes de processar um arquivo do share sheet.
+
+**O que mostra:** nome do app e o prompt de biometria. Nenhum dado financeiro.
+
+**Ações:** autenticar; "Desbloquear" para reabrir o prompt.
+
+**Regras:** R13.1–R13.3.
+
+**Para onde vai:** T01 (primeira vez), T05 (veio do share sheet) ou a última tela.
+
+---
+
+### T01 — Onboarding
+
+**Objetivo:** deixar o app pronto para o primeiro lançamento.
+
+**Passos:**
+1. **Boas-vindas:** "Lance o que você quer controlar. A fatura cuida do resto." + aviso de que nenhum dado sai do aparelho.
+2. **Segurança:** ativar biometria (pode pular).
+3. **Contas:** marcar Nubank Cartão, Nubank Conta, BB Cartão, BB Corrente; dias de fechamento e vencimento dos cartões. A Carteira é criada automaticamente.
+4. **O que você quer acompanhar?** Lista das categorias de gasto com interruptor; Restaurantes e Delivery, Lazer e Compras já ligadas (R3.2). Para cada uma ligada, campo opcional de teto. Campo opcional de renda de referência, explicado como "base para tetos em %".
+5. **Pronto:** "Lance seu primeiro gasto" (abre T06) ou "Receber uma fatura" (abre T05) ou "Depois".
+
+**Regras:** R3.1–R3.3, R10.3, R13.1.
+
+---
+
+### T02 — Início (Dashboard)
+
+**Objetivo:** responder em 5 segundos: **"quanto já gastei do que eu quero controlar?"** e, depois do fechamento, **"quanto gastei no total e com o quê?"**
+
+**Como se chega:** aba Início; após confirmar um lote ou salvar um lançamento.
+
+**O que mostra (de cima para baixo):**
+1. **Mês** (seletor) + status: **Em andamento** · **Parcial** · **Completo** (R12) + botão de modo discreto.
+2. **Faixa "Continuar recebimento"**, se houver lote em staging.
+3. **Acompanhados** — o bloco principal durante o mês:
+   - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
+   - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
+   - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
+   - Contagem discreta: "6 lançamentos aguardando fatura".
+4. **Mês completo** — resumo geral:
+   - Gastos totais, entradas e saldo.
+   - Etiqueta **Parcial** com o que falta (R12.3), ou **Completo**.
+   - Variação vs mês anterior (só entre meses completos).
+5. **Por categoria:** barra empilhada + lista (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras).
+6. **Maiores estabelecimentos** e **gastos por conta**.
+
+**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
+
+**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5.
+
+**Estados:**
+- Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."
+- Nenhuma categoria acompanhada: convite para escolher em T12.
+- Sem nenhum dado: estado vazio com "Lance seu primeiro gasto".
+
+---
+
+### T03 — Transações
+
+**Objetivo:** encontrar, conferir e corrigir lançamentos.
+
+**O que mostra:**
+- Busca (descrição limpa e original).
+- Filtros: mês, conta, categoria, tipo, origem (manual, importado), **situação da conciliação** (aguardando fatura, não encontrado, não lançado, conciliado).
+- Lista agrupada por dia, com total do dia.
+- Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
+
+**Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir).
+
+> Sem FAB: o "+ Lançar" está na barra inferior.
+
+**Regras:** R2.2, R7.2, R9.6, R11.
+
+---
+
+### T04 — Detalhe do lançamento
+
+**Objetivo:** ver tudo sobre um lançamento e corrigi-lo.
+
+**O que mostra:**
+- Descrição limpa, valor, tipo, data, conta, fatura, categoria, parcela (com atalho para as outras).
+- Descrição original (importados).
+- **Bloco de conciliação**, conforme o caso:
+  - Manual aguardando: "Aguardando a fatura do Nubank Cartão".
+  - Manual não encontrado: "Não apareceu na fatura de outubro" + ações Manter / Mudar conta / Excluir.
+  - Importado conciliado: "Lançado por você em 12/10 como R$ 80,00 · Cinema" + ação **"Separar"** (R11.10).
+- Origem: lote e data do recebimento, ou "Lançado por você em DD/MM".
+
+**Ações:** editar descrição e categoria (→ D01); editar valor, data e conta **só em manuais não conciliados**; marcar transferência própria; observação; excluir.
+
+**Regras:** R7.2, R11.6, R11.8, R11.10.
+
+---
+
+### D01 — Diálogo "Aplicar para outros"
+
+"Aplicar para outros lançamentos de 'Uber'?" com a contagem de afetados e as opções **Só este · Este e os próximos · Todos** (R7.2).
+
+---
+
+### T05 — Wizard de Recebimento
+
+**Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão.
+
+**Como se chega:** aba Receber; share sheet; faixa "Continuar recebimento" no Início.
+
+**Estrutura comum:** indicador de progresso **Receber · Leitura · Conciliar · Revisar · Confirmar**; Voltar sem perder nada; Sair (X) mantém o lote em staging (R4.8); menu → "Descartar recebimento".
+
+> **Aba Receber sem lote pendente:** mostra a Etapa 1 e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10") e o atalho para o Histórico (T11).
+
+#### Etapa 1 — Receber
+- "Escolher arquivo" (CSV, OFX) ou arquivo vindo do share sheet.
+- Validações: arquivo repetido (R5.1), lote pendente (R4.7), formato, detecção da conta (R4.2).
+- Ajuda "Como exportar do meu banco".
+
+#### Etapa 2 — Leitura
+- Conta, período do lote, "87 lidos, 2 ignorados".
+- Conferência do total com a fatura.
+- **Prévia da conciliação:** "12 dos seus lançamentos foram encontrados · 2 precisam de confirmação · 1 não apareceu".
+- Botão "Continuar".
+
+#### Etapa 3 — Conciliar ⭐
+**Objetivo:** garantir que nada conte duas vezes e mostrar o que escapou do controle.
+
+Quatro seções, nesta ordem:
+
+1. **Precisam de confirmação** (pares sugeridos, R11.3/R11.5) — abertos por padrão. Cada par mostra lado a lado o que o usuário lançou e o que veio do banco, com a diferença destacada ("Lançado R$ 80,00 em 12/10 · Fatura R$ 82,50 em 12/10 · + R$ 2,50"). Pré-selecionado "Unir"; ação "São gastos diferentes".
+2. **Não encontrados na fatura** (R11.8) — manuais dentro do período sem par, com Manter / Mudar conta / Excluir.
+3. **Não lançados** (R11.9) — gastos de categorias acompanhadas que vieram só na fatura. Informativo: "Você não tinha lançado estes 3 gastos de Restaurantes e Delivery".
+4. **Unidos automaticamente** (R11.2) — recolhido, com a contagem ("12 lançamentos encontrados com mesma data e valor"); ao abrir, lista os pares com a ação "Separar".
+
+Também mostra, em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
+
+**Para onde vai:** Etapa 4.
+
+#### Etapa 4 — Revisar
+**Objetivo:** corrigir só o necessário nos lançamentos **novos** (os que não vieram de par).
+- Filtros: Sem categoria · Possível duplicata · Já existe · Estabelecimentos novos · Todos.
+- Lista com checkbox, descrição limpa e original, chip de categoria, valor.
+- Lançamentos unidos não aparecem aqui (já têm a categoria do manual).
+- Botão de texto "Esqueceu algo? Adicionar lançamento" (R4.10).
+
+#### Etapa 5 — Confirmar
+- Resumo: X novos, Y unidos com lançamentos seus, Z ajustes de valor (R11.7), W descartados, N regras novas.
+- **Impacto nos tetos** (R10.8): antes → depois, destacando quem muda de faixa.
+- Status do mês depois da confirmação: "Outubro: falta a fatura de novembro para os dias 26 a 31" ou "Outubro completo".
+- **"Confirmar e fechar período"** → confirma o lote, aplica os pares, cria as regras da R7.5, abre o Início no mês.
+
+---
+
+### T06 — + Lançar
+
+**Objetivo:** registrar um gasto acompanhado em **5 segundos**.
+
+**Como se chega:** botão central da barra inferior (de qualquer aba); "+" numa linha do bloco Acompanhados (categoria já preenchida).
+
+**O que mostra (bottom sheet, teclado numérico já aberto):**
+1. **Valor** em destaque.
+2. **Categoria:** chips das **categorias acompanhadas** em uma linha; "Outras categorias" recolhido (R3.5).
+3. **Prévia do teto** da categoria escolhida: "Lazer: R$ 280 → R$ 317 de R$ 450 (70%)".
+4. **Como pagou:** chips das contas, com a última usada selecionada. Abaixo do chip, a consequência: "Será conferido na fatura do Nubank" ou "Dinheiro: não será conferido".
+5. **Data:** "Hoje" por padrão, com "Ontem" e calendário.
+6. **Mais opções** (recolhido): descrição (com sugestões), parcelas, observação, entrada em vez de gasto, transferência própria.
+
+**Ações:** "Salvar" (fecha e mostra um aviso rápido com "Desfazer") e "Salvar e lançar outro".
+
+**Regras:** R3.5, R9.1–R9.11, R10.9.
+
+**Estados:** valor obrigatório e maior que zero; categoria obrigatória; data futura bloqueada; data em mês completo com aviso.
+
+---
+
+### T07 — Ajustes
+
+Contas (T08) · Categorias (T09) · **Tetos e acompanhamento (T12)** · Regras (T10) · Histórico de recebimentos (T11) · Renda de referência · Segurança · Dados (backup, apagar tudo) · Sobre.
+
+---
+
+### T08 — Contas
+
+- Lista de contas com tipo e **cobertura** ("recebido até 25/10"). Carteira com etiqueta "Sistema" e "sem conferência".
+- Criar, editar, arquivar.
+- Detalhe do cartão: faturas por mês com total lido × total impresso e status.
+
+---
+
+### T09 — Categorias
+
+- Abas Gastos e Entradas.
+- Cada categoria de gasto com **interruptor "Acompanhar"** (R3.1, R3.4) e o teto ao lado quando houver.
+- Criar, editar, arquivar.
+
+---
+
+### T10 — Regras de estabelecimentos
+
+- Regras do usuário (padrão → nome limpo · categoria), incluindo as criadas por conciliação (R7.5), marcadas como "Aprendida na conciliação".
+- Editar padrão, tipo de correspondência, nome e categoria; excluir.
+- Regras de sistema recolhidas, só leitura.
+
+---
+
+### T11 — Histórico de recebimentos
+
+- Lotes com arquivo, conta, período, status e contagens (novos, unidos, ignorados).
+- Retomar lote pendente.
+- **"Desfazer recebimento"**: a confirmação explica "87 lançamentos importados serão apagados; seus 12 lançamentos manuais que tinham sido unidos voltarão a aguardar fatura" (R11.11).
+
+---
+
+### T12 — Tetos e acompanhamento
+
+**Objetivo:** escolher o que acompanhar e definir os limites.
+
+**O que mostra:**
+- Cabeçalho: base de entradas usada (R10.3), soma dos tetos.
+- **Acompanhadas:** cada categoria com seu teto (ou "Sem teto"), barra do mês e ações editar teto / deixar de acompanhar.
+- **Não acompanhadas:** lista com o gasto do mês e "Acompanhar".
+- Editor de teto (bottom sheet): Percentual / Valor fixo, conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6).
+
+**Regras:** R3, R10.
+
+---
+
+## 9. Fluxos ponta a ponta
+
+### F01 — Um mês típico ⭐
+1. **1º de outubro:** o Início mostra Acompanhados zerado: Lazer R$ 0 de R$ 450, Restaurantes e Delivery R$ 0 de R$ 600, Compras R$ 0 (sem teto).
+2. **Dia 4:** cinema. "+ Lançar" → R$ 37,50 → Lazer → Nubank Cartão → Salvar. Lazer: R$ 37,50 de R$ 450.
+3. **Dias 5 a 24:** a pessoa segue lançando saídas e compras; acompanha Lazer chegando a R$ 280 e Restaurantes a 92% (Atenção).
+4. **Dia 12:** pizza paga em dinheiro → "Como pagou: Dinheiro". Não será conferida.
+5. **Dia 25:** a fatura do Nubank fecha. A pessoa exporta o CSV e compartilha com o app.
+6. **Wizard:** Leitura mostra "64 lidos · 14 dos seus lançamentos encontrados". Conciliar: 12 unidos automaticamente, 2 para confirmar (um com gorjeta), 3 "Não lançados" de delivery. Revisar: categoriza 4 itens novos. Confirmar.
+7. **Resultado:** Uber, gasolina e mercado entram como gastos não acompanhados; os 14 lançamentos manuais contam uma vez só; outubro fica **Parcial** ("falta a fatura de novembro para os dias 26 a 31").
+8. **Dias 26 a 31:** novos lançamentos ficam "Aguardando fatura" e serão conciliados pela fatura de novembro, que deixa outubro **Completo**.
+
+### F02 — Par sugerido com gorjeta
+1. Lançou "Bar do Zé" R$ 80,00 no dia 12.
+2. A fatura traz `PAG*BARDOZE` R$ 88,00 no dia 12 (gorjeta de 10%).
+3. Etapa 3 mostra o par em "Precisam de confirmação" com "+ R$ 8,00". O usuário mantém "Unir".
+4. Fica um lançamento de R$ 88,00, descrição "Bar do Zé", categoria Lazer. Regra criada: `PAG*BARDOZE` → Bar do Zé · Lazer.
+
+### F03 — Compra depois do fechamento
+1. Lançou um tênis R$ 300,00 no Nubank Cartão em 28/10.
+2. Recebe a fatura de outubro (período até 25/10): o tênis não é "Não encontrado"; segue "Aguardando próxima fatura".
+3. Em novembro, a fatura traz o tênis com data 28/10: unido automaticamente, e outubro fica completo.
+
+### F04 — Gasto esquecido
+1. A pessoa não lançou um iFood de R$ 45,90.
+2. Na fatura, ele aparece em "Não lançados" (Restaurantes e Delivery é acompanhada).
+3. Conta no teto normalmente; o app só mostra o que escapou.
+
+### F05 — Compra cancelada
+1. Lançou uma compra online de R$ 150,00 em 10/10, mas ela foi cancelada.
+2. A fatura (período até 25/10) não a traz: aparece em "Não encontrados".
+3. O usuário toca "Excluir"; o teto de Compras é recalculado.
+
+### F06 — Parcelado
+1. Lançou um celular de R$ 1.200,00 em 10x no cartão, em 15/10.
+2. O app cria 10 parcelas de R$ 120,00 aguardando, uma por mês.
+3. A fatura traz `MAGALU 01/10` R$ 120,00: unida automaticamente com a parcela 1.
+
+### F07 — Desfazer recebimento
+1. O usuário recebeu o arquivo errado e desfaz no Histórico.
+2. Os importados somem e os 14 manuais que tinham sido unidos voltam a "Aguardando fatura", com seus valores originais.
+
+### F08 — Retomada do wizard
+1. Para na Etapa 3 e fecha o app.
+2. O Início mostra "Continuar recebimento — Nubank Cartão, etapa Conciliar".
+3. Volta exatamente onde parou.
+
+---
+
+## 10. Roadmap
+
+| Versão | Item |
+|---|---|
+| v0.2 | Leitura de PDF (fatura BB, fatura Nubank), incluindo PDF com senha |
+| v0.2 | Projeção de parcelas importadas e comprometimento futuro |
+| v0.2 | Lembrete opcional no fechamento da fatura ("Sua fatura do Nubank fechou. Receber agora?") |
+| v0.3 | Radar de assinaturas e aumento silencioso de preço |
+| v0.3 | Detecção automática de transferências entre contas próprias |
+| v0.3 | Widget de tela inicial do Android para "+ Lançar" |
+| v0.4 | Divisão de contas (modo casal / grupos) |
+| v0.4 | Fechamento mensal ("Wrapped") |
+| Futuro | Backend com sync, iOS, IA para formatos desconhecidos |
+
+---
+
+## 11. Pendências
+
+- [ ] Confirmar os formatos reais de exportação de cada banco (R4.9).
+- [ ] Confirmar com arquivos reais **qual data a fatura do Nubank traz** (data da compra ou do processamento). Isso calibra a tolerância de 3 dias da R11.3.
+- [ ] Juntar arquivos reais anonimizados como fixtures do parser e da conciliação, incluindo casos de gorjeta, parcelado, cancelamento e compra depois do fechamento.
+- [ ] Atualizar os protótipos: barra inferior com "+ Lançar" no centro, Início com o bloco Acompanhados, wizard com a etapa Conciliar, formulário "+ Lançar" e onboarding com o passo "O que você quer acompanhar?".
