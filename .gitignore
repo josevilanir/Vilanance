@@ -2,7 +2,8 @@
 .dart_tool/
 .packages
 build/
-coverage/
+/coverage/
+/packages/*/coverage/
 *.iml
 .idea/
 .vscode/

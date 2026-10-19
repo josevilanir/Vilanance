@@ -42,12 +42,22 @@ na fronteira do parser e do formulário".
 - [x] `finance_core`: cenários F01–F07
 - [x] `app`: dependências, tabelas Drift, abertura SQLCipher, seed (§6), repositórios + testes
 - [x] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit
-- [ ] **PARAR para revisão do usuário**
+- [x] **PARAR para revisão do usuário** (retomado em 2026-10-19)
+- [x] Correção: `.gitignore` sem âncora tirava `finance_core/src/coverage` do commit
 
 ## Fase 2 — Shell + uso diário
-- [ ] Tema "Finanças Suíço" (tokens do protótipo), fonte empacotada
-- [ ] Router + barra inferior com "+ Lançar" central
-- [ ] T06 + Lançar · T02 Início · T03 Transações · T04 Detalhe · D01
+
+Decisões: `flutter_riverpod` (sem codegen) + `go_router` + `intl`/`flutter_localizations`;
+ícones do SDK (`Icons.*_rounded`/`*_outlined`); tema segue o sistema. Barra: fluxo da
+spec ("+ Lançar" no centro, Receber como aba com badge), visual do protótipo.
+
+- [ ] 2a Fundação: deps, fonte Hanken Grotesk empacotada, tokens/tema claro+escuro, `formatCents` (TDD), providers de banco/repos, router + barra + placeholders
+- [ ] 2b T06 + Lançar: `ManualEntryService` (R9.2–R9.11), prévia de teto (R10.9), sheet com Desfazer
+- [ ] 2c T02 Início: soma (R2), Acompanhados (R10), status do mês (R12), modo discreto (R13.5), estados vazios
+- [ ] 2d T03 Transações: busca, filtros, grupos por dia, tags, seleção múltipla (excluir restaura manual)
+- [ ] 2e T04 Detalhe + D01: edição restrita no serviço, Separar (R11.10), R11.8, aplicar para outros (R7.2)
+- [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit por subpasso
+- [ ] **PARAR para revisão do usuário**
 
 ## Fase 3 — Wizard de Recebimento
 - [ ] T05 (5 etapas, persistência R4.8) · aba Receber · T11 Histórico · share sheet
@@ -55,6 +65,6 @@ na fronteira do parser e do formulário".
 ## Fase 4 — Entrada, configuração e segurança
 - [ ] T00 Bloqueio + FLAG_SECURE · T01 Onboarding · T07–T10 · T12 · apagar dados
 
-## Decisões em aberto
+## Decisões
 - R11.8: manual com data **antes** do início do período do lote fica intocado
-  (a spec só define "dentro" e "depois"). Confirmar com o usuário.
+  (a spec só define "dentro" e "depois"). Confirmado pelo usuário em 2026-10-19.

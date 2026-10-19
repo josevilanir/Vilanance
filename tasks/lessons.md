@@ -31,3 +31,10 @@ Formato:
 **Causa raiz**: no SQLite, `INTEGER PRIMARY KEY` é apelido do `rowid`. Insert sem id autoincrementa e o `DEFAULT 1` nunca é usado, então não há conflito para o `OR IGNORE` ignorar.
 **Regra**: linha única = `CHECK (id = 1)` mais id explícito no insert. Nunca confiar em `withDefault` numa PK inteira.
 **Corrigido**: `app/lib/database/tables.dart` (`AppSettings.id` com `check`), `seed.dart` (insert com `id: Value(1)`), e um teste que tenta gravar a segunda linha. Nenhuma outra tabela usa PK inteira (todas são UUID texto).
+
+## [2026-10-19] — Regra de `.gitignore` sem âncora tirou código do commit
+**Contexto**: commit da Fase 1 (núcleo + parser + banco).
+**Erro**: `packages/finance_core/lib/src/coverage/` (R12) e `test/coverage/` ficaram fora do commit. O pacote exporta o módulo, então um clone limpo não compila.
+**Causa raiz**: a regra `coverage/` (pensada para a saída do `--coverage`) casa com qualquer pasta com esse nome, em qualquer nível, inclusive a pasta de código do domínio.
+**Regra**: regra de saída de ferramenta vai ancorada no lugar onde a ferramenta escreve (`/coverage/`, `/packages/*/coverage/`). Antes de commitar, rodar `git status --short --ignored` e ver se algum `.dart` aparece ignorado.
+**Corrigido**: `.gitignore` ancorado; os dois diretórios adicionados. Varredura com `--ignored`: nenhum outro código ignorado (`app/android/*` ignorado é o padrão do Flutter).
