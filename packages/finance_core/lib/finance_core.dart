@@ -23,6 +23,7 @@ export 'src/reconciliation/pair_outcome.dart';
 export 'src/reconciliation/reconcile.dart';
 export 'src/reconciliation/reconciliation_models.dart';
 export 'src/summary/month_summary.dart';
+export 'src/summary/tracked_overview.dart';
 export 'src/text/text_folding.dart';
 export 'src/transactions/manual_entry_rules.dart';
 export 'src/transactions/transaction_enums.dart';

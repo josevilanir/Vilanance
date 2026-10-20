@@ -2,20 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../home/presentation/home_screen.dart';
 import 'app_shell.dart';
 import 'placeholder_screen.dart';
+import 'routes.dart';
 
-/// Caminhos das telas (spec §8).
-abstract final class Routes {
-  static const home = '/inicio';
-  static const transactions = '/transacoes';
-  static const receive = '/receber';
-  static const settings = '/ajustes';
-  static const budgets = '/tetos';
-
-  /// T04, empilhada por cima da barra.
-  static String transaction(String id) => '$transactions/$id';
-}
+export 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final rootKey = GlobalKey<NavigatorState>();
@@ -30,11 +22,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.home,
-                builder: (context, state) => const PlaceholderScreen(
-                  title: 'Início',
-                  icon: Icons.home_outlined,
-                  message: 'O resumo do mês aparece aqui.',
-                ),
+                builder: (context, state) => const HomeScreen(),
               ),
             ],
           ),

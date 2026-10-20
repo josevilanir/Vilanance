@@ -123,6 +123,7 @@ class BudgetBar extends StatelessWidget {
     super.key,
     this.extraFraction = 0,
     this.extraColor,
+    this.color,
   });
 
   /// Consumo sobre o teto (pode passar de 1).
@@ -131,6 +132,9 @@ class BudgetBar extends StatelessWidget {
   /// Trecho somado por cima (prévia do + Lançar, R10.9).
   final double extraFraction;
   final Color? extraColor;
+
+  /// Preenchimento; padrão `text`.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +153,7 @@ class BudgetBar extends StatelessWidget {
               top: 0,
               bottom: 0,
               width: box.maxWidth * base,
-              child: ColoredBox(color: over ? c.danger : c.text),
+              child: ColoredBox(color: over ? c.danger : (color ?? c.text)),
             ),
             if (extra > 0)
               Positioned(

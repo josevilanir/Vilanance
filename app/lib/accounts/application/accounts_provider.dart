@@ -1,0 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
+
+/// Contas não arquivadas, na ordem de criação.
+final accountsProvider = StreamProvider<List<AccountRow>>(
+  (ref) => ref.watch(accountsRepositoryProvider).watchActive(),
+);
