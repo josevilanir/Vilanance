@@ -75,12 +75,74 @@ class TransactionsRepository {
   Future<int> deleteByIds(Set<String> ids) =>
       (_db.delete(_db.transactions)..where((t) => t.id.isIn(ids))).go();
 
+  /// Grava um lançamento manual inteiro (o grupo, se parcelado, e as linhas)
+  /// numa transação: ou entra tudo, ou nada.
+  Future<void> insertManual(
+    List<TransactionsCompanion> rows, {
+    InstallmentGroupsCompanion? group,
+  }) => _db.transaction(() async {
+    if (group != null) await _db.into(_db.installmentGroups).insert(group);
+    await _db.batch((b) => b.insertAll(_db.transactions, rows));
+  });
+
+  /// Apaga [ids] e os grupos de parcela que ficaram sem nenhuma linha.
+  Future<void> deleteWithEmptyGroups(Set<String> ids) =>
+      _db.transaction(() async {
+        final groupIds =
+            await (_db.selectOnly(_db.transactions, distinct: true)
+                  ..addColumns([_db.transactions.installmentGroupId])
+                  ..where(
+                    _db.transactions.id.isIn(ids) &
+                        _db.transactions.installmentGroupId.isNotNull(),
+                  ))
+                .map((r) => r.read(_db.transactions.installmentGroupId)!)
+                .get();
+        await deleteByIds(ids);
+        for (final groupId in groupIds) {
+          final left =
+              await (_db.select(_db.transactions)
+                    ..where((t) => t.installmentGroupId.equals(groupId))
+                    ..limit(1))
+                  .get();
+          if (left.isEmpty) {
+            await (_db.delete(
+              _db.installmentGroups,
+            )..where((g) => g.id.equals(groupId))).go();
+          }
+        }
+      });
+
+  /// R9.9: descrições já usadas que começam com [prefix], da mais recente
+  /// para a mais antiga. Só confirmados: staging nunca aparece fora do wizard.
+  Future<List<String>> descriptionSuggestions(String prefix, {int limit = 5}) {
+    final t = _db.transactions;
+    final latest = t.createdAt.max();
+    return (_db.selectOnly(t)
+          ..addColumns([t.cleanDescription, latest])
+          ..where(
+            t.recordStatus.equalsValue(RecordStatus.confirmed) &
+                t.cleanDescription.like(
+                  '${_escapeLike(prefix.trim())}%',
+                  escapeChar: '!',
+                ),
+          )
+          ..groupBy([t.cleanDescription])
+          ..orderBy([OrderingTerm.desc(latest)])
+          ..limit(limit))
+        .map((r) => r.read(t.cleanDescription)!)
+        .get();
+  }
+
   SimpleSelectStatement<$TransactionsTable, TransactionRow> _monthQuery(
     YearMonth month,
   ) => _db.select(
     _db.transactions,
   )..where((t) => t.competence.equals(const YearMonthConverter().toSql(month)));
 }
+
+/// Texto digitado vira literal no LIKE (escape `!`).
+String _escapeLike(String s) =>
+    s.replaceAll('!', '!!').replaceAll('%', '!%').replaceAll('_', '!_');
 
 LedgerEntry toLedgerEntry(TransactionRow r) => LedgerEntry(
   id: r.id,
