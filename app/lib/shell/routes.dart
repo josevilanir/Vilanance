@@ -1,3 +1,5 @@
+import 'package:finance_core/finance_core.dart';
+
 /// Caminhos das telas (spec §8).
 abstract final class Routes {
   static const home = '/inicio';
@@ -6,11 +8,12 @@ abstract final class Routes {
   static const settings = '/ajustes';
   static const budgets = '/tetos';
 
-  /// T03 filtrada por uma categoria (toque numa categoria no Início).
-  static String transactionsInCategory(String categoryId) => Uri(
-    path: transactions,
-    queryParameters: {'categoria': categoryId},
-  ).toString();
+  /// T03 filtrada por uma categoria num mês (toque numa categoria no Início).
+  static String transactionsInCategory(String categoryId, YearMonth month) =>
+      Uri(
+        path: transactions,
+        queryParameters: {'categoria': categoryId, 'mes': '$month'},
+      ).toString();
 
   /// T04, empilhada por cima da barra.
   static String transaction(String id) => '$transactions/$id';

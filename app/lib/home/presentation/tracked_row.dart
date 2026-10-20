@@ -14,11 +14,13 @@ class TrackedRow extends StatelessWidget {
   const TrackedRow({
     required this.line,
     required this.category,
+    required this.month,
     required this.discreet,
     super.key,
   });
 
   final TrackedLine line;
+  final YearMonth month;
   final CategoryRow category;
   final bool discreet;
 
@@ -34,7 +36,8 @@ class TrackedRow extends StatelessWidget {
               '${formatBrl(limit, discreet: discreet)}';
 
     return InkWell(
-      onTap: () => context.go(Routes.transactionsInCategory(category.id)),
+      onTap: () =>
+          context.go(Routes.transactionsInCategory(category.id, month)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Column(

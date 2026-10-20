@@ -30,6 +30,18 @@ void main() {
   });
 
   group('YearMonth', () {
+    test('tryParse lê o próprio toString e recusa o resto', () {
+      expect(YearMonth.tryParse('2026-10'), YearMonth(2026, 10));
+      expect(
+        YearMonth.tryParse(YearMonth(2027, 1).toString()),
+        YearMonth(2027, 1),
+      );
+      expect(YearMonth.tryParse('2026-13'), isNull);
+      expect(YearMonth.tryParse('2026-1x'), isNull);
+      expect(YearMonth.tryParse(''), isNull);
+      expect(YearMonth.tryParse(null), isNull);
+    });
+
     test('primeiro e último dia', () {
       final feb = YearMonth(2028, 2);
       expect(feb.firstDay, DateTime.utc(2028, 2, 1));

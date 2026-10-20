@@ -39,9 +39,10 @@ Formato:
 **Regra**: regra de saída de ferramenta vai ancorada no lugar onde a ferramenta escreve (`/coverage/`, `/packages/*/coverage/`). Antes de commitar, rodar `git status --short --ignored` e ver se algum `.dart` aparece ignorado.
 **Corrigido**: `.gitignore` ancorado; os dois diretórios adicionados. Varredura com `--ignored`: nenhum outro código ignorado (`app/android/*` ignorado é o padrão do Flutter).
 
-## [2026-10-19] — Teste de widget com Drift: `runAsync` trava, desmonte deixa timer
+## [2026-10-19] — Teste de widget com Drift: `runAsync` trava, desmonte deixa timer, close no tearDown trava
 **Contexto**: primeiros testes de widget do shell, com o app inteiro sobre o banco em memória.
 **Erro**: (1) inserir com `tester.runAsync` travou o teste por minutos; (2) "A Timer is still pending even after the widget tree was disposed" no fim de testes que passaram.
 **Causa raiz**: (1) a escrita na zona real espera o lock do Drift, preso por uma consulta iniciada na zona falsa, que nunca avança. (2) Ao cancelar cada stream o Drift agenda um timer zero; o desmonte automático do framework acontece depois do corpo e a checagem de timers roda antes do tearDown.
-**Regra**: com `NativeDatabase.memory()` não usar `runAsync`: escrever direto no corpo e avançar o relógio com `pump(Duration(milliseconds: 1))` (`settle`). Terminar todo teste de widget com `unmountApp(tester)`, que desmonta e drena o timer; o banco fecha no `addTearDown`. Ambos em `app/test/support/pump_app.dart`.
-**Corrigido**: `pump_app.dart` e `test/shell/shell_test.dart`. Não há outros testes de widget ainda.
+(3) Depois, um teste que falhou fez o seguinte travar por minutos: o `db.close()` no tearDown, fora da zona falsa, esperava um timer do Drift que nunca dispara.
+**Regra**: com `NativeDatabase.memory()` não usar `runAsync`: escrever direto no corpo e avançar o relógio com `pump(Duration(milliseconds: 1))` (`settle`). Terminar todo teste de widget com `unmountApp(tester)`, que desmonta, drena o timer e fecha o banco **dentro** da zona falsa. Nunca fechar o banco no tearDown de teste de widget. Tudo em `app/test/support/pump_app.dart`.
+**Corrigido**: `pump_app.dart`; todos os testes de widget (`shell`, `home`, `transactions/*_screen_test`, `lancar_sheet_test`) terminam em `unmountApp`. Verificado com um teste que falha de propósito seguido de um que passa: a suíte termina em 1 s.

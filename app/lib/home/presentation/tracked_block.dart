@@ -70,6 +70,7 @@ class TrackedBlock extends StatelessWidget {
           TrackedRow(
             line: line,
             category: data.categories[line.categoryId]!,
+            month: data.month,
             discreet: discreet,
           ),
       ]);

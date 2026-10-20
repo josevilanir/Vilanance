@@ -26,6 +26,45 @@ class TransactionsRepository {
     month,
   ).watch().map((rows) => rows.map(toLedgerEntry).toList());
 
+  /// T03: lançamentos confirmados com competência em [month], do mais
+  /// recente para o mais antigo. Staging nunca aparece fora do wizard (R4.3).
+  Stream<List<TransactionRow>> watchConfirmedIn(YearMonth month) =>
+      (_db.select(_db.transactions)
+            ..where(
+              (t) =>
+                  t.competence.equals(const YearMonthConverter().toSql(month)) &
+                  t.recordStatus.equalsValue(RecordStatus.confirmed),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.purchaseDate),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ]))
+          .watch();
+
+  Stream<TransactionRow?> watchById(String id) => (_db.select(
+    _db.transactions,
+  )..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// Importados que absorveram um manual (R11.6): os demais são "Não
+  /// lançado" na T03.
+  Stream<Set<String>> watchPairedImportedIds() {
+    final t = _db.transactions;
+    return (_db.selectOnly(t)
+          ..addColumns([t.reconciledWithId])
+          ..where(
+            t.origin.equalsValue(TransactionOrigin.manual) &
+                t.reconciledWithId.isNotNull(),
+          ))
+        .map((r) => r.read(t.reconciledWithId)!)
+        .watch()
+        .map((ids) => ids.toSet());
+  }
+
+  Future<void> updateMany(Set<String> ids, TransactionsCompanion changes) =>
+      (_db.update(
+        _db.transactions,
+      )..where((t) => t.id.isIn(ids))).write(changes);
+
   /// R11.1: manuais abertos (`awaiting`/`notFound`) da conta.
   Future<List<ManualEntry>> openManuals(String accountId) async {
     final rows =

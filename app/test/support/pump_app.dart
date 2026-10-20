@@ -9,6 +9,9 @@ import 'package:vilanance/database/database_provider.dart';
 /// "Hoje" fixo dos testes de widget: 19/10/2026, meio-dia UTC.
 final testToday = DateTime.utc(2026, 10, 19, 12);
 
+/// Banco do teste em andamento; [unmountApp] o fecha.
+AppDatabase? _db;
+
 /// Sobe o app inteiro sobre o banco em memória dado, com o relógio fixo.
 Future<void> pumpApp(
   WidgetTester tester,
@@ -19,7 +22,11 @@ Future<void> pumpApp(
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  addTearDown(db.close);
+  _db = db;
+  // Teste que falhou antes do unmountApp deixa o banco aberto de propósito:
+  // fechar fora da zona falsa espera um timer do Drift que nunca dispara, e a
+  // suíte inteira trava. O banco em memória morre com o processo.
+  addTearDown(() => _db = null);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -44,10 +51,14 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Desmonta a árvore no fim do teste. O Drift agenda um timer zero ao
-/// cancelar cada stream; o `pump` o drena antes da checagem de timers
-/// pendentes, que roda antes do tearDown. O banco fecha no tearDown.
+/// Fim de todo teste de widget: desmonta a árvore, drena o timer zero que o
+/// Drift agenda ao cancelar cada stream (a checagem de timers pendentes roda
+/// antes do tearDown) e fecha o banco ainda dentro da zona falsa.
 Future<void> unmountApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(milliseconds: 1));
+  final closing = _db?.close();
+  _db = null;
+  await tester.pump(const Duration(milliseconds: 1));
+  await closing;
 }

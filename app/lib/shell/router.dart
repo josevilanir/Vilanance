@@ -1,8 +1,10 @@
+import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../home/presentation/home_screen.dart';
+import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
 import 'placeholder_screen.dart';
 import 'routes.dart';
@@ -30,11 +32,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.transactions,
-                builder: (context, state) => const PlaceholderScreen(
-                  title: 'Transações',
-                  icon: Icons.receipt_long_outlined,
-                  message: 'A lista de lançamentos aparece aqui.',
+                builder: (context, state) => TransactionsScreen(
+                  categoryId: state.uri.queryParameters['categoria'],
+                  month: YearMonth.tryParse(state.uri.queryParameters['mes']),
                 ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => const PlaceholderScreen(
+                      title: 'Detalhe',
+                      icon: Icons.receipt_long_outlined,
+                      message: 'O detalhe do lançamento aparece aqui.',
+                      showBack: true,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

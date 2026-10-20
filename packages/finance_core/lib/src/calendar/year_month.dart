@@ -13,6 +13,15 @@ class YearMonth implements Comparable<YearMonth> {
 
   factory YearMonth.of(DateTime date) => YearMonth(date.year, date.month);
 
+  /// Lê `2026-10` (o formato de [toString]); nulo se não for um mês válido.
+  static YearMonth? tryParse(String? text) {
+    final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(text ?? '');
+    if (match == null) return null;
+    final month = int.parse(match.group(2)!);
+    if (month < 1 || month > 12) return null;
+    return YearMonth(int.parse(match.group(1)!), month);
+  }
+
   final int year;
   final int month;
 

@@ -11,6 +11,10 @@ class ImportBatchesRepository {
   Future<void> insert(ImportBatchesCompanion batch) =>
       _db.into(_db.importBatches).insert(batch);
 
+  Future<ImportBatchRow?> byId(String id) => (_db.select(
+    _db.importBatches,
+  )..where((b) => b.id.equals(id))).getSingleOrNull();
+
   /// R4.7: só existe um lote em staging por vez.
   Future<ImportBatchRow?> staging() => (_db.select(
     _db.importBatches,

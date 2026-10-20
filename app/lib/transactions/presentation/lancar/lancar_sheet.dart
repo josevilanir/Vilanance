@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../database/database_provider.dart';
 import '../../application/lancar_controller.dart';
-import '../../application/manual_entry_service.dart';
 import 'account_picker.dart';
 import 'amount_field.dart';
 import 'budget_preview_card.dart';
 import 'category_picker.dart';
 import 'date_picker_row.dart';
+import 'lancar_actions.dart';
 import 'more_options.dart';
 
 /// T06 "+ Lançar". [categoryId] vem preenchido quando aberto pelo "+" de uma
@@ -139,75 +139,8 @@ class _LancarBody extends ConsumerWidget {
             ],
           ),
         ),
-        _Actions(initialCategoryId, options, categoryName: category?.name),
+        LancarActions(initialCategoryId, options, categoryName: category?.name),
       ],
     );
   }
-}
-
-class _Actions extends ConsumerWidget {
-  const _Actions(this.initialCategoryId, this.options, {this.categoryName});
-
-  final String? initialCategoryId;
-  final LancarOptions options;
-  final String? categoryName;
-
-  Future<void> _save(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool another,
-  }) async {
-    final controller = ref.read(
-      lancarControllerProvider(initialCategoryId).notifier,
-    );
-    final cents = ref
-        .read(lancarControllerProvider(initialCategoryId))
-        .amountCents;
-    final result = await controller.submit(options.defaultAccountId);
-    if (result is! ManualEntrySaved || !context.mounted) return;
-
-    final service = ref.read(manualEntryServiceProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    if (another) {
-      controller.resetForNext();
-    } else {
-      Navigator.pop(context);
-    }
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${categoryName ?? 'Lançamento'}: ${formatBrl(cents)} salvo',
-        ),
-        action: SnackBarAction(
-          label: 'Desfazer',
-          onPressed: () => service.undo(result.ids),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FilledButton(
-            key: const Key('lancar-save'),
-            onPressed: () => _save(context, ref, another: false),
-            child: const Text('Salvar'),
-          ),
-          TextButton(
-            onPressed: () => _save(context, ref, another: true),
-            child: const Text('Salvar e lançar outro'),
-          ),
-        ],
-      ),
-    ),
-  );
 }

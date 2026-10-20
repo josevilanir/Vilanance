@@ -62,7 +62,9 @@ class CategoryBreakdown extends StatelessWidget {
           InkWell(
             onTap: e.key == null
                 ? null
-                : () => context.go(Routes.transactionsInCategory(e.key!)),
+                : () => context.go(
+                    Routes.transactionsInCategory(e.key!, data.month),
+                  ),
             child: SizedBox(
               height: 40,
               child: Padding(
