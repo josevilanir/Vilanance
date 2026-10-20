@@ -38,3 +38,10 @@ Formato:
 **Causa raiz**: a regra `coverage/` (pensada para a saída do `--coverage`) casa com qualquer pasta com esse nome, em qualquer nível, inclusive a pasta de código do domínio.
 **Regra**: regra de saída de ferramenta vai ancorada no lugar onde a ferramenta escreve (`/coverage/`, `/packages/*/coverage/`). Antes de commitar, rodar `git status --short --ignored` e ver se algum `.dart` aparece ignorado.
 **Corrigido**: `.gitignore` ancorado; os dois diretórios adicionados. Varredura com `--ignored`: nenhum outro código ignorado (`app/android/*` ignorado é o padrão do Flutter).
+
+## [2026-10-19] — Teste de widget com Drift: `runAsync` trava, desmonte deixa timer
+**Contexto**: primeiros testes de widget do shell, com o app inteiro sobre o banco em memória.
+**Erro**: (1) inserir com `tester.runAsync` travou o teste por minutos; (2) "A Timer is still pending even after the widget tree was disposed" no fim de testes que passaram.
+**Causa raiz**: (1) a escrita na zona real espera o lock do Drift, preso por uma consulta iniciada na zona falsa, que nunca avança. (2) Ao cancelar cada stream o Drift agenda um timer zero; o desmonte automático do framework acontece depois do corpo e a checagem de timers roda antes do tearDown.
+**Regra**: com `NativeDatabase.memory()` não usar `runAsync`: escrever direto no corpo e avançar o relógio com `pump(Duration(milliseconds: 1))` (`settle`). Terminar todo teste de widget com `unmountApp(tester)`, que desmonta e drena o timer; o banco fecha no `addTearDown`. Ambos em `app/test/support/pump_app.dart`.
+**Corrigido**: `pump_app.dart` e `test/shell/shell_test.dart`. Não há outros testes de widget ainda.
