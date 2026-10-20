@@ -55,8 +55,9 @@ spec ("+ Lançar" no centro, Receber como aba com badge), visual do protótipo.
 - [x] 2b T06 + Lançar: `ManualEntryService` (R9.2–R9.11), prévia de teto (R10.9), sheet com Desfazer
 - [x] 2c T02 Início: soma (R2), Acompanhados (R10), status do mês (R12), modo discreto (R13.5), estados vazios
 - [x] 2d T03 Transações: busca, filtros, grupos por dia, tags, seleção múltipla (excluir restaura manual)
-- [ ] 2e T04 Detalhe + D01: edição restrita no serviço, Separar (R11.10), R11.8, aplicar para outros (R7.2)
-- [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit por subpasso
+- [x] 2e T04 Detalhe + D01: edição restrita no serviço, Separar (R11.10), R11.8, aplicar para outros (R7.2)
+- [x] Verificação: `dart test` ×2 (143 + 26), `flutter test` (71), `flutter analyze` limpo; commit por subpasso.
+      Sem aparelho Android/emulador nesta máquina: o app não foi aberto de verdade; a verificação é pelos testes de widget.
 - [ ] **PARAR para revisão do usuário**
 
 ## Fase 3 — Wizard de Recebimento

@@ -159,7 +159,8 @@ void main() {
     await tester.tap(find.text('Pizza'));
     await settle(tester);
 
-    expect(find.text('Detalhe'), findsOneWidget);
+    expect(find.text('EDITÁVEL'), findsOneWidget);
+    expect(find.text('Aguardando a fatura do Nubank Cartão'), findsOneWidget);
     await unmountApp(tester);
   });
 }

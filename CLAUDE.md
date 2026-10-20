@@ -83,6 +83,9 @@ app/lib/theme                   tokens "Finanças Suíço"
 - Repositórios: Drift em memória (`NativeDatabase.memory()`), sem cifra.
 - Widgets: `flutter test` com providers sobrescritos; mockar só fronteira
   externa (biometria, secure storage, file picker).
+- Widgets: subir com `pumpApp` e terminar **todo** teste com `unmountApp`
+  (`app/test/support/pump_app.dart`); avançar o relógio com `settle`, nunca
+  `runAsync` com o banco (ver `tasks/lessons.md`).
 
 ## Skills e agents do kit (`.claude/kit.json`)
 

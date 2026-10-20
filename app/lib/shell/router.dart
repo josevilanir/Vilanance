@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../home/presentation/home_screen.dart';
+import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
 import 'placeholder_screen.dart';
@@ -40,12 +41,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: ':id',
                     parentNavigatorKey: rootKey,
-                    builder: (context, state) => const PlaceholderScreen(
-                      title: 'Detalhe',
-                      icon: Icons.receipt_long_outlined,
-                      message: 'O detalhe do lançamento aparece aqui.',
-                      showBack: true,
-                    ),
+                    builder: (context, state) =>
+                        DetailScreen(id: state.pathParameters['id']!),
                   ),
                 ],
               ),

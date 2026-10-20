@@ -65,6 +65,27 @@ class TransactionsRepository {
         _db.transactions,
       )..where((t) => t.id.isIn(ids))).write(changes);
 
+  /// Descrições limpas distintas: o D01 (R7.2) compara com
+  /// `normalizeDescription` em Dart antes de buscar as linhas.
+  Future<List<String>> distinctDescriptions() {
+    final t = _db.transactions;
+    return (_db.selectOnly(t, distinct: true)..addColumns([t.cleanDescription]))
+        .map((r) => r.read(t.cleanDescription)!)
+        .get();
+  }
+
+  Future<List<TransactionRow>> byDescriptions(Set<String> descriptions) =>
+      (_db.select(
+        _db.transactions,
+      )..where((t) => t.cleanDescription.isIn(descriptions))).get();
+
+  /// As parcelas de um mesmo parcelamento, em ordem.
+  Future<List<TransactionRow>> byInstallmentGroup(String groupId) =>
+      (_db.select(_db.transactions)
+            ..where((t) => t.installmentGroupId.equals(groupId))
+            ..orderBy([(t) => OrderingTerm(expression: t.installmentNumber)]))
+          .get();
+
   /// R11.1: manuais abertos (`awaiting`/`notFound`) da conta.
   Future<List<ManualEntry>> openManuals(String accountId) async {
     final rows =
