@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../import_batches/application/import_batch_providers.dart';
+import '../import_batches/presentation/shared_file_listener.dart';
 import '../transactions/presentation/lancar/lancar_sheet.dart';
 import 'bottom_bar.dart';
 
@@ -17,7 +18,7 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(stagingBatchProvider).value != null;
     return Scaffold(
-      body: navigationShell,
+      body: SharedFileListener(child: navigationShell),
       bottomNavigationBar: VBottomBar(
         currentTab: navigationShell.currentIndex,
         receiveBadge: pending,

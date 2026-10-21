@@ -71,12 +71,15 @@ nos manuais: o par fica no importado em staging e só é aplicado em "Confirmar"
 - [x] 3c Etapa 3 Conciliar (4 seções)
 - [x] 3d Etapas 4 Revisar (R4.10) e 5 Confirmar (R10.8)
 - [x] 3e Aba Receber (cobertura) + T11 Histórico (desfazer R11.11)
-- [ ] 3f Share sheet ponta a ponta (T00 antes do arquivo fica para a Fase 4)
-- [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit por subpasso
+- [x] 3f Share sheet ponta a ponta (T00 antes do arquivo fica para a Fase 4)
+- [x] Verificação: `dart test` ×2 (164 + 26), `flutter test` (137), `flutter analyze` limpo,
+      `flutter build apk --debug` compila (Kotlin e manifest). Commit por subpasso.
+      Sem aparelho nem emulador: o seletor de arquivos e o share sheet **não foram executados
+      de verdade**; os testes vão até a fronteira `StatementFileSource` (falsa).
 - [ ] **PARAR para revisão do usuário**
 
 ## Fase 4 — Entrada, configuração e segurança
-- [ ] T00 Bloqueio + FLAG_SECURE · T01 Onboarding · T07–T10 · T12 · apagar dados
+- [ ] T00 Bloqueio + FLAG_SECURE (inclusive antes de processar arquivo do share sheet — hoje `SharedFileListener` processa direto) · T01 Onboarding · T07–T10 · T12 · apagar dados
 
 ## Decisões
 - R11.8: manual com data **antes** do início do período do lote fica intocado
