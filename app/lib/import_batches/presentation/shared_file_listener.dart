@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../security/application/app_lock.dart';
 import '../../shell/routes.dart';
 import '../data/statement_file.dart';
 import '../data/statement_file_source.dart';
@@ -12,7 +13,8 @@ import 'receive_actions.dart';
 /// Share sheet (T05): o arquivo que abriu o app e os que chegam com ele
 /// aberto entram direto no wizard (Etapa 1 → 2).
 ///
-/// O bloqueio antes de processar o arquivo (T00) é da Fase 4.
+/// Só depois do T00: com o app bloqueado o arquivo espera na fila e nada é
+/// lido nem gravado até a pessoa se identificar.
 class SharedFileListener extends ConsumerStatefulWidget {
   const SharedFileListener({required this.child, super.key});
 
@@ -24,16 +26,21 @@ class SharedFileListener extends ConsumerStatefulWidget {
 
 class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
   StreamSubscription<StatementFile>? _subscription;
+  final _waiting = <StatementFile>[];
+  bool _receiving = false;
 
   @override
   void initState() {
     super.initState();
     final source = ref.read(statementFileSourceProvider);
-    _subscription = source.shared.listen(_receive, onError: _failed);
+    _subscription = source.shared.listen(_enqueue, onError: _failed);
+    ref.listenManual(appLockedProvider, (_, locked) {
+      if (locked == false) unawaited(_drain());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final file = await source.takeShared();
-        if (file != null) await _receive(file);
+        if (file != null) _enqueue(file);
       } on StatementFileException catch (e) {
         _failed(e);
       }
@@ -44,6 +51,25 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
   void dispose() {
     unawaited(_subscription?.cancel());
     super.dispose();
+  }
+
+  void _enqueue(StatementFile file) {
+    _waiting.add(file);
+    unawaited(_drain());
+  }
+
+  Future<void> _drain() async {
+    if (_receiving) return;
+    _receiving = true;
+    try {
+      while (_waiting.isNotEmpty &&
+          mounted &&
+          ref.read(appLockedProvider) == false) {
+        await _receive(_waiting.removeAt(0));
+      }
+    } finally {
+      _receiving = false;
+    }
   }
 
   Future<void> _receive(StatementFile file) async {

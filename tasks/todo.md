@@ -76,10 +76,23 @@ nos manuais: o par fica no importado em staging e só é aplicado em "Confirmar"
       `flutter build apk --debug` compila (Kotlin e manifest). Commit por subpasso.
       Sem aparelho nem emulador: o seletor de arquivos e o share sheet **não foram executados
       de verdade**; os testes vão até a fronteira `StatementFileSource` (falsa).
-- [ ] **PARAR para revisão do usuário**
+- [x] **PARAR para revisão do usuário** (retomado em 2026-10-21)
 
 ## Fase 4 — Entrada, configuração e segurança
-- [ ] T00 Bloqueio + FLAG_SECURE (inclusive antes de processar arquivo do share sheet — hoje `SharedFileListener` processa direto) · T01 Onboarding · T07–T10 · T12 · apagar dados
+
+Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vira
+`FlutterFragmentActivity`); backup fica fora da v0.1 — Ajustes > Dados só tem
+"Apagar todos os dados" (R13.6). Commit por subpasso, parada só no fim.
+
+- [x] 4a T00 Bloqueio: prompt de biometria/PIN do aparelho (R13.1), rebloqueio após N s em segundo plano (R13.2), `FLAG_SECURE` (R13.3); o `SharedFileListener` só processa o arquivo depois de desbloquear
+- [ ] 4b T01 Onboarding (5 passos) + redirecionamento na primeira execução; passo 3 cria as contas marcadas, passo 4 grava acompanhamento, tetos e renda de referência (R3.1–R3.3, R10.3)
+- [ ] 4c T12 Tetos e acompanhamento: cabeçalho com base (R10.3) e soma; editor de teto % / fixo com conversão, média de 3 meses e vigência (R10.6); aviso > 100% (R10.7); deixar de acompanhar encerra o teto (R3.4)
+- [ ] 4d T07 Ajustes: menu, renda de referência, Segurança (biometria, tempo de bloqueio), Sobre, apagar tudo com confirmação dupla (R13.6)
+- [ ] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
+- [ ] 4f T09 Categorias: abas Gastos/Entradas, interruptor Acompanhar (R3.1, R3.4, R3.6), criar/editar/arquivar (sistema não exclui, §6)
+- [ ] 4g T10 Regras: do usuário e aprendidas (R7.5), editar/excluir; de sistema recolhidas, só leitura
+- [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`, `flutter build apk --debug`; commit por subpasso
+- [ ] **PARAR para revisão do usuário**
 
 ## Decisões
 - R11.8: manual com data **antes** do início do período do lote fica intocado
@@ -89,5 +102,9 @@ nos manuais: o par fica no importado em staging e só é aplicado em "Confirmar"
   (R11.11) restaurar todas. (2026-10-21)
 - R11.11: desfazer recebimento também devolve a `aguardando` os "Não encontrados"
   que caíam no período do lote desfeito (a spec só cita os absorvidos). (2026-10-21)
+- T00 (R13.1): aparelho sem biometria **nem** bloqueio de tela não tem como confirmar a
+  pessoa; o app abre (quem tem o aparelho em mãos já tem acesso a ele). (2026-10-21)
+- T00: `minSdk` 28 (Android 9+). O BiometricPrompt do `local_auth` quebra no Android 8 e
+  anteriores sem tema AppCompat, e o app não depende do AppCompat. (2026-10-21)
 - R2.1: "cartão cadastrado" = existe alguma conta cartão ativa; sem nenhuma, o
   pagamento de fatura do extrato vira gasto em "Fatura não detalhada". (2026-10-21)

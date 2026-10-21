@@ -5,7 +5,10 @@ import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/security/data/device_authenticator.dart';
+import 'package:vilanance/settings/data/settings_repository.dart';
 
+import '../support/fake_authenticator.dart';
 import '../support/fake_statement_files.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -35,6 +38,23 @@ void main() {
   ) async {
     files.initialShare = file;
     await pumpApp(tester, db, files: files);
+    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text('compartilhada.csv'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T00 o arquivo só é lido depois do desbloqueio', (tester) async {
+    await SettingsRepository(
+      db,
+    ).update(const AppSettingsCompanion(biometricsEnabled: Value(true)));
+    final auth = FakeAuthenticator()..hold = true;
+    files.initialShare = file;
+    await pumpApp(tester, db, files: files, authenticator: auth);
+    expect(find.text('Desbloquear'), findsOneWidget);
+    expect(await db.select(db.importBatches).get(), isEmpty);
+
+    auth.answer(AuthOutcome.success);
+    await settle(tester);
     expect(find.text('Leitura concluída'), findsOneWidget);
     expect(find.text('compartilhada.csv'), findsOneWidget);
     await unmountApp(tester);

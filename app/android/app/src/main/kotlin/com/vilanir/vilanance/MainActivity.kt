@@ -6,7 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
-import io.flutter.embedding.android.FlutterActivity
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -15,8 +16,11 @@ import java.util.concurrent.Executors
  * Canal dos arquivos do banco (T05, Etapa 1 e share sheet). Só lê os bytes do
  * `content://` que o usuário escolheu ou compartilhou e entrega ao Dart: nada é
  * gravado em disco e nada sai do aparelho.
+ *
+ * `FlutterFragmentActivity` porque o `local_auth` (T00, R13.1) exige uma
+ * `FragmentActivity` para mostrar o BiometricPrompt.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var pendingPick: MethodChannel.Result? = null
     private var initialShared: Uri? = null
@@ -24,6 +28,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // R13.3: conteúdo oculto em apps recentes e fora de capturas de tela.
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         if (savedInstanceState == null) initialShared = sharedUri(intent)
     }
 

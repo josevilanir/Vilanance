@@ -24,7 +24,9 @@ android {
         applicationId = "com.vilanir.vilanance"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 9+: o BiometricPrompt do local_auth (T00) quebra no 8 e anteriores
+        // sem tema AppCompat, e o app não depende do AppCompat.
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

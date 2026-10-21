@@ -6,7 +6,9 @@ import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/import_batches/data/statement_file_source.dart';
+import 'package:vilanance/security/data/device_authenticator.dart';
 
+import 'fake_authenticator.dart';
 import 'fake_statement_files.dart';
 
 /// "Hoje" fixo dos testes de widget: 19/10/2026, meio-dia UTC.
@@ -15,12 +17,15 @@ final testToday = DateTime.utc(2026, 10, 19, 12);
 /// Banco do teste em andamento; [unmountApp] o fecha.
 AppDatabase? _db;
 
-/// Sobe o app inteiro sobre o banco em memória dado, com o relógio fixo.
+/// Sobe o app inteiro sobre o banco em memória dado, com o relógio fixo
+/// ([today]) ou controlado pelo teste ([clock]).
 Future<void> pumpApp(
   WidgetTester tester,
   AppDatabase db, {
   DateTime? today,
+  DateTime Function()? clock,
   StatementFileSource? files,
+  DeviceAuthenticator? authenticator,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -35,10 +40,13 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        clockProvider.overrideWithValue(() => today ?? testToday),
+        clockProvider.overrideWithValue(clock ?? () => today ?? testToday),
         // O canal nativo não existe no teste: o seletor é sempre falso.
         statementFileSourceProvider.overrideWithValue(
           files ?? FakeStatementFileSource(),
+        ),
+        deviceAuthenticatorProvider.overrideWithValue(
+          authenticator ?? FakeAuthenticator(),
         ),
         ...overrides,
       ],
