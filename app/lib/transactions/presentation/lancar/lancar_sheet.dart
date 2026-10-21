@@ -13,16 +13,21 @@ import 'lancar_actions.dart';
 import 'more_options.dart';
 
 /// T06 "+ Lançar". [categoryId] vem preenchido quando aberto pelo "+" de uma
-/// linha do bloco Acompanhados.
-Future<void> showLancarSheet(BuildContext context, {String? categoryId}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => LancarSheet(initialCategoryId: categoryId),
-    );
+/// linha do bloco Acompanhados; [batchId], no "Esqueceu algo?" do wizard
+/// (R4.10).
+Future<void> showLancarSheet(
+  BuildContext context, {
+  String? categoryId,
+  String? batchId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (context) =>
+      LancarSheet(args: (categoryId: categoryId, batchId: batchId)),
+);
 
 const _errorText = {
   ManualEntryError.amountNotPositive: 'Informe o valor',
@@ -31,9 +36,9 @@ const _errorText = {
 };
 
 class LancarSheet extends ConsumerWidget {
-  const LancarSheet({required this.initialCategoryId, super.key});
+  const LancarSheet({required this.args, super.key});
 
-  final String? initialCategoryId;
+  final LancarArgs args;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +48,7 @@ class LancarSheet extends ConsumerWidget {
       child: FractionallySizedBox(
         heightFactor: 0.92,
         child: switch (options) {
-          AsyncData(:final value) => _LancarBody(initialCategoryId, value),
+          AsyncData(:final value) => _LancarBody(args, value),
           AsyncError() => const Center(
             child: Text('Não foi possível abrir o lançamento.'),
           ),
@@ -55,14 +60,14 @@ class LancarSheet extends ConsumerWidget {
 }
 
 class _LancarBody extends ConsumerWidget {
-  const _LancarBody(this.initialCategoryId, this.options);
+  const _LancarBody(this.args, this.options);
 
-  final String? initialCategoryId;
+  final LancarArgs args;
   final LancarOptions options;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = lancarControllerProvider(initialCategoryId);
+    final provider = lancarControllerProvider(args);
     final form = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final now = ref.watch(clockProvider)();
@@ -135,11 +140,11 @@ class _LancarBody extends ConsumerWidget {
               if (error(ManualEntryError.futureDate) case final message?)
                 Text(message),
               const SizedBox(height: 16),
-              MoreOptions(initialCategoryId: initialCategoryId),
+              MoreOptions(args: args),
             ],
           ),
         ),
-        LancarActions(initialCategoryId, options, categoryName: category?.name),
+        LancarActions(args, options, categoryName: category?.name),
       ],
     );
   }

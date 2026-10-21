@@ -8,9 +8,9 @@ import '../../application/lancar_controller.dart';
 /// T06 item 6, recolhido: descrição com sugestões (R9.9), parcelas (R9.7),
 /// observação, entrada em vez de gasto e transferência própria.
 class MoreOptions extends ConsumerStatefulWidget {
-  const MoreOptions({required this.initialCategoryId, super.key});
+  const MoreOptions({required this.args, super.key});
 
-  final String? initialCategoryId;
+  final LancarArgs args;
 
   @override
   ConsumerState<MoreOptions> createState() => _MoreOptionsState();
@@ -34,7 +34,7 @@ class _MoreOptionsState extends ConsumerState<MoreOptions> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final provider = lancarControllerProvider(widget.initialCategoryId);
+    final provider = lancarControllerProvider(widget.args);
     final form = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final suggestions =

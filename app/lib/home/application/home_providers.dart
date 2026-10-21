@@ -24,6 +24,10 @@ class SelectedMonth extends Notifier<YearMonth> {
   void next() {
     if (canGoNext) state = state.next;
   }
+
+  /// Depois de confirmar um lote, o Início abre no mês dele (T05 Etapa 5).
+  void show(YearMonth month) =>
+      state = month.isAfter(_current) ? _current : month;
 }
 
 final selectedMonthProvider = NotifierProvider<SelectedMonth, YearMonth>(

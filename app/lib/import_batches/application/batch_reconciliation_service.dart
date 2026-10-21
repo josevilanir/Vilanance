@@ -98,6 +98,14 @@ class BatchReconciliationService {
         TransactionsCompanion(pairDeclined: Value(declined)),
       );
 
+  /// Etapa 4: marcar ou desmarcar um importado. Desmarcado não entra no
+  /// lote e é apagado ao confirmar (R5.3/R5.4: quem decide é o usuário).
+  Future<void> setIncluded(String importedId, {required bool included}) =>
+      _transactions.update(
+        importedId,
+        TransactionsCompanion(includedInBatch: Value(included)),
+      );
+
   Future<StagedBatch> read(String batchId) async {
     final batch = await _requireStaging(batchId);
     return StagedBatch.read(

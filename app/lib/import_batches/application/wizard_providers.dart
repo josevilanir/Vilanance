@@ -1,7 +1,9 @@
+import 'package:finance_core/finance_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import 'batch_confirmation_service.dart';
 import 'batch_reading_service.dart';
 import 'batch_reconciliation_service.dart';
 import 'staged_batch.dart';
@@ -30,6 +32,25 @@ final stagedBatchProvider = StreamProvider.autoDispose
       if (batch == null || batch.status != BatchStatus.staging) return;
       yield* ref.watch(batchReconciliationServiceProvider).watch(batch);
     });
+
+/// Etapa 4: estabelecimentos já vistos em lançamentos confirmados.
+final knownMerchantsProvider = FutureProvider.autoDispose<Set<String>>(
+  (ref) async => {
+    for (final d
+        in await ref
+            .watch(transactionsRepositoryProvider)
+            .confirmedDescriptions())
+      normalizeDescription(d),
+  },
+);
+
+/// Etapa 5: lido uma vez ao entrar na etapa; nada muda enquanto ela está
+/// aberta.
+final confirmationSummaryProvider = FutureProvider.autoDispose
+    .family<ConfirmationSummary, String>(
+      (ref, batchId) =>
+          ref.watch(batchConfirmationServiceProvider).summary(batchId),
+    );
 
 /// Etapa 2.
 final batchReadingProvider = FutureProvider.autoDispose

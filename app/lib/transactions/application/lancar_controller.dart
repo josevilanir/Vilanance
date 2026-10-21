@@ -115,20 +115,23 @@ class LancarForm {
   );
 }
 
-/// Um controlador por abertura da sheet; o argumento é a categoria que veio
-/// preenchida pelo "+" de uma linha do Início.
-class LancarController extends Notifier<LancarForm> {
-  LancarController(this.initialCategoryId);
+/// Com o que a sheet abre: a categoria do "+" de uma linha do Início e, no
+/// "Esqueceu algo?" do wizard (R4.10), o lote em staging.
+typedef LancarArgs = ({String? categoryId, String? batchId});
 
-  final String? initialCategoryId;
+/// Um controlador por abertura da sheet.
+class LancarController extends Notifier<LancarForm> {
+  LancarController(this.args);
+
+  final LancarArgs args;
 
   ManualEntryService get _service => ref.read(manualEntryServiceProvider);
 
   @override
   LancarForm build() => LancarForm(
     date: _today(),
-    categoryId: initialCategoryId,
-    categoryTouched: initialCategoryId != null,
+    categoryId: args.categoryId,
+    categoryTouched: args.categoryId != null,
   );
 
   DateTime _today() {
@@ -193,6 +196,7 @@ class LancarController extends Notifier<LancarForm> {
         note: state.note,
         income: state.income,
         ownTransfer: state.ownTransfer,
+        batchId: args.batchId,
       ),
     );
     if (result is ManualEntryRejected && ref.mounted) {
@@ -213,7 +217,7 @@ class LancarController extends Notifier<LancarForm> {
 }
 
 final lancarControllerProvider = NotifierProvider.autoDispose
-    .family<LancarController, LancarForm, String?>(LancarController.new);
+    .family<LancarController, LancarForm, LancarArgs>(LancarController.new);
 
 /// R10.9: prévia do teto para o que está no formulário.
 final budgetPreviewProvider = FutureProvider.autoDispose

@@ -74,6 +74,17 @@ class TransactionsRepository {
         .get();
   }
 
+  /// Descrições limpas já confirmadas: a Etapa 4 marca o resto como
+  /// "Estabelecimento novo".
+  Future<List<String>> confirmedDescriptions() {
+    final t = _db.transactions;
+    return (_db.selectOnly(t, distinct: true)
+          ..addColumns([t.cleanDescription])
+          ..where(t.recordStatus.equalsValue(RecordStatus.confirmed)))
+        .map((r) => r.read(t.cleanDescription)!)
+        .get();
+  }
+
   Future<List<TransactionRow>> byDescriptions(Set<String> descriptions) =>
       (_db.select(
         _db.transactions,

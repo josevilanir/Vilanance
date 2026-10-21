@@ -8,14 +8,9 @@ import '../../application/manual_entry_service.dart';
 /// Rodapé do T06: "Salvar" fecha e oferece "Desfazer"; "Salvar e lançar
 /// outro" mantém a sheet aberta com conta, data e categoria.
 class LancarActions extends ConsumerWidget {
-  const LancarActions(
-    this.initialCategoryId,
-    this.options, {
-    super.key,
-    this.categoryName,
-  });
+  const LancarActions(this.args, this.options, {super.key, this.categoryName});
 
-  final String? initialCategoryId;
+  final LancarArgs args;
   final LancarOptions options;
   final String? categoryName;
 
@@ -24,12 +19,8 @@ class LancarActions extends ConsumerWidget {
     WidgetRef ref, {
     required bool another,
   }) async {
-    final controller = ref.read(
-      lancarControllerProvider(initialCategoryId).notifier,
-    );
-    final cents = ref
-        .read(lancarControllerProvider(initialCategoryId))
-        .amountCents;
+    final controller = ref.read(lancarControllerProvider(args).notifier);
+    final cents = ref.read(lancarControllerProvider(args)).amountCents;
     final result = await controller.submit(options.defaultAccountId);
     if (result is! ManualEntrySaved || !context.mounted) return;
 
