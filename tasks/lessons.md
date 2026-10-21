@@ -46,3 +46,10 @@ Formato:
 (3) Depois, um teste que falhou fez o seguinte travar por minutos: o `db.close()` no tearDown, fora da zona falsa, esperava um timer do Drift que nunca dispara.
 **Regra**: com `NativeDatabase.memory()` não usar `runAsync`: escrever direto no corpo e avançar o relógio com `pump(Duration(milliseconds: 1))` (`settle`). Terminar todo teste de widget com `unmountApp(tester)`, que desmonta, drena o timer e fecha o banco **dentro** da zona falsa. Nunca fechar o banco no tearDown de teste de widget. Tudo em `app/test/support/pump_app.dart`.
 **Corrigido**: `pump_app.dart`; todos os testes de widget (`shell`, `home`, `transactions/*_screen_test`, `lancar_sheet_test`) terminam em `unmountApp`. Verificado com um teste que falha de propósito seguido de um que passa: a suíte termina em 1 s.
+
+## [2026-10-21] — Escopo de commit com `_` é recusado pelo hook
+**Contexto**: commit do 3a (`feat(import_batches): …`).
+**Erro**: o `conventional-commit-guard` recusou a mensagem e, como o `git add -A` estava na mesma chamada, nada foi preparado.
+**Causa raiz**: o hook aceita só `[a-z0-9-]` no escopo. O commit `fix(finance_core)` da Fase 1 passou porque, naquela versão, o hook não achava o arquivo do `-F` e liberava sem validar. O `CLAUDE.md` do projeto ainda ensinava `test(statement_parser)`.
+**Regra**: escopo em kebab-case (`import-batches`, `statement-parser`, `finance-core`). `git add` e `git commit` em chamadas separadas.
+**Corrigido**: exemplo do `CLAUDE.md` trocado para kebab-case, com a regra do hook escrita ali. Varredura no histórico: só `b73fcfc` usa `_`; fica como está (reescrever histórico por isso não compensa).

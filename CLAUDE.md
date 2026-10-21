@@ -105,8 +105,10 @@ Instalados por `kit install` (evidência: `pubspec.yaml` → `stack/flutter-dart
 
 ## Commits
 
-Conventional Commits, escopo = pacote ou domínio (`feat(reconciliation): …`,
-`test(statement_parser): …`). Mensagem por arquivo: `git commit -F <arquivo>`.
+Conventional Commits, escopo = pacote ou domínio em kebab-case (`feat(reconciliation): …`,
+`test(statement-parser): …`, `feat(import-batches): …`) — o hook de commit só aceita
+`[a-z0-9-]` no escopo. Mensagem por arquivo: `git commit -F <arquivo>`; `git add` numa
+chamada separada (se o hook barrar o commit, barra o comando inteiro).
 
 <!-- kit:rules:start -->
 ## Rules do kit — leitura sob demanda
