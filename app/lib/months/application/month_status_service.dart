@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../accounts/data/accounts_repository.dart';
 import '../../database/database_provider.dart';
-import '../../import_batches/application/import_batch_providers.dart';
 import '../../import_batches/data/import_batches_repository.dart';
 
 /// R12: se um mês já está completo, a partir das contas e dos lotes
@@ -51,12 +50,20 @@ final monthStatusServiceProvider = Provider(
   ),
 );
 
-/// R12 de um mês. Relido quando o lote em staging muda: ao ser confirmado ele
-/// sai do staging, e a cobertura pode ter avançado.
-final monthCompletenessProvider = FutureProvider.autoDispose
-    .family<MonthCompleteness, YearMonth>((ref, month) {
-      ref.watch(stagingBatchProvider);
-      return ref
-          .watch(monthStatusServiceProvider)
-          .completeness(month, today: ref.watch(clockProvider)());
+/// R12 de um mês, relido quando lotes ou contas mudam no banco.
+///
+/// Vem direto do banco, sem observar outro provider: o `homeDataProvider`
+/// observa este, e um provider intermediário que dependesse de um provider
+/// também visto pela tela da frente (o wizard observa o lote em staging) seria
+/// recalculado na volta da tela de trás, em pleno build — o Riverpod 3.3
+/// acusa `markNeedsBuild` (ver `tasks/lessons.md`).
+final monthCompletenessProvider = StreamProvider.autoDispose
+    .family<MonthCompleteness, YearMonth>((ref, month) async* {
+      final service = ref.watch(monthStatusServiceProvider);
+      final batches = ref.watch(importBatchesRepositoryProvider);
+      final today = ref.watch(clockProvider);
+      yield await service.completeness(month, today: today());
+      await for (final _ in batches.watchCoverageInputs()) {
+        yield await service.completeness(month, today: today());
+      }
     });

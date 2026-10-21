@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/import_batches/data/statement_file_source.dart';
+
+import 'fake_statement_files.dart';
 
 /// "Hoje" fixo dos testes de widget: 19/10/2026, meio-dia UTC.
 final testToday = DateTime.utc(2026, 10, 19, 12);
@@ -17,6 +20,7 @@ Future<void> pumpApp(
   WidgetTester tester,
   AppDatabase db, {
   DateTime? today,
+  StatementFileSource? files,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -32,6 +36,10 @@ Future<void> pumpApp(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(() => today ?? testToday),
+        // O canal nativo não existe no teste: o seletor é sempre falso.
+        statementFileSourceProvider.overrideWithValue(
+          files ?? FakeStatementFileSource(),
+        ),
         ...overrides,
       ],
       child: const VilananceApp(),

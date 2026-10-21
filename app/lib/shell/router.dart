@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../home/presentation/home_screen.dart';
+import '../import_batches/presentation/wizard_screen.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
@@ -75,6 +76,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.receipt,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const ReceiptWizardScreen(),
       ),
       GoRoute(
         path: Routes.budgets,

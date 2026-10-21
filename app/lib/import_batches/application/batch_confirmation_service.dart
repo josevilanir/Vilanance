@@ -200,6 +200,7 @@ class BatchConfirmationService {
         r.id,
         TransactionsCompanion(
           recordStatus: const Value(RecordStatus.confirmed),
+          statementId: Value(staged.batch.statementId),
           cleanDescription: Value(after.cleanDescription),
           categoryId: Value(after.categoryId),
           note: pair == null ? const Value.absent() : Value(pair.manual.note),

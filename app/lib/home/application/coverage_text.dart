@@ -15,12 +15,3 @@ String missingCoverageText(MissingCoverage missing, AccountRow? account) {
   final period = from == to ? 'do dia $from' : 'de $from a $to';
   return 'Falta $document do $name $period';
 }
-
-/// Nome da etapa do wizard (T05) para a faixa "Continuar recebimento".
-String wizardStepName(int step) => switch (step) {
-  1 => 'Receber',
-  2 => 'Leitura',
-  3 => 'Conciliar',
-  4 => 'Revisar',
-  _ => 'Confirmar',
-};

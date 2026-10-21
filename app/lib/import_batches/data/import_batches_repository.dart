@@ -55,6 +55,12 @@ class ImportBatchesRepository {
     ];
   }
 
+  /// Avisa quando algo que muda a cobertura (R12) foi gravado: lotes ou
+  /// contas.
+  Stream<void> watchCoverageInputs() => _db.tableUpdates(
+    TableUpdateQuery.onAllTables([_db.importBatches, _db.accounts]),
+  );
+
   Future<List<ImportBatchRow>> history() =>
       (_db.select(_db.importBatches)..orderBy([
             (b) =>

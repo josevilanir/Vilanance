@@ -16,17 +16,11 @@ import 'package:vilanance/import_batches/data/statement_file.dart';
 import 'package:vilanance/transactions/application/manual_entry_service.dart';
 import 'package:vilanance/transactions/data/transactions_repository.dart';
 
+import '../support/fake_statement_files.dart';
 import '../support/test_database.dart';
 
 final today = DateTime.utc(2026, 10, 30, 12);
 final october = YearMonth(2026, 10);
-
-/// Fatura do Nubank em CSV (sintética): valor positivo é compra.
-StatementFile cardCsv(List<String> lines, {String name = 'fatura.csv'}) =>
-    StatementFile(
-      name,
-      utf8.encode('date,title,amount\n${lines.join('\n')}\n'),
-    );
 
 /// F01/F02/F03/F05: fatura de 26/09 a 20/10.
 final octoberFile = cardCsv([

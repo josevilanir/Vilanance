@@ -4,6 +4,7 @@ import '../accounts/data/accounts_repository.dart';
 import '../budgets/data/budgets_repository.dart';
 import '../categories/data/categories_repository.dart';
 import '../import_batches/data/import_batches_repository.dart';
+import '../import_batches/data/statements_repository.dart';
 import '../merchant_rules/data/merchant_rules_repository.dart';
 import '../settings/data/settings_repository.dart';
 import '../transactions/data/transactions_repository.dart';
@@ -40,6 +41,10 @@ final merchantRulesRepositoryProvider = Provider(
 
 final settingsRepositoryProvider = Provider(
   (ref) => SettingsRepository(ref.watch(appDatabaseProvider)),
+);
+
+final statementsRepositoryProvider = Provider(
+  (ref) => StatementsRepository(ref.watch(appDatabaseProvider)),
 );
 
 final transactionsRepositoryProvider = Provider(
