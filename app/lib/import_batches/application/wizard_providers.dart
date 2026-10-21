@@ -4,6 +4,7 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import 'batch_reading_service.dart';
 import 'batch_reconciliation_service.dart';
+import 'staged_batch.dart';
 
 /// Linhas do lote, relidas a cada mudança: as telas do wizard derivam delas
 /// (R4.8).
@@ -18,6 +19,17 @@ final batchProvider = StreamProvider.autoDispose
       (ref, batchId) =>
           ref.watch(importBatchesRepositoryProvider).watchById(batchId),
     );
+
+/// Etapas 3 a 5: o lote como a conciliação e a confirmação enxergam,
+/// relido a cada mudança nas linhas do lote ou nos manuais da conta.
+final stagedBatchProvider = StreamProvider.autoDispose
+    .family<StagedBatch, String>((ref, batchId) async* {
+      final batch = await ref
+          .watch(importBatchesRepositoryProvider)
+          .byId(batchId);
+      if (batch == null || batch.status != BatchStatus.staging) return;
+      yield* ref.watch(batchReconciliationServiceProvider).watch(batch);
+    });
 
 /// Etapa 2.
 final batchReadingProvider = FutureProvider.autoDispose

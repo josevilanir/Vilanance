@@ -12,6 +12,7 @@ import '../application/receive_service.dart';
 import 'reading_step.dart';
 import 'receive_actions.dart';
 import 'receive_start_view.dart';
+import 'reconcile_step.dart';
 import 'wizard_progress.dart';
 
 /// T05 Wizard de Recebimento. A etapa vem do lote em staging (R4.8): sair e
@@ -106,6 +107,7 @@ class _Wizard extends ConsumerWidget {
 
   Widget _stepBody(ImportBatchRow batch) => switch (batch.wizardStep) {
     2 => ReadingStep(batch: batch),
+    3 => ReconcileStep(batch: batch),
     _ => Center(child: Text('Etapa ${wizardStepName(batch.wizardStep)}')),
   };
 }
