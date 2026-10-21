@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../home/presentation/home_screen.dart';
+import '../import_batches/presentation/history_screen.dart';
+import '../import_batches/presentation/receive_tab_screen.dart';
 import '../import_batches/presentation/wizard_screen.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
@@ -53,13 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.receive,
-                builder: (context, state) => const PlaceholderScreen(
-                  title: 'Receber',
-                  icon: Icons.download_outlined,
-                  message:
-                      'Aqui você vai receber a fatura ou o extrato do banco '
-                      'e conciliar com o que lançou.',
-                ),
+                builder: (context, state) => const ReceiveTabScreen(),
               ),
             ],
           ),
@@ -81,6 +77,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.receipt,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const ReceiptWizardScreen(),
+      ),
+      GoRoute(
+        path: Routes.receiptHistory,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const HistoryScreen(),
       ),
       GoRoute(
         path: Routes.budgets,

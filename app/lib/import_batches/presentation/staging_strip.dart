@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../accounts/application/accounts_provider.dart';
-import '../../import_batches/application/import_batch_providers.dart';
-import '../../import_batches/presentation/wizard_progress.dart';
+import '../application/import_batch_providers.dart';
+import 'wizard_progress.dart';
 import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
 
-/// T02 item 2 (R4.8 / F08): "Continuar recebimento — Nubank Cartão, etapa
+/// T02 item 2 e aba Receber (R4.8 / F08): "Continuar recebimento — Nubank Cartão, etapa
 /// Conciliar". Só aparece com lote em staging.
 class StagingStrip extends ConsumerWidget {
   const StagingStrip({super.key});

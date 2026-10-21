@@ -61,6 +61,11 @@ class ImportBatchesRepository {
     TableUpdateQuery.onAllTables([_db.importBatches, _db.accounts]),
   );
 
+  /// T11: avisa quando um lote ou as linhas dele mudaram.
+  Stream<void> watchHistoryInputs() => _db.tableUpdates(
+    TableUpdateQuery.onAllTables([_db.importBatches, _db.transactions]),
+  );
+
   Future<List<ImportBatchRow>> history() =>
       (_db.select(_db.importBatches)..orderBy([
             (b) =>

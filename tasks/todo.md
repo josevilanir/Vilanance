@@ -70,7 +70,7 @@ nos manuais: o par fica no importado em staging e só é aplicado em "Confirmar"
 - [x] 3b Canal de arquivos (Kotlin + `StatementFileSource`) · rota `/recebimento` · Etapas 1–2
 - [x] 3c Etapa 3 Conciliar (4 seções)
 - [x] 3d Etapas 4 Revisar (R4.10) e 5 Confirmar (R10.8)
-- [ ] 3e Aba Receber (cobertura) + T11 Histórico (desfazer R11.11)
+- [x] 3e Aba Receber (cobertura) + T11 Histórico (desfazer R11.11)
 - [ ] 3f Share sheet ponta a ponta (T00 antes do arquivo fica para a Fase 4)
 - [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit por subpasso
 - [ ] **PARAR para revisão do usuário**

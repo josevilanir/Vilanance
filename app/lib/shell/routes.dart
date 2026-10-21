@@ -11,6 +11,9 @@ abstract final class Routes {
   /// T05 Wizard de Recebimento, em tela cheia por cima da barra.
   static const receipt = '/recebimento';
 
+  /// T11 Histórico de recebimentos.
+  static const receiptHistory = '/recebimentos';
+
   /// T03 filtrada por uma categoria num mês (toque numa categoria no Início).
   static String transactionsInCategory(String categoryId, YearMonth month) =>
       Uri(

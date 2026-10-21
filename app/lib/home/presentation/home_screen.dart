@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../import_batches/presentation/staging_strip.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/presentation/lancar/lancar_sheet.dart';
@@ -9,7 +10,6 @@ import 'category_breakdown.dart';
 import 'merchants_and_accounts.dart';
 import 'month_header.dart';
 import 'month_summary_section.dart';
-import 'staging_strip.dart';
 import 'tracked_block.dart';
 
 /// T02 Início: "quanto já gastei do que eu quero controlar?" durante o mês e
