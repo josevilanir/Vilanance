@@ -58,10 +58,22 @@ spec ("+ Lançar" no centro, Receber como aba com badge), visual do protótipo.
 - [x] 2e T04 Detalhe + D01: edição restrita no serviço, Separar (R11.10), R11.8, aplicar para outros (R7.2)
 - [x] Verificação: `dart test` ×2 (143 + 26), `flutter test` (71), `flutter analyze` limpo; commit por subpasso.
       Sem aparelho Android/emulador nesta máquina: o app não foi aberto de verdade; a verificação é pelos testes de widget.
-- [ ] **PARAR para revisão do usuário**
+- [x] **PARAR para revisão do usuário** (retomado em 2026-10-21)
 
 ## Fase 3 — Wizard de Recebimento
-- [ ] T05 (5 etapas, persistência R4.8) · aba Receber · T11 Histórico · share sheet
+
+Decisões (2026-10-21): canal nativo próprio em Kotlin (sem `file_picker` nem
+`receive_sharing_intent`); commit por subpasso, parada só no fim. Staging não toca
+nos manuais: o par fica no importado em staging e só é aplicado em "Confirmar".
+
+- [x] 3a Serviço do lote: schema v2 (`reconciledAt`, `pairDeclined`), `evaluatePair`/`unpairedOutcome`/`installmentGroupKey` (TDD), receber/staging, conciliar, confirmar, descartar, desfazer; F01–F07 pelo serviço
+- [ ] 3b Canal de arquivos (Kotlin + `StatementFileSource`) · rota `/recebimento` · Etapas 1–2
+- [ ] 3c Etapa 3 Conciliar (4 seções)
+- [ ] 3d Etapas 4 Revisar (R4.10) e 5 Confirmar (R10.8)
+- [ ] 3e Aba Receber (cobertura) + T11 Histórico (desfazer R11.11)
+- [ ] 3f Share sheet ponta a ponta (T00 antes do arquivo fica para a Fase 4)
+- [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`; commit por subpasso
+- [ ] **PARAR para revisão do usuário**
 
 ## Fase 4 — Entrada, configuração e segurança
 - [ ] T00 Bloqueio + FLAG_SECURE · T01 Onboarding · T07–T10 · T12 · apagar dados
@@ -69,3 +81,10 @@ spec ("+ Lançar" no centro, Receber como aba com badge), visual do protótipo.
 ## Decisões
 - R11.8: manual com data **antes** do início do período do lote fica intocado
   (a spec só define "dentro" e "depois"). Confirmado pelo usuário em 2026-10-19.
+- R11.5: manual parcelado unido a compra à vista — as parcelas irmãs ficam
+  `conciliado` apontando para o importado (não são apagadas), para o desfazer
+  (R11.11) restaurar todas. (2026-10-21)
+- R11.11: desfazer recebimento também devolve a `aguardando` os "Não encontrados"
+  que caíam no período do lote desfeito (a spec só cita os absorvidos). (2026-10-21)
+- R2.1: "cartão cadastrado" = existe alguma conta cartão ativa; sem nenhuma, o
+  pagamento de fatura do extrato vira gasto em "Fatura não detalhada". (2026-10-21)

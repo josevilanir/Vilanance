@@ -86,25 +86,104 @@ class TransactionsRepository {
             ..orderBy([(t) => OrderingTerm(expression: t.installmentNumber)]))
           .get();
 
-  /// R11.1: manuais abertos (`awaiting`/`notFound`) da conta.
-  Future<List<ManualEntry>> openManuals(String accountId) async {
-    final rows =
-        await (_db.select(_db.transactions)..where(
-              (t) =>
-                  t.accountId.equals(accountId) &
-                  t.origin.equalsValue(TransactionOrigin.manual) &
-                  t.reconciliationStatus.isInValues([
-                    ReconciliationStatus.awaiting,
-                    ReconciliationStatus.notFound,
-                  ]),
-            ))
-            .get();
-    return rows.map(toManualEntry).toList();
-  }
+  /// R11.1: manuais abertos (`awaiting`/`notFound`) e confirmados da conta.
+  /// O manual adicionado dentro do wizard (R4.10) está em staging e nunca
+  /// concilia com o próprio lote.
+  Future<List<ManualEntry>> openManuals(String accountId) async =>
+      (await _openManualsQuery(accountId).get()).map(toManualEntry).toList();
+
+  /// Etapa 3: o lote [batchId] e os manuais abertos da conta dele.
+  Future<List<TransactionRow>> batchWithOpenManuals(
+    String batchId,
+    String accountId,
+  ) => _batchWithOpenManualsQuery(batchId, accountId).get();
+
+  /// O mesmo, relido a cada mudança (excluir ou mudar a conta de um "Não
+  /// encontrado", separar um par).
+  Stream<List<TransactionRow>> watchBatchWithOpenManuals(
+    String batchId,
+    String accountId,
+  ) => _batchWithOpenManualsQuery(batchId, accountId).watch();
+
+  SimpleSelectStatement<$TransactionsTable, TransactionRow>
+  _batchWithOpenManualsQuery(String batchId, String accountId) => _db.select(
+    _db.transactions,
+  )..where((t) => t.batchId.equals(batchId) | _isOpenManualOf(t, accountId));
+
+  SimpleSelectStatement<$TransactionsTable, TransactionRow> _openManualsQuery(
+    String accountId,
+  ) =>
+      _db.select(_db.transactions)..where((t) => _isOpenManualOf(t, accountId));
+
+  Expression<bool> _isOpenManualOf($TransactionsTable t, String accountId) =>
+      t.accountId.equals(accountId) &
+      t.origin.equalsValue(TransactionOrigin.manual) &
+      t.recordStatus.equalsValue(RecordStatus.confirmed) &
+      t.reconciliationStatus.isInValues([
+        ReconciliationStatus.awaiting,
+        ReconciliationStatus.notFound,
+      ]);
 
   Future<List<TransactionRow>> byBatch(String batchId) => (_db.select(
     _db.transactions,
   )..where((t) => t.batchId.equals(batchId))).get();
+
+  Stream<List<TransactionRow>> watchByBatch(String batchId) => (_db.select(
+    _db.transactions,
+  )..where((t) => t.batchId.equals(batchId))).watch();
+
+  /// R5.3/R5.4: os importados já confirmados da conta, base da deduplicação.
+  Future<List<TransactionRow>> confirmedImported(String accountId) =>
+      (_db.select(_db.transactions)..where(
+            (t) =>
+                t.accountId.equals(accountId) &
+                t.origin.equalsValue(TransactionOrigin.imported) &
+                t.recordStatus.equalsValue(RecordStatus.confirmed),
+          ))
+          .get();
+
+  /// Linhas com competência em [month], para simular a confirmação (R10.8).
+  Future<List<TransactionRow>> rowsIn(YearMonth month) =>
+      _monthQuery(month).get();
+
+  /// R8.2: grupos de parcelas importadas já confirmadas da conta e as parcelas
+  /// que cada um já tem.
+  Future<List<ExistingInstallmentGroup>> importedInstallmentGroups(
+    String accountId,
+  ) async {
+    final t = _db.transactions;
+    final g = _db.installmentGroups;
+    final rows =
+        await (_db.select(t).join([
+              innerJoin(g, g.id.equalsExp(t.installmentGroupId)),
+            ])..where(
+              t.accountId.equals(accountId) &
+                  t.origin.equalsValue(TransactionOrigin.imported) &
+                  t.recordStatus.equalsValue(RecordStatus.confirmed),
+            ))
+            .get();
+    final taken = <String, Set<int>>{};
+    final keys = <String, String>{};
+    for (final r in rows) {
+      final group = r.readTable(g);
+      final row = r.readTable(t);
+      keys[group.id] = installmentGroupKey(
+        accountId: group.accountId,
+        cleanDescription: group.cleanDescription,
+        installment: Installment(1, group.totalInstallments),
+        amountCents: group.installmentAmountCents,
+      );
+      (taken[group.id] ??= {}).add(row.installmentNumber!);
+    }
+    return [
+      for (final MapEntry(:key, :value) in keys.entries)
+        ExistingInstallmentGroup(key, value, taken[key]!),
+    ];
+  }
+
+  Future<void> insertInstallmentGroups(
+    List<InstallmentGroupsCompanion> groups,
+  ) => _db.batch((b) => b.insertAll(_db.installmentGroups, groups));
 
   /// Manuais que importados de [importedIds] absorveram (R11.11).
   Future<List<TransactionRow>> manualsAbsorbedBy(Set<String> importedIds) =>
@@ -230,6 +309,17 @@ ManualEntry toManualEntry(TransactionRow r) => ManualEntry(
   note: r.note,
   installment: _installmentOf(r),
   installmentGroupId: r.installmentGroupId,
+);
+
+ImportedEntry toImportedEntry(TransactionRow r) => ImportedEntry(
+  id: r.id,
+  accountId: r.accountId,
+  date: r.purchaseDate,
+  amountCents: r.amountCents,
+  originalDescription: r.originalDescription ?? r.cleanDescription,
+  type: r.type,
+  categoryId: r.categoryId,
+  installment: _installmentOf(r),
 );
 
 Installment? _installmentOf(TransactionRow r) =>

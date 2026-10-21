@@ -94,3 +94,14 @@ ReconciliationStatus statusAfterUnpair(
 ) => period.contains(manual.expectedDate)
     ? ReconciliationStatus.notFound
     : ReconciliationStatus.awaiting;
+
+/// R11.8: destino de um manual aberto que ficou sem par num lote. Depois do
+/// fim do período continua `awaiting` (é o caso normal das compras depois do
+/// fechamento); dentro do período vira `notFound`; antes do início, nulo —
+/// o lote não diz nada sobre ele.
+ReconciliationStatus? unpairedOutcome(ManualEntry manual, BatchPeriod period) {
+  final expected = manual.expectedDate;
+  if (period.isAfterEnd(expected)) return ReconciliationStatus.awaiting;
+  if (period.contains(expected)) return ReconciliationStatus.notFound;
+  return null;
+}

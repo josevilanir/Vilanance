@@ -40,6 +40,7 @@ flutter test                                      # dentro de app/
 flutter analyze                                   # na raiz: analisa os três membros
 dart run build_runner build -d                    # dentro de app/ — gera *.g.dart do Drift
 dart run drift_dev schema dump lib/database/app_database.dart drift_schemas/   # dentro de app/, a cada mudança de schema
+dart run drift_dev schema generate drift_schemas/ test/database/generated/       # depois do dump: alimenta test/database/migration_test.dart
 ```
 
 `flutter build apk` exige o Android SDK cmdline-tools e as licenças aceitas

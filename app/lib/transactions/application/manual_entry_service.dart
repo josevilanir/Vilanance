@@ -27,6 +27,7 @@ class ManualEntryDraft {
     this.note,
     this.income = false,
     this.ownTransfer = false,
+    this.batchId,
   });
 
   /// Valor digitado, sempre positivo: o sinal sai de [income].
@@ -41,6 +42,10 @@ class ManualEntryDraft {
   final String? note;
   final bool income;
   final bool ownTransfer;
+
+  /// R4.10 "Esqueceu algo?": lançado dentro do wizard. Entra em staging no
+  /// lote e segue o destino dele (confirmado, descartado ou desfeito).
+  final String? batchId;
 }
 
 sealed class ManualEntryResult {
@@ -96,6 +101,7 @@ class ManualEntryService {
   final Uuid _uuid;
 
   /// R9.2–R9.7 e R9.11. Confirmado na hora (R9.5): conta assim que grava.
+  /// Dentro do wizard (R4.10), fica em staging com o lote.
   Future<ManualEntryResult> save(ManualEntryDraft draft) async {
     final now = _clock();
     final errors = validateManualEntry(
@@ -146,7 +152,10 @@ class ManualEntryService {
       installmentGroupId: Value(groupId),
       installmentNumber: Value(installment?.number),
       installmentTotal: Value(installment?.total),
-      recordStatus: RecordStatus.confirmed,
+      batchId: Value(draft.batchId),
+      recordStatus: draft.batchId == null
+          ? RecordStatus.confirmed
+          : RecordStatus.staging,
       reconciliationStatus: Value(initialReconciliationStatus(account.kind)),
       note: Value(note),
       createdAt: now,

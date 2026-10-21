@@ -1,5 +1,6 @@
 import '../calendar/calendar_date.dart';
 import '../transactions/transaction_enums.dart';
+import 'pair_outcome.dart';
 import 'reconciliation_models.dart';
 
 /// R11.3: tolerância de data para par sugerido.
@@ -50,13 +51,13 @@ ReconciliationResult reconcile({
   final stillAwaiting = <ManualEntry>[];
   final untouched = <ManualEntry>[];
   for (final manual in open.where((m) => !pairedManuals.contains(m.id))) {
-    final expected = manual.expectedDate;
-    if (period.isAfterEnd(expected)) {
-      stillAwaiting.add(manual);
-    } else if (period.contains(expected)) {
-      notFound.add(manual);
-    } else {
-      untouched.add(manual);
+    switch (unpairedOutcome(manual, period)) {
+      case ReconciliationStatus.awaiting:
+        stillAwaiting.add(manual);
+      case ReconciliationStatus.notFound:
+        notFound.add(manual);
+      default:
+        untouched.add(manual);
     }
   }
 
@@ -104,6 +105,14 @@ int _byPreference(_Edge a, _Edge b) {
 }
 
 _Edge? _evaluate(ManualEntry manual, ImportedEntry imported, int index) {
+  final pair = evaluatePair(manual, imported);
+  return pair == null ? null : _Edge(pair, index);
+}
+
+/// R11.2/R11.3/R11.5: o par que `manual` e `imported` formariam, ou nulo se
+/// não podem formar par. Também reconstrói um par já gravado (diferenças e
+/// aviso de parcelamento) sem rodar a conciliação inteira de novo.
+ReconciliationPair? evaluatePair(ManualEntry manual, ImportedEntry imported) {
   if (manual.accountId != imported.accountId) return null;
   if (imported.type == TransactionType.billPayment) return null;
   if (manual.amountCents.sign != imported.amountCents.sign) return null;
@@ -119,16 +128,13 @@ _Edge? _evaluate(ManualEntry manual, ImportedEntry imported, int index) {
   if (!_withinAmountTolerance(difference, manualValue)) return null;
 
   final exact = days == 0 && difference == 0 && warning == null;
-  return _Edge(
-    ReconciliationPair(
-      manual: manual,
-      imported: imported,
-      kind: exact ? PairKind.automatic : PairKind.suggested,
-      dayDifference: days,
-      spendDifferenceCents: difference,
-      warning: warning,
-    ),
-    index,
+  return ReconciliationPair(
+    manual: manual,
+    imported: imported,
+    kind: exact ? PairKind.automatic : PairKind.suggested,
+    dayDifference: days,
+    spendDifferenceCents: difference,
+    warning: warning,
   );
 }
 

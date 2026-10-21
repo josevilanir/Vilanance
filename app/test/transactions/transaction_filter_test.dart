@@ -32,6 +32,7 @@ TransactionRow row(
   recordStatus: RecordStatus.confirmed,
   includedInBatch: true,
   duplicateFlag: DedupFlag.none,
+  pairDeclined: false,
   reconciliationStatus: origin == TransactionOrigin.manual ? status : null,
   createdAt: DateTime.utc(2026, 10, day),
 );

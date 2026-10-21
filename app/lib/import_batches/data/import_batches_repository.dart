@@ -20,6 +20,10 @@ class ImportBatchesRepository {
     _db.importBatches,
   )..where((b) => b.status.equalsValue(BatchStatus.staging))).getSingleOrNull();
 
+  Stream<ImportBatchRow?> watchById(String id) => (_db.select(
+    _db.importBatches,
+  )..where((b) => b.id.equals(id))).watchSingleOrNull();
+
   Stream<ImportBatchRow?> watchStaging() =>
       (_db.select(_db.importBatches)
             ..where((b) => b.status.equalsValue(BatchStatus.staging)))

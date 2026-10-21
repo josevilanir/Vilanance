@@ -101,4 +101,39 @@ void main() {
       );
     });
   });
+
+  group('R11.8 unpairedOutcome', () {
+    test('dentro do período vira "Não encontrado"', () {
+      expect(
+        unpairedOutcome(manual(8000, date: d(10, 12)), octoberStatement),
+        ReconciliationStatus.notFound,
+      );
+    });
+
+    test('depois do fim do período continua aguardando', () {
+      expect(
+        unpairedOutcome(manual(8000, date: d(10, 28)), octoberStatement),
+        ReconciliationStatus.awaiting,
+      );
+    });
+
+    test('antes do início do período fica intocado', () {
+      expect(
+        unpairedOutcome(manual(8000, date: d(9, 20)), octoberStatement),
+        isNull,
+      );
+    });
+
+    test('parcela usa a data esperada (compra + n − 1 meses)', () {
+      final second = manual(
+        12000,
+        date: d(9, 15),
+        installment: Installment(2, 10),
+      );
+      expect(
+        unpairedOutcome(second, octoberStatement),
+        ReconciliationStatus.notFound,
+      );
+    });
+  });
 }

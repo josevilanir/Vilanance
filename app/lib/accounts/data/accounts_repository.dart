@@ -57,6 +57,13 @@ class AccountsRepository {
     return id;
   }
 
+  /// R4.2: lembra a conta do arquivo (ACCTID do OFX) para o próximo
+  /// recebimento ser identificado sozinho.
+  Future<void> setFileAccountId(String id, String fileAccountId) =>
+      (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(fileAccountId: Value(fileAccountId)),
+      );
+
   Future<void> archive(String id) =>
       (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(
         const AccountsCompanion(archived: Value(true)),

@@ -1,0 +1,162 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:finance_core/finance_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../categories/data/categories_repository.dart';
+import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
+import '../../transactions/application/transactions_service.dart';
+import '../../transactions/data/transactions_repository.dart';
+import '../data/import_batches_repository.dart';
+import 'staged_batch.dart';
+
+/// Etapa 2: "12 dos seus lançamentos foram encontrados · 2 precisam de
+/// confirmação · 1 não apareceu".
+@immutable
+class ReconciliationPreview {
+  const ReconciliationPreview({
+    required this.found,
+    required this.toConfirm,
+    required this.notFound,
+  });
+
+  final int found;
+  final int toConfirm;
+  final int notFound;
+}
+
+/// Etapa 3 do wizard (R11): roda a conciliação uma vez e guarda as escolhas
+/// do usuário. O par fica só no importado em staging; o manual só muda quando
+/// o lote é confirmado.
+class BatchReconciliationService {
+  BatchReconciliationService({
+    required ImportBatchesRepository batches,
+    required TransactionsRepository transactions,
+    required CategoriesRepository categories,
+    required InTransaction inTransaction,
+    required DateTime Function() clock,
+  }) : _batches = batches,
+       _transactions = transactions,
+       _categories = categories,
+       _inTransaction = inTransaction,
+       _clock = clock;
+
+  final ImportBatchesRepository _batches;
+  final TransactionsRepository _transactions;
+  final CategoriesRepository _categories;
+  final InTransaction _inTransaction;
+  final DateTime Function() _clock;
+
+  /// Etapa 2: o que a conciliação vai achar, sem gravar nada.
+  Future<ReconciliationPreview> preview(String batchId) async {
+    final result = await _run(await _requireStaging(batchId));
+    return ReconciliationPreview(
+      found: result.pairs.length,
+      toConfirm: result.suggestedPairs.length,
+      notFound: result.notFound.length,
+    );
+  }
+
+  /// R11.1: ao entrar na Etapa 3. Roda uma vez só por lote: voltar à Etapa 2
+  /// e avançar de novo não desfaz um "São gastos diferentes".
+  Future<void> ensureReconciled(String batchId) => _inTransaction(() async {
+    final batch = await _requireStaging(batchId);
+    if (batch.reconciledAt != null) return;
+    final result = await _run(batch);
+    final rows = await _transactions.byBatch(batch.id);
+    await _transactions.updateMany(
+      {
+        for (final r in rows)
+          if (r.origin == TransactionOrigin.imported) r.id,
+      },
+      const TransactionsCompanion(
+        reconciledWithId: Value(null),
+        pairKind: Value(null),
+        pairDeclined: Value(false),
+      ),
+    );
+    for (final pair in result.pairs) {
+      await _transactions.update(
+        pair.imported.id,
+        TransactionsCompanion(
+          reconciledWithId: Value(pair.manual.id),
+          pairKind: Value(pair.kind),
+        ),
+      );
+    }
+    await _batches.update(
+      batch.id,
+      ImportBatchesCompanion(reconciledAt: Value(_clock())),
+    );
+  });
+
+  /// "São gastos diferentes" / "Separar" (declined) e "Unir" (de volta).
+  Future<void> setPairDeclined(String importedId, {required bool declined}) =>
+      _transactions.update(
+        importedId,
+        TransactionsCompanion(pairDeclined: Value(declined)),
+      );
+
+  Future<StagedBatch> read(String batchId) async {
+    final batch = await _requireStaging(batchId);
+    return StagedBatch.read(
+      batch: batch,
+      rows: await _transactions.batchWithOpenManuals(
+        batch.id,
+        batch.accountId!,
+      ),
+      trackedCategoryIds: await _categories.trackedIds(),
+    );
+  }
+
+  Stream<StagedBatch> watch(ImportBatchRow batch) async* {
+    final tracked = await _categories.trackedIds();
+    yield* _transactions
+        .watchBatchWithOpenManuals(batch.id, batch.accountId!)
+        .map(
+          (rows) => StagedBatch.read(
+            batch: batch,
+            rows: rows,
+            trackedCategoryIds: tracked,
+          ),
+        );
+  }
+
+  /// R11.1–R11.9 sobre os importados que entram no lote. "Já existe" (R5.3)
+  /// fica de fora: é o mesmo lançamento de um lote anterior.
+  Future<ReconciliationResult> _run(ImportBatchRow batch) async {
+    final imported = [
+      for (final r in await _transactions.byBatch(batch.id))
+        if (r.origin == TransactionOrigin.imported &&
+            r.includedInBatch &&
+            r.duplicateFlag != DedupFlag.alreadyExists)
+          toImportedEntry(r),
+    ];
+    return reconcile(
+      imported: imported,
+      manuals: await _transactions.openManuals(batch.accountId!),
+      period: BatchPeriod(batch.periodStart!, batch.periodEnd!),
+      trackedCategoryIds: await _categories.trackedIds(),
+    );
+  }
+
+  Future<ImportBatchRow> _requireStaging(String batchId) async {
+    final batch = await _batches.byId(batchId);
+    if (batch == null || batch.status != BatchStatus.staging) {
+      throw StateError('Lote $batchId não está em staging');
+    }
+    return batch;
+  }
+}
+
+final batchReconciliationServiceProvider = Provider((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return BatchReconciliationService(
+    batches: ref.watch(importBatchesRepositoryProvider),
+    transactions: ref.watch(transactionsRepositoryProvider),
+    categories: ref.watch(categoriesRepositoryProvider),
+    inTransaction: db.transaction,
+    clock: ref.watch(clockProvider),
+  );
+});

@@ -86,6 +86,10 @@ class ImportBatches extends Table {
 
   /// R4.8: etapa do wizard (1 a 5) para retomar onde parou.
   IntColumn get wizardStep => integer().withDefault(const Constant(1))();
+
+  /// R11.1: quando a conciliação rodou para este lote. Ela roda uma vez só ao
+  /// entrar na Etapa 3: voltar e avançar de novo não desfaz as escolhas.
+  DateTimeColumn get reconciledAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get confirmedAt => dateTime().nullable()();
 
@@ -156,6 +160,10 @@ class Transactions extends Table {
   /// manual que ele absorveu.
   TextColumn get reconciledWithId => text().nullable()();
   TextColumn get pairKind => textEnum<PairKind>().nullable()();
+
+  /// Só no importado em staging: o usuário separou o par na Etapa 3. O vínculo
+  /// fica para o alternador "Unir" e é desfeito ao confirmar o lote.
+  BoolColumn get pairDeclined => boolean().withDefault(const Constant(false))();
 
   /// R5.2.
   TextColumn get dedupHash => text().nullable()();

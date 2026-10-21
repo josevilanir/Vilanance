@@ -316,4 +316,44 @@ void main() {
     expect(key(forward), key(backward));
     expect(key(forward), 'a-x,b-y');
   });
+
+  group('evaluatePair reconstrói um par já gravado', () {
+    test('R11.2 mesmo dia e valor é automático', () {
+      final pair = evaluatePair(
+        manual(3750, date: d(10, 4)),
+        imported(3750, date: d(10, 4)),
+      );
+      expect(pair!.kind, PairKind.automatic);
+      expect(pair.dayDifference, 0);
+      expect(pair.spendDifferenceCents, 0);
+    });
+
+    test('R11.3 gorjeta vira sugerido com a diferença', () {
+      final pair = evaluatePair(
+        manual(8000, date: d(10, 12)),
+        imported(8800, date: d(10, 13)),
+      );
+      expect(pair!.kind, PairKind.suggested);
+      expect(pair.dayDifference, 1);
+      expect(pair.spendDifferenceCents, 800);
+    });
+
+    test('R11.5 recupera o aviso de parcelamento', () {
+      final pair = evaluatePair(
+        manual(12000, date: d(10, 15), installment: Installment(1, 10)),
+        imported(120000, date: d(10, 15)),
+      );
+      expect(pair!.warning, PairWarning.launchedInInstallmentsCameLumpSum);
+    });
+
+    test('R11.2 outra conta não forma par', () {
+      expect(
+        evaluatePair(
+          manual(3750, date: d(10, 4)),
+          imported(3750, date: d(10, 4), account: bbChecking),
+        ),
+        isNull,
+      );
+    });
+  });
 }

@@ -15,11 +15,17 @@ class MonthStatusService {
   final AccountsRepository _accounts;
   final ImportBatchesRepository _batches;
 
+  /// [extraPeriods] simula lotes ainda não confirmados: a Etapa 5 mostra o
+  /// status do mês depois da confirmação.
   Future<MonthCompleteness> completeness(
     YearMonth month, {
     required DateTime today,
+    List<ConfirmedBatchPeriod> extraPeriods = const [],
   }) async {
-    final covered = coverageByAccount(await _batches.confirmedPeriods());
+    final covered = coverageByAccount([
+      ...await _batches.confirmedPeriods(),
+      ...extraPeriods,
+    ]);
     final accounts = await _accounts.active();
     return monthCompleteness(
       month,

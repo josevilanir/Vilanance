@@ -7,6 +7,8 @@ analyzer:
     strict-raw-types: true
   exclude:
     - "**/*.g.dart"
+    # Gerado por `drift_dev schema generate` para o teste de migração.
+    - "test/database/generated/**"
 
 linter:
   rules:

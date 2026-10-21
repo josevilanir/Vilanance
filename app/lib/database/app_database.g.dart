@@ -1804,6 +1804,17 @@ class $ImportBatchesTable extends ImportBatches
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _reconciledAtMeta = const VerificationMeta(
+    'reconciledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reconciledAt = GeneratedColumn<DateTime>(
+    'reconciled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1841,6 +1852,7 @@ class $ImportBatchesTable extends ImportBatches
     ignoredCount,
     ignoredLines,
     wizardStep,
+    reconciledAt,
     createdAt,
     confirmedAt,
   ];
@@ -1945,6 +1957,15 @@ class $ImportBatchesTable extends ImportBatches
         wizardStep.isAcceptableOrUnknown(data['wizard_step']!, _wizardStepMeta),
       );
     }
+    if (data.containsKey('reconciled_at')) {
+      context.handle(
+        _reconciledAtMeta,
+        reconciledAt.isAcceptableOrUnknown(
+          data['reconciled_at']!,
+          _reconciledAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2025,6 +2046,10 @@ class $ImportBatchesTable extends ImportBatches
         DriftSqlType.int,
         data['${effectivePrefix}wizard_step'],
       )!,
+      reconciledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reconciled_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2065,6 +2090,10 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
 
   /// R4.8: etapa do wizard (1 a 5) para retomar onde parou.
   final int wizardStep;
+
+  /// R11.1: quando a conciliação rodou para este lote. Ela roda uma vez só ao
+  /// entrar na Etapa 3: voltar e avançar de novo não desfaz as escolhas.
+  final DateTime? reconciledAt;
   final DateTime createdAt;
   final DateTime? confirmedAt;
   const ImportBatchRow({
@@ -2081,6 +2110,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     required this.ignoredCount,
     required this.ignoredLines,
     required this.wizardStep,
+    this.reconciledAt,
     required this.createdAt,
     this.confirmedAt,
   });
@@ -2112,6 +2142,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     map['ignored_count'] = Variable<int>(ignoredCount);
     map['ignored_lines'] = Variable<String>(ignoredLines);
     map['wizard_step'] = Variable<int>(wizardStep);
+    if (!nullToAbsent || reconciledAt != null) {
+      map['reconciled_at'] = Variable<DateTime>(reconciledAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || confirmedAt != null) {
       map['confirmed_at'] = Variable<DateTime>(confirmedAt);
@@ -2142,6 +2175,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       ignoredCount: Value(ignoredCount),
       ignoredLines: Value(ignoredLines),
       wizardStep: Value(wizardStep),
+      reconciledAt: reconciledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reconciledAt),
       createdAt: Value(createdAt),
       confirmedAt: confirmedAt == null && nullToAbsent
           ? const Value.absent()
@@ -2170,6 +2206,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       ignoredCount: serializer.fromJson<int>(json['ignoredCount']),
       ignoredLines: serializer.fromJson<String>(json['ignoredLines']),
       wizardStep: serializer.fromJson<int>(json['wizardStep']),
+      reconciledAt: serializer.fromJson<DateTime?>(json['reconciledAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       confirmedAt: serializer.fromJson<DateTime?>(json['confirmedAt']),
     );
@@ -2193,6 +2230,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       'ignoredCount': serializer.toJson<int>(ignoredCount),
       'ignoredLines': serializer.toJson<String>(ignoredLines),
       'wizardStep': serializer.toJson<int>(wizardStep),
+      'reconciledAt': serializer.toJson<DateTime?>(reconciledAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'confirmedAt': serializer.toJson<DateTime?>(confirmedAt),
     };
@@ -2212,6 +2250,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     int? ignoredCount,
     String? ignoredLines,
     int? wizardStep,
+    Value<DateTime?> reconciledAt = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> confirmedAt = const Value.absent(),
   }) => ImportBatchRow(
@@ -2228,6 +2267,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     ignoredCount: ignoredCount ?? this.ignoredCount,
     ignoredLines: ignoredLines ?? this.ignoredLines,
     wizardStep: wizardStep ?? this.wizardStep,
+    reconciledAt: reconciledAt.present ? reconciledAt.value : this.reconciledAt,
     createdAt: createdAt ?? this.createdAt,
     confirmedAt: confirmedAt.present ? confirmedAt.value : this.confirmedAt,
   );
@@ -2256,6 +2296,9 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
       wizardStep: data.wizardStep.present
           ? data.wizardStep.value
           : this.wizardStep,
+      reconciledAt: data.reconciledAt.present
+          ? data.reconciledAt.value
+          : this.reconciledAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       confirmedAt: data.confirmedAt.present
           ? data.confirmedAt.value
@@ -2279,6 +2322,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
           ..write('ignoredCount: $ignoredCount, ')
           ..write('ignoredLines: $ignoredLines, ')
           ..write('wizardStep: $wizardStep, ')
+          ..write('reconciledAt: $reconciledAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('confirmedAt: $confirmedAt')
           ..write(')'))
@@ -2300,6 +2344,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
     ignoredCount,
     ignoredLines,
     wizardStep,
+    reconciledAt,
     createdAt,
     confirmedAt,
   );
@@ -2320,6 +2365,7 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
           other.ignoredCount == this.ignoredCount &&
           other.ignoredLines == this.ignoredLines &&
           other.wizardStep == this.wizardStep &&
+          other.reconciledAt == this.reconciledAt &&
           other.createdAt == this.createdAt &&
           other.confirmedAt == this.confirmedAt);
 }
@@ -2338,6 +2384,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
   final Value<int> ignoredCount;
   final Value<String> ignoredLines;
   final Value<int> wizardStep;
+  final Value<DateTime?> reconciledAt;
   final Value<DateTime> createdAt;
   final Value<DateTime?> confirmedAt;
   final Value<int> rowid;
@@ -2355,6 +2402,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
     this.ignoredCount = const Value.absent(),
     this.ignoredLines = const Value.absent(),
     this.wizardStep = const Value.absent(),
+    this.reconciledAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.confirmedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2373,6 +2421,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
     this.ignoredCount = const Value.absent(),
     this.ignoredLines = const Value.absent(),
     this.wizardStep = const Value.absent(),
+    this.reconciledAt = const Value.absent(),
     required DateTime createdAt,
     this.confirmedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2396,6 +2445,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
     Expression<int>? ignoredCount,
     Expression<String>? ignoredLines,
     Expression<int>? wizardStep,
+    Expression<DateTime>? reconciledAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? confirmedAt,
     Expression<int>? rowid,
@@ -2414,6 +2464,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
       if (ignoredCount != null) 'ignored_count': ignoredCount,
       if (ignoredLines != null) 'ignored_lines': ignoredLines,
       if (wizardStep != null) 'wizard_step': wizardStep,
+      if (reconciledAt != null) 'reconciled_at': reconciledAt,
       if (createdAt != null) 'created_at': createdAt,
       if (confirmedAt != null) 'confirmed_at': confirmedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2434,6 +2485,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
     Value<int>? ignoredCount,
     Value<String>? ignoredLines,
     Value<int>? wizardStep,
+    Value<DateTime?>? reconciledAt,
     Value<DateTime>? createdAt,
     Value<DateTime?>? confirmedAt,
     Value<int>? rowid,
@@ -2452,6 +2504,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
       ignoredCount: ignoredCount ?? this.ignoredCount,
       ignoredLines: ignoredLines ?? this.ignoredLines,
       wizardStep: wizardStep ?? this.wizardStep,
+      reconciledAt: reconciledAt ?? this.reconciledAt,
       createdAt: createdAt ?? this.createdAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,
       rowid: rowid ?? this.rowid,
@@ -2502,6 +2555,9 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
     if (wizardStep.present) {
       map['wizard_step'] = Variable<int>(wizardStep.value);
     }
+    if (reconciledAt.present) {
+      map['reconciled_at'] = Variable<DateTime>(reconciledAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2530,6 +2586,7 @@ class ImportBatchesCompanion extends UpdateCompanion<ImportBatchRow> {
           ..write('ignoredCount: $ignoredCount, ')
           ..write('ignoredLines: $ignoredLines, ')
           ..write('wizardStep: $wizardStep, ')
+          ..write('reconciledAt: $reconciledAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('confirmedAt: $confirmedAt, ')
           ..write('rowid: $rowid')
@@ -3275,6 +3332,21 @@ class $TransactionsTable extends Transactions
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<PairKind?>($TransactionsTable.$converterpairKindn);
+  static const VerificationMeta _pairDeclinedMeta = const VerificationMeta(
+    'pairDeclined',
+  );
+  @override
+  late final GeneratedColumn<bool> pairDeclined = GeneratedColumn<bool>(
+    'pair_declined',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pair_declined" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _dedupHashMeta = const VerificationMeta(
     'dedupHash',
   );
@@ -3333,6 +3405,7 @@ class $TransactionsTable extends Transactions
     reconciliationStatus,
     reconciledWithId,
     pairKind,
+    pairDeclined,
     dedupHash,
     note,
     createdAt,
@@ -3506,6 +3579,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('pair_declined')) {
+      context.handle(
+        _pairDeclinedMeta,
+        pairDeclined.isAcceptableOrUnknown(
+          data['pair_declined']!,
+          _pairDeclinedMeta,
+        ),
+      );
+    }
     if (data.containsKey('dedup_hash')) {
       context.handle(
         _dedupHashMeta,
@@ -3650,6 +3732,10 @@ class $TransactionsTable extends Transactions
           data['${effectivePrefix}pair_kind'],
         ),
       ),
+      pairDeclined: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pair_declined'],
+      )!,
       dedupHash: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}dedup_hash'],
@@ -3741,6 +3827,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? reconciledWithId;
   final PairKind? pairKind;
 
+  /// Só no importado em staging: o usuário separou o par na Etapa 3. O vínculo
+  /// fica para o alternador "Unir" e é desfeito ao confirmar o lote.
+  final bool pairDeclined;
+
   /// R5.2.
   final String? dedupHash;
   final String? note;
@@ -3771,6 +3861,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.reconciliationStatus,
     this.reconciledWithId,
     this.pairKind,
+    required this.pairDeclined,
     this.dedupHash,
     this.note,
     required this.createdAt,
@@ -3855,6 +3946,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         $TransactionsTable.$converterpairKindn.toSql(pairKind),
       );
     }
+    map['pair_declined'] = Variable<bool>(pairDeclined);
     if (!nullToAbsent || dedupHash != null) {
       map['dedup_hash'] = Variable<String>(dedupHash);
     }
@@ -3918,6 +4010,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pairKind: pairKind == null && nullToAbsent
           ? const Value.absent()
           : Value(pairKind),
+      pairDeclined: Value(pairDeclined),
       dedupHash: dedupHash == null && nullToAbsent
           ? const Value.absent()
           : Value(dedupHash),
@@ -3974,6 +4067,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pairKind: $TransactionsTable.$converterpairKindn.fromJson(
         serializer.fromJson<String?>(json['pairKind']),
       ),
+      pairDeclined: serializer.fromJson<bool>(json['pairDeclined']),
       dedupHash: serializer.fromJson<String?>(json['dedupHash']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -4022,6 +4116,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'pairKind': serializer.toJson<String?>(
         $TransactionsTable.$converterpairKindn.toJson(pairKind),
       ),
+      'pairDeclined': serializer.toJson<bool>(pairDeclined),
       'dedupHash': serializer.toJson<String?>(dedupHash),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -4054,6 +4149,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<ReconciliationStatus?> reconciliationStatus = const Value.absent(),
     Value<String?> reconciledWithId = const Value.absent(),
     Value<PairKind?> pairKind = const Value.absent(),
+    bool? pairDeclined,
     Value<String?> dedupHash = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
@@ -4101,6 +4197,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         ? reconciledWithId.value
         : this.reconciledWithId,
     pairKind: pairKind.present ? pairKind.value : this.pairKind,
+    pairDeclined: pairDeclined ?? this.pairDeclined,
     dedupHash: dedupHash.present ? dedupHash.value : this.dedupHash,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
@@ -4170,6 +4267,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.reconciledWithId.value
           : this.reconciledWithId,
       pairKind: data.pairKind.present ? data.pairKind.value : this.pairKind,
+      pairDeclined: data.pairDeclined.present
+          ? data.pairDeclined.value
+          : this.pairDeclined,
       dedupHash: data.dedupHash.present ? data.dedupHash.value : this.dedupHash,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -4204,6 +4304,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('reconciliationStatus: $reconciliationStatus, ')
           ..write('reconciledWithId: $reconciledWithId, ')
           ..write('pairKind: $pairKind, ')
+          ..write('pairDeclined: $pairDeclined, ')
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt')
@@ -4238,6 +4339,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     reconciliationStatus,
     reconciledWithId,
     pairKind,
+    pairDeclined,
     dedupHash,
     note,
     createdAt,
@@ -4271,6 +4373,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.reconciliationStatus == this.reconciliationStatus &&
           other.reconciledWithId == this.reconciledWithId &&
           other.pairKind == this.pairKind &&
+          other.pairDeclined == this.pairDeclined &&
           other.dedupHash == this.dedupHash &&
           other.note == this.note &&
           other.createdAt == this.createdAt);
@@ -4302,6 +4405,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<ReconciliationStatus?> reconciliationStatus;
   final Value<String?> reconciledWithId;
   final Value<PairKind?> pairKind;
+  final Value<bool> pairDeclined;
   final Value<String?> dedupHash;
   final Value<String?> note;
   final Value<DateTime> createdAt;
@@ -4332,6 +4436,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.reconciliationStatus = const Value.absent(),
     this.reconciledWithId = const Value.absent(),
     this.pairKind = const Value.absent(),
+    this.pairDeclined = const Value.absent(),
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -4363,6 +4468,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.reconciliationStatus = const Value.absent(),
     this.reconciledWithId = const Value.absent(),
     this.pairKind = const Value.absent(),
+    this.pairDeclined = const Value.absent(),
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
@@ -4403,6 +4509,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? reconciliationStatus,
     Expression<String>? reconciledWithId,
     Expression<String>? pairKind,
+    Expression<bool>? pairDeclined,
     Expression<String>? dedupHash,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
@@ -4438,6 +4545,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
         'reconciliation_status': reconciliationStatus,
       if (reconciledWithId != null) 'reconciled_with_id': reconciledWithId,
       if (pairKind != null) 'pair_kind': pairKind,
+      if (pairDeclined != null) 'pair_declined': pairDeclined,
       if (dedupHash != null) 'dedup_hash': dedupHash,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
@@ -4471,6 +4579,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<ReconciliationStatus?>? reconciliationStatus,
     Value<String?>? reconciledWithId,
     Value<PairKind?>? pairKind,
+    Value<bool>? pairDeclined,
     Value<String?>? dedupHash,
     Value<String?>? note,
     Value<DateTime>? createdAt,
@@ -4502,6 +4611,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       reconciliationStatus: reconciliationStatus ?? this.reconciliationStatus,
       reconciledWithId: reconciledWithId ?? this.reconciledWithId,
       pairKind: pairKind ?? this.pairKind,
+      pairDeclined: pairDeclined ?? this.pairDeclined,
       dedupHash: dedupHash ?? this.dedupHash,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
@@ -4603,6 +4713,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
         $TransactionsTable.$converterpairKindn.toSql(pairKind.value),
       );
     }
+    if (pairDeclined.present) {
+      map['pair_declined'] = Variable<bool>(pairDeclined.value);
+    }
     if (dedupHash.present) {
       map['dedup_hash'] = Variable<String>(dedupHash.value);
     }
@@ -4646,6 +4759,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('reconciliationStatus: $reconciliationStatus, ')
           ..write('reconciledWithId: $reconciledWithId, ')
           ..write('pairKind: $pairKind, ')
+          ..write('pairDeclined: $pairDeclined, ')
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
           ..write('createdAt: $createdAt, ')
@@ -8076,6 +8190,7 @@ typedef $$ImportBatchesTableCreateCompanionBuilder =
       Value<int> ignoredCount,
       Value<String> ignoredLines,
       Value<int> wizardStep,
+      Value<DateTime?> reconciledAt,
       required DateTime createdAt,
       Value<DateTime?> confirmedAt,
       Value<int> rowid,
@@ -8095,6 +8210,7 @@ typedef $$ImportBatchesTableUpdateCompanionBuilder =
       Value<int> ignoredCount,
       Value<String> ignoredLines,
       Value<int> wizardStep,
+      Value<DateTime?> reconciledAt,
       Value<DateTime> createdAt,
       Value<DateTime?> confirmedAt,
       Value<int> rowid,
@@ -8230,6 +8346,11 @@ class $$ImportBatchesTableFilterComposer
 
   ColumnFilters<int> get wizardStep => $composableBuilder(
     column: $table.wizardStep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8379,6 +8500,11 @@ class $$ImportBatchesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -8483,6 +8609,11 @@ class $$ImportBatchesTableAnnotationComposer
 
   GeneratedColumn<int> get wizardStep => $composableBuilder(
     column: $table.wizardStep,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get reconciledAt => $composableBuilder(
+    column: $table.reconciledAt,
     builder: (column) => column,
   );
 
@@ -8611,6 +8742,7 @@ class $$ImportBatchesTableTableManager
                 Value<int> ignoredCount = const Value.absent(),
                 Value<String> ignoredLines = const Value.absent(),
                 Value<int> wizardStep = const Value.absent(),
+                Value<DateTime?> reconciledAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> confirmedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -8628,6 +8760,7 @@ class $$ImportBatchesTableTableManager
                 ignoredCount: ignoredCount,
                 ignoredLines: ignoredLines,
                 wizardStep: wizardStep,
+                reconciledAt: reconciledAt,
                 createdAt: createdAt,
                 confirmedAt: confirmedAt,
                 rowid: rowid,
@@ -8647,6 +8780,7 @@ class $$ImportBatchesTableTableManager
                 Value<int> ignoredCount = const Value.absent(),
                 Value<String> ignoredLines = const Value.absent(),
                 Value<int> wizardStep = const Value.absent(),
+                Value<DateTime?> reconciledAt = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> confirmedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -8664,6 +8798,7 @@ class $$ImportBatchesTableTableManager
                 ignoredCount: ignoredCount,
                 ignoredLines: ignoredLines,
                 wizardStep: wizardStep,
+                reconciledAt: reconciledAt,
                 createdAt: createdAt,
                 confirmedAt: confirmedAt,
                 rowid: rowid,
@@ -9270,6 +9405,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<ReconciliationStatus?> reconciliationStatus,
       Value<String?> reconciledWithId,
       Value<PairKind?> pairKind,
+      Value<bool> pairDeclined,
       Value<String?> dedupHash,
       Value<String?> note,
       required DateTime createdAt,
@@ -9302,6 +9438,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<ReconciliationStatus?> reconciliationStatus,
       Value<String?> reconciledWithId,
       Value<PairKind?> pairKind,
+      Value<bool> pairDeclined,
       Value<String?> dedupHash,
       Value<String?> note,
       Value<DateTime> createdAt,
@@ -9530,6 +9667,11 @@ class $$TransactionsTableFilterComposer
         column: $table.pairKind,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<bool> get pairDeclined => $composableBuilder(
+    column: $table.pairDeclined,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get dedupHash => $composableBuilder(
     column: $table.dedupHash,
@@ -9771,6 +9913,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get pairDeclined => $composableBuilder(
+    column: $table.pairDeclined,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get dedupHash => $composableBuilder(
     column: $table.dedupHash,
     builder: (column) => ColumnOrderings(column),
@@ -10007,6 +10154,11 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumnWithTypeConverter<PairKind?, String> get pairKind =>
       $composableBuilder(column: $table.pairKind, builder: (column) => column);
 
+  GeneratedColumn<bool> get pairDeclined => $composableBuilder(
+    column: $table.pairDeclined,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get dedupHash =>
       $composableBuilder(column: $table.dedupHash, builder: (column) => column);
 
@@ -10193,6 +10345,7 @@ class $$TransactionsTableTableManager
                     const Value.absent(),
                 Value<String?> reconciledWithId = const Value.absent(),
                 Value<PairKind?> pairKind = const Value.absent(),
+                Value<bool> pairDeclined = const Value.absent(),
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -10223,6 +10376,7 @@ class $$TransactionsTableTableManager
                 reconciliationStatus: reconciliationStatus,
                 reconciledWithId: reconciledWithId,
                 pairKind: pairKind,
+                pairDeclined: pairDeclined,
                 dedupHash: dedupHash,
                 note: note,
                 createdAt: createdAt,
@@ -10256,6 +10410,7 @@ class $$TransactionsTableTableManager
                     const Value.absent(),
                 Value<String?> reconciledWithId = const Value.absent(),
                 Value<PairKind?> pairKind = const Value.absent(),
+                Value<bool> pairDeclined = const Value.absent(),
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime createdAt,
@@ -10286,6 +10441,7 @@ class $$TransactionsTableTableManager
                 reconciliationStatus: reconciliationStatus,
                 reconciledWithId: reconciledWithId,
                 pairKind: pairKind,
+                pairDeclined: pairDeclined,
                 dedupHash: dedupHash,
                 note: note,
                 createdAt: createdAt,
