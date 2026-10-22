@@ -87,6 +87,11 @@ app/lib/theme                   tokens "Finanças Suíço"
 - Widgets: subir com `pumpApp` e terminar **todo** teste com `unmountApp`
   (`app/test/support/pump_app.dart`); avançar o relógio com `settle`, nunca
   `runAsync` com o banco (ver `tasks/lessons.md`).
+- `pumpApp` já marca o onboarding como feito (passe `onboarded: false` para o
+  T01), usa `FakeAuthenticator` no lugar da biometria e aceita `clock:` mutável
+  para testar o rebloqueio (R13.2).
+- Para **mostrar** o que já foi lançado, `allCategoriesProvider`/`allAccountsProvider`;
+  para **escolher**, `categoriesProvider`/`accountsProvider` (só ativas).
 
 ## Skills e agents do kit (`.claude/kit.json`)
 
