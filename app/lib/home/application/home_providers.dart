@@ -78,8 +78,9 @@ final homeDataProvider = FutureProvider.autoDispose.family<HomeData, YearMonth>(
     final previousEntries = await ref.watch(
       monthLedgerProvider(month.previous).future,
     );
-    final categories = await ref.watch(categoriesProvider.future);
-    final accounts = await ref.watch(accountsProvider.future);
+    // Arquivadas entram para mostrar o nome do que já foi lançado nelas.
+    final categories = await ref.watch(allCategoriesProvider.future);
+    final accounts = await ref.watch(allAccountsProvider.future);
     final budgets = await ref.watch(budgetsProvider.future);
     final settings = await ref.watch(settingsProvider.future);
     final completeness = await ref.watch(
@@ -98,7 +99,8 @@ final homeDataProvider = FutureProvider.autoDispose.family<HomeData, YearMonth>(
         entries: entries,
         trackedCategoryIds: [
           for (final c in categories)
-            if (c.tracked && c.nature == CategoryNature.expense) c.id,
+            if (c.tracked && !c.archived && c.nature == CategoryNature.expense)
+              c.id,
         ],
         budgets: budgets,
         referenceIncomeCents: settings.referenceIncomeCents,

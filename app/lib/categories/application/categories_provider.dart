@@ -8,3 +8,9 @@ import '../../database/database_provider.dart';
 final categoriesProvider = StreamProvider<List<CategoryRow>>(
   (ref) => ref.watch(categoriesRepositoryProvider).watchActive(),
 );
+
+/// Para **mostrar** o que já foi lançado (nome e cor). Para escolher, use
+/// [categoriesProvider]: arquivada não é oferecida.
+final allCategoriesProvider = StreamProvider<List<CategoryRow>>(
+  (ref) => ref.watch(categoriesRepositoryProvider).watchAll(),
+);

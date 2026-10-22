@@ -27,6 +27,8 @@ class TransactionDetail {
   });
 
   final TransactionRow row;
+
+  /// Inclusive arquivadas, para mostrar; a escolha usa só as ativas.
   final List<CategoryRow> categories;
   final List<AccountRow> accounts;
 
@@ -70,8 +72,8 @@ final transactionDetailProvider = FutureProvider.autoDispose
           : const <TransactionRow>[];
       return TransactionDetail(
         row: row,
-        categories: await ref.watch(categoriesProvider.future),
-        accounts: await ref.watch(accountsProvider.future),
+        categories: await ref.watch(allCategoriesProvider.future),
+        accounts: await ref.watch(allAccountsProvider.future),
         pairedManual: paired.firstOrNull,
         pairedImported: row.reconciledWithId == null
             ? null

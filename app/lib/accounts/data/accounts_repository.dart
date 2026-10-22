@@ -16,6 +16,11 @@ class AccountsRepository {
             ..orderBy([(a) => OrderingTerm(expression: a.createdAt)]))
           .watch();
 
+  /// Inclui as arquivadas: o que já foi lançado nelas continua com o nome.
+  Stream<List<AccountRow>> watchAll() => (_db.select(
+    _db.accounts,
+  )..orderBy([(a) => OrderingTerm(expression: a.createdAt)])).watch();
+
   Future<List<AccountRow>> active() =>
       (_db.select(_db.accounts)
             ..where((a) => a.archived.equals(false))

@@ -43,11 +43,11 @@ class _ConfirmStepState extends ConsumerState<ConfirmStep> {
     }
     final discreet = ref.watch(discreetModeProvider);
     final categories = {
-      for (final c in ref.watch(categoriesProvider).value ?? <CategoryRow>[])
+      for (final c in ref.watch(allCategoriesProvider).value ?? <CategoryRow>[])
         c.id: c.name,
     };
     final accounts = {
-      for (final a in ref.watch(accountsProvider).value ?? <AccountRow>[])
+      for (final a in ref.watch(allAccountsProvider).value ?? <AccountRow>[])
         a.id: a,
     };
     return Column(

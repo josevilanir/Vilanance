@@ -7,3 +7,9 @@ import '../../database/database_provider.dart';
 final accountsProvider = StreamProvider<List<AccountRow>>(
   (ref) => ref.watch(accountsRepositoryProvider).watchActive(),
 );
+
+/// Para **mostrar** o que já foi lançado. Para escolher, use
+/// [accountsProvider]: arquivada não é oferecida.
+final allAccountsProvider = StreamProvider<List<AccountRow>>(
+  (ref) => ref.watch(accountsRepositoryProvider).watchAll(),
+);

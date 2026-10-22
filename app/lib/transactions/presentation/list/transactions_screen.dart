@@ -65,11 +65,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final discreet = ref.watch(discreetModeProvider);
     final categories = {
       for (final x
-          in ref.watch(categoriesProvider).value ?? const <CategoryRow>[])
+          in ref.watch(allCategoriesProvider).value ?? const <CategoryRow>[])
         x.id: x,
     };
     final accounts = {
-      for (final x in ref.watch(accountsProvider).value ?? const <AccountRow>[])
+      for (final x
+          in ref.watch(allAccountsProvider).value ?? const <AccountRow>[])
         x.id: x,
     };
     final selecting = selection.isNotEmpty;

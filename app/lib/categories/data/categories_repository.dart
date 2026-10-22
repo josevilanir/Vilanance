@@ -16,6 +16,11 @@ class CategoriesRepository {
 
   Future<List<CategoryRow>> all() => _db.select(_db.categories).get();
 
+  /// Inclui as arquivadas: o que já foi lançado nelas continua com o nome.
+  Stream<List<CategoryRow>> watchAll() => (_db.select(
+    _db.categories,
+  )..orderBy([(c) => OrderingTerm(expression: c.createdAt)])).watch();
+
   Future<CategoryRow?> byId(String id) => (_db.select(
     _db.categories,
   )..where((c) => c.id.equals(id))).getSingleOrNull();

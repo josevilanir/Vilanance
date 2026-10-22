@@ -198,4 +198,31 @@ void main() {
     expect(await db.select(db.transactions).get(), isEmpty);
     await unmountApp(tester);
   });
+
+  testWidgets('arquivadas continuam com o nome no que já foi lançado', (
+    tester,
+  ) async {
+    await insert('m', 'Pizza', -4500);
+    await (db.update(db.categories)
+          ..where((c) => c.id.equals(cat[SystemCategory.leisure]!)))
+        .write(const CategoriesCompanion(archived: Value(true)));
+    await (db.update(db.accounts)..where((a) => a.id.equals(card))).write(
+      const AccountsCompanion(archived: Value(true)),
+    );
+    await openDetail(tester, 'Pizza');
+    expect(find.text('Lazer'), findsOneWidget);
+    expect(find.text('Nubank Cartão'), findsWidgets);
+
+    // Para escolher, a arquivada não é oferecida.
+    await tester.tap(find.text('Categoria'));
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Lazer'),
+      ),
+      findsNothing,
+    );
+    await unmountApp(tester);
+  });
 }

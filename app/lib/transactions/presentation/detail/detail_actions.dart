@@ -42,7 +42,7 @@ class DetailActions {
       title: 'Categoria',
       current: detail.row.categoryId,
       options: [
-        for (final c in detail.categories)
+        for (final c in detail.categories.where((c) => !c.archived))
           (
             value: c.id,
             label: c.name,
@@ -118,7 +118,7 @@ class DetailActions {
       title: 'Conta',
       current: detail.row.accountId,
       options: [
-        for (final a in detail.accounts)
+        for (final a in detail.accounts.where((a) => !a.archived))
           (value: a.id, label: a.name, leading: null),
       ],
     );
