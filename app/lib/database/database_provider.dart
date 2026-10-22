@@ -19,14 +19,6 @@ final appDatabaseProvider = Provider<AppDatabase>(
 /// Relógio injetável: os testes fixam "hoje".
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// Gravações em repositórios diferentes que valem juntas ou não valem.
-typedef Atomic = Future<T> Function<T>(Future<T> Function() action);
-
-final atomicProvider = Provider<Atomic>((ref) {
-  final db = ref.watch(appDatabaseProvider);
-  return <T>(action) => db.transaction(action);
-});
-
 final accountsRepositoryProvider = Provider(
   (ref) => AccountsRepository(ref.watch(appDatabaseProvider)),
 );

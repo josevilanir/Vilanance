@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../categories/data/categories_repository.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import '../../transactions/application/transactions_service.dart';
 import '../data/budgets_repository.dart';
 
 /// O limite escolhido no editor de teto (T12) ou no onboarding (T01).
@@ -41,18 +42,18 @@ class TrackingService {
   TrackingService({
     required CategoriesRepository categories,
     required BudgetsRepository budgets,
-    required Atomic atomic,
+    required InTransaction inTransaction,
     required DateTime Function() clock,
     Uuid uuid = const Uuid(),
   }) : _categories = categories,
        _budgets = budgets,
-       _atomic = atomic,
+       _inTransaction = inTransaction,
        _clock = clock,
        _uuid = uuid;
 
   final CategoriesRepository _categories;
   final BudgetsRepository _budgets;
-  final Atomic _atomic;
+  final InTransaction _inTransaction;
   final DateTime Function() _clock;
   final Uuid _uuid;
 
@@ -61,7 +62,7 @@ class TrackingService {
   /// R3.1 / R3.4: deixar de acompanhar encerra o teto; lançamentos existentes
   /// não mudam. R3.6 / §6: entrada e categoria técnica nunca são acompanhadas.
   Future<void> setTracked(String categoryId, {required bool tracked}) =>
-      _atomic(() async {
+      _inTransaction(() async {
         final category = await _category(categoryId);
         if (tracked && !isTrackable(category.systemKey, category.nature)) {
           throw TrackingRejected('${category.name} não pode ser acompanhada');
@@ -73,7 +74,7 @@ class TrackingService {
   /// R10.1 / R10.6: um teto ativo por categoria; trocar encerra o atual no
   /// mês anterior. R3.3: só em categoria acompanhada.
   Future<void> setBudget(String categoryId, BudgetTarget target) =>
-      _atomic(() async {
+      _inTransaction(() async {
         final category = await _category(categoryId);
         final trackable = isTrackable(category.systemKey, category.nature);
         if (!canHaveBudget(tracked: category.tracked, trackable: trackable)) {
@@ -127,7 +128,7 @@ final trackingServiceProvider = Provider(
   (ref) => TrackingService(
     categories: ref.watch(categoriesRepositoryProvider),
     budgets: ref.watch(budgetsRepositoryProvider),
-    atomic: ref.watch(atomicProvider),
+    inTransaction: ref.watch(appDatabaseProvider).transaction,
     clock: ref.watch(clockProvider),
   ),
 );

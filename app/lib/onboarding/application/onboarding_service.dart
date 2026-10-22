@@ -9,6 +9,7 @@ import '../../categories/data/categories_repository.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../settings/data/settings_repository.dart';
+import '../../transactions/application/transactions_service.dart';
 
 /// T01 passo 3: uma conta marcada. Cartão leva os dias de fechamento e
 /// vencimento.
@@ -101,23 +102,23 @@ class OnboardingService {
     required CategoriesRepository categories,
     required SettingsRepository settings,
     required TrackingService tracking,
-    required Atomic atomic,
+    required InTransaction inTransaction,
     required DateTime Function() clock,
   }) : _accounts = accounts,
        _categories = categories,
        _settings = settings,
        _tracking = tracking,
-       _atomic = atomic,
+       _inTransaction = inTransaction,
        _clock = clock;
 
   final AccountsRepository _accounts;
   final CategoriesRepository _categories;
   final SettingsRepository _settings;
   final TrackingService _tracking;
-  final Atomic _atomic;
+  final InTransaction _inTransaction;
   final DateTime Function() _clock;
 
-  Future<void> complete(OnboardingDraft draft) => _atomic(() async {
+  Future<void> complete(OnboardingDraft draft) => _inTransaction(() async {
     for (final a in draft.accounts) {
       if (!a.isComplete) {
         throw ArgumentError.value(a.name, 'accounts', 'cartão sem os dias');
@@ -161,7 +162,7 @@ final onboardingServiceProvider = Provider(
     categories: ref.watch(categoriesRepositoryProvider),
     settings: ref.watch(settingsRepositoryProvider),
     tracking: ref.watch(trackingServiceProvider),
-    atomic: ref.watch(atomicProvider),
+    inTransaction: ref.watch(appDatabaseProvider).transaction,
     clock: ref.watch(clockProvider),
   ),
 );
