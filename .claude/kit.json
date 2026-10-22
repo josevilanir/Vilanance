@@ -14,15 +14,9 @@
     }
   ],
   "skills": [
-    "coding-standards",
     "dart-flutter-patterns",
     "flutter-dart-code-review",
-    "git-workflow",
-    "github-ops",
-    "production-audit",
-    "repo-scan",
-    "tdd-workflow",
-    "terminal-ops"
+    "tdd-workflow"
   ],
   "agents": [
     "code-simplifier",
@@ -57,10 +51,16 @@
     ],
     "rm": [
       "codehealth-mcp",
+      "coding-standards",
       "cost-tracking",
       "deployment-patterns",
       "docker-patterns",
-      "kubernetes-patterns"
+      "git-workflow",
+      "github-ops",
+      "kubernetes-patterns",
+      "production-audit",
+      "repo-scan",
+      "terminal-ops"
     ]
   }
 }

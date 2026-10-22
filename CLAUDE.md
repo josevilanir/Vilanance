@@ -96,20 +96,31 @@ app/lib/theme                   tokens "Finanças Suíço"
 
 ## Skills e agents do kit (`.claude/kit.json`)
 
-Instalados por `kit install` (evidência: `pubspec.yaml` → `stack/flutter-dart`):
+Ao começar uma tarefa da tabela, invoque a skill da linha (ferramenta `Skill`)
+antes de escrever o código. `dart-flutter-patterns` e `flutter-dart-code-review`
+têm `paths: **/*.dart`: só aparecem no catálogo depois que você lê ou edita um
+`.dart`, e chegam por lembrete de sistema nesse momento.
 
-- `dart-flutter-patterns`, `flutter-dart-code-review` — padrões e checklist da stack.
-- Agents `flutter-reviewer`, `dart-build-resolver` (erros de `pub`/analyzer/build),
-  `silent-failure-hunter`, `code-simplifier`, `refactor-cleaner`.
-- `tdd-workflow` (adicionado com `kit add`) — o núcleo é todo TDD.
-- `cross/delivery` entra com `kit install --with delivery`. Ficaram `coding-standards`,
-  `git-workflow`, `github-ops`, `production-audit`, `repo-scan`, `terminal-ops`.
-  Foram removidos com `kit rm` por não se aplicarem a app offline: docker,
-  kubernetes, deployment, cost-tracking, codehealth-mcp.
-- Revisão de diff: `/code-review` nativo (a skill `code-reviewer` foi arquivada no kit).
+| Etapa / tarefa                                        | Skill / comando                             | Agent                 |
+| ----------------------------------------------------- | ------------------------------------------- | --------------------- |
+| Regra em `finance_core`/`statement_parser`, bug, refactor | `tdd-workflow` (teste com o ID da regra primeiro) | —                |
+| Tela, widget, provider Riverpod, rota GoRouter        | `dart-flutter-patterns`                     | —                     |
+| Revisar o diff antes de commitar                      | `flutter-dart-code-review`, `/code-review`  | `flutter-reviewer`    |
+| `flutter analyze`, `pub get` ou build quebrado        | —                                           | `dart-build-resolver` |
+| Erro engolido, fallback silencioso                    | —                                           | `silent-failure-hunter` |
+| Limpeza / código morto                                | `/simplify`                                 | `refactor-cleaner`, `code-simplifier` |
+| Correção do dev → `tasks/lessons.md`                  | `lesson-record`                             | —                     |
 
-A curadoria (+`tdd-workflow`, −os cinco acima) fica em `kit.json → manual` e
-sobrevive a um novo `kit install`.
+Drift e SQLCipher não têm skill na biblioteca do kit: vale a seção de
+Comandos acima e o `tasks/lessons.md`.
+
+Instalação: `kit install <projeto> --with delivery` (evidência `pubspec.yaml` →
+`stack/flutter-dart`). A curadoria fica em `kit.json → manual` e sobrevive a um
+novo install: +`tdd-workflow` (o núcleo é TDD); −docker, kubernetes,
+deployment, cost-tracking e codehealth-mcp (app offline); −`github-ops` (repo
+sem remote), `terminal-ops` e `repo-scan` (fluxos do ECC), `production-audit`
+(sem produção), `git-workflow` e `coding-standards` (este arquivo já cobre).
+A skill `code-reviewer` foi arquivada no kit em favor do `/code-review` nativo.
 
 `.claude/skills` e `.claude/agents` não vão para o git; `kit sync <projeto> --apply` os recria a partir do `kit.json`.
 
