@@ -21,22 +21,28 @@ enum SystemCategory {
   travel('Viagem'),
   pets('Pets'),
   giftsAndDonations('Presentes e Doações'),
-  feesAndInterest('Tarifas e Juros', canBeTracked: false),
-  transfers('Transferências'),
-  undetailedBill('Fatura não detalhada', canBeTracked: false),
-  other('Outros'),
+  feesAndInterest('Tarifas e Juros', canBeTracked: false, automatic: true),
+  transfers('Transferências', automatic: true),
+  undetailedBill('Fatura não detalhada', canBeTracked: false, automatic: true),
+  other('Outros', automatic: true),
   salary('Salário', nature: CategoryNature.income),
   freelance('Freelance', nature: CategoryNature.income),
   investmentIncome('Rendimentos', nature: CategoryNature.income),
   reimbursements('Reembolsos', nature: CategoryNature.income),
-  otherIncome('Outras Entradas', nature: CategoryNature.income);
+  otherIncome(
+    'Outras Entradas',
+    nature: CategoryNature.income,
+    automatic: true,
+  );
 
   const SystemCategory(
     this.label, {
     this.nature = CategoryNature.expense,
     this.trackedByDefault = false,
     bool canBeTracked = true,
-  }) : _canBeTracked = canBeTracked;
+    bool automatic = false,
+  }) : _canBeTracked = canBeTracked,
+       _automatic = automatic;
 
   final String label;
   final CategoryNature nature;
@@ -44,8 +50,14 @@ enum SystemCategory {
   /// R3.2: acompanhadas por padrão.
   final bool trackedByDefault;
   final bool _canBeTracked;
+  final bool _automatic;
 
   /// R3.6 e §6: entradas, "Tarifas e Juros" e "Fatura não detalhada" nunca são
   /// acompanhadas.
   bool get canBeTracked => nature == CategoryNature.expense && _canBeTracked;
+
+  /// T09: o app põe lançamentos nestas sozinho (§5.2, R2.1, R7.4); arquivar
+  /// deixaria importados numa categoria escondida. As demais podem ser
+  /// arquivadas (§6).
+  bool get canBeArchived => !_automatic;
 }

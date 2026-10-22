@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../accounts/presentation/account_detail_screen.dart';
 import '../accounts/presentation/accounts_screen.dart';
 import '../budgets/presentation/budgets_screen.dart';
+import '../categories/presentation/categories_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receive_tab_screen.dart';
@@ -117,8 +118,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(
+        path: Routes.categories,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const CategoriesScreen(),
+      ),
       for (final (path, title, icon) in [
-        (Routes.categories, 'Categorias', Icons.category_outlined),
         (Routes.rules, 'Regras', Icons.rule_rounded),
       ])
         GoRoute(

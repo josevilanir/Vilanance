@@ -89,7 +89,7 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
 - [x] 4c T12 Tetos e acompanhamento: cabeçalho com base (R10.3) e soma; editor de teto % / fixo com conversão, média de 3 meses e vigência (R10.6); aviso > 100% (R10.7); deixar de acompanhar encerra o teto (R3.4)
 - [x] 4d T07 Ajustes: menu, renda de referência, Segurança (biometria, tempo de bloqueio), Sobre, apagar tudo com confirmação dupla (R13.6)
 - [x] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
-- [ ] 4f T09 Categorias: abas Gastos/Entradas, interruptor Acompanhar (R3.1, R3.4, R3.6), criar/editar/arquivar (sistema não exclui, §6)
+- [x] 4f T09 Categorias: abas Gastos/Entradas, interruptor Acompanhar (R3.1, R3.4, R3.6), criar/editar/arquivar (sistema não exclui, §6)
 - [ ] 4g T10 Regras: do usuário e aprendidas (R7.5), editar/excluir; de sistema recolhidas, só leitura
 - [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`, `flutter build apk --debug`; commit por subpasso
 - [ ] **PARAR para revisão do usuário**
@@ -113,5 +113,9 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
 - T08: editar conta muda só nome e dias de cobrança; tipo e instituição ficam (lotes e
   conciliação já gravados dependem deles). Arquivar é recusado com recebimento pendente
   da conta. A Carteira não é editada nem arquivada. (2026-10-21)
+- T09: as categorias de sistema que o app atribui sozinho (Tarifas e Juros, Transferências,
+  Fatura não detalhada, Outros, Outras Entradas — §5.2, R2.1, R7.4) **não** são arquivadas;
+  as demais podem (§6). Arquivar uma acompanhada encerra o teto (R3.4). Arquivadas somem das
+  escolhas mas continuam com nome no que já foi lançado. (2026-10-21)
 - R2.1: "cartão cadastrado" = existe alguma conta cartão ativa; sem nenhuma, o
   pagamento de fatura do extrato vira gasto em "Fatura não detalhada". (2026-10-21)

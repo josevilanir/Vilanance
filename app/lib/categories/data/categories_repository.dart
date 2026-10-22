@@ -1,12 +1,15 @@
 import 'package:drift/drift.dart';
 import 'package:finance_core/finance_core.dart';
 
+import 'package:uuid/uuid.dart';
+
 import '../../database/app_database.dart';
 
 class CategoriesRepository {
-  CategoriesRepository(this._db);
+  CategoriesRepository(this._db, {Uuid uuid = const Uuid()}) : _uuid = uuid;
 
   final AppDatabase _db;
+  final Uuid _uuid;
 
   Stream<List<CategoryRow>> watchActive() =>
       (_db.select(_db.categories)
@@ -45,4 +48,31 @@ class CategoriesRepository {
       (_db.update(_db.categories)..where((c) => c.id.equals(id))).write(
         CategoriesCompanion(tracked: Value(tracked)),
       );
+
+  Future<String> create({
+    required String name,
+    required CategoryNature nature,
+    required String icon,
+    required int? colorHue,
+    required DateTime now,
+  }) async {
+    final id = _uuid.v4();
+    await _db
+        .into(_db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            id: id,
+            name: name,
+            icon: icon,
+            colorHue: Value(colorHue),
+            nature: nature,
+            createdAt: now.toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> update(String id, CategoriesCompanion changes) => (_db.update(
+    _db.categories,
+  )..where((c) => c.id.equals(id))).write(changes);
 }

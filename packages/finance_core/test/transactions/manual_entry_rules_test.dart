@@ -119,6 +119,20 @@ void main() {
       expect(canHaveBudget(tracked: true, trackable: false), isFalse);
     });
 
+    test('T09 as que o app atribui sozinho não são arquivadas', () {
+      expect(SystemCategory.values.where((c) => !c.canBeArchived).toSet(), {
+        SystemCategory.feesAndInterest, // §5.2 IOF, tarifa
+        SystemCategory.transfers, // §5.2 Pix/TED para terceiros
+        SystemCategory.undetailedBill, // R2.1
+        SystemCategory.other, // R7.4
+        SystemCategory.otherIncome, // R7.4
+      });
+      for (final type in TransactionType.values) {
+        expect(uncategorizedFallback(type).canBeArchived, isFalse);
+        expect(categoryForType(type)?.canBeArchived ?? false, isFalse);
+      }
+    });
+
     test('§6 tem 18 categorias de gasto e 5 de entrada', () {
       final expense = SystemCategory.values.where(
         (c) => c.nature == CategoryNature.expense,
