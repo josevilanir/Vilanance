@@ -153,6 +153,16 @@ class TransactionsRepository {
           ))
           .get();
 
+  /// T08: o que entrou numa fatura (importados confirmados).
+  Future<List<TransactionRow>> confirmedInStatement(String statementId) =>
+      (_db.select(_db.transactions)..where(
+            (t) =>
+                t.statementId.equals(statementId) &
+                t.origin.equalsValue(TransactionOrigin.imported) &
+                t.recordStatus.equalsValue(RecordStatus.confirmed),
+          ))
+          .get();
+
   /// Linhas com competência em [month], para simular a confirmação (R10.8).
   Future<List<TransactionRow>> rowsIn(YearMonth month) =>
       _monthQuery(month).get();

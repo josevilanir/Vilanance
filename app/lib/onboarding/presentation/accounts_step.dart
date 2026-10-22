@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../accounts/presentation/account_fields.dart';
 import '../../theme/tokens.dart';
 import '../application/onboarding_controller.dart';
 import '../application/onboarding_service.dart';
@@ -65,7 +65,7 @@ class _CardDays extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: _DayField(
+            child: BillingDayField(
               key: Key('${account.name}-fechamento'),
               label: 'Fecha dia',
               initial: account.closingDay,
@@ -78,7 +78,7 @@ class _CardDays extends ConsumerWidget {
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: _DayField(
+            child: BillingDayField(
               key: Key('${account.name}-vencimento'),
               label: 'Vence dia',
               initial: account.dueDay,
@@ -93,34 +93,4 @@ class _CardDays extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _DayField extends StatelessWidget {
-  const _DayField({
-    required this.label,
-    required this.initial,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final int? initial;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) => TextFormField(
-    initialValue: initial?.toString(),
-    keyboardType: TextInputType.number,
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(2),
-    ],
-    decoration: InputDecoration(labelText: label),
-    autovalidateMode: AutovalidateMode.onUserInteraction,
-    validator: (v) {
-      final day = int.tryParse(v ?? '');
-      return day == null || day < 1 || day > 31 ? 'De 1 a 31' : null;
-    },
-    onChanged: (v) => onChanged(int.tryParse(v)),
-  );
 }

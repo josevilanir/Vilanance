@@ -69,13 +69,11 @@ class BatchReadingService {
     final statement = statementId == null
         ? null
         : await _statements.byId(statementId);
-    var total = 0;
-    for (final r in await _transactions.byBatch(batch.id)) {
-      if (r.origin == TransactionOrigin.imported &&
-          r.type != TransactionType.billPayment) {
-        total -= r.amountCents;
-      }
-    }
+    final total = statementReadTotalCents([
+      for (final r in await _transactions.byBatch(batch.id))
+        if (r.origin == TransactionOrigin.imported)
+          (type: r.type, amountCents: r.amountCents),
+    ]);
     return BatchReading(
       batch: batch,
       account: batch.accountId == null

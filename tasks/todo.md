@@ -88,7 +88,7 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
 - [x] 4b T01 Onboarding (5 passos) + redirecionamento na primeira execução; passo 3 cria as contas marcadas, passo 4 grava acompanhamento, tetos e renda de referência (R3.1–R3.3, R10.3)
 - [x] 4c T12 Tetos e acompanhamento: cabeçalho com base (R10.3) e soma; editor de teto % / fixo com conversão, média de 3 meses e vigência (R10.6); aviso > 100% (R10.7); deixar de acompanhar encerra o teto (R3.4)
 - [x] 4d T07 Ajustes: menu, renda de referência, Segurança (biometria, tempo de bloqueio), Sobre, apagar tudo com confirmação dupla (R13.6)
-- [ ] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
+- [x] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
 - [ ] 4f T09 Categorias: abas Gastos/Entradas, interruptor Acompanhar (R3.1, R3.4, R3.6), criar/editar/arquivar (sistema não exclui, §6)
 - [ ] 4g T10 Regras: do usuário e aprendidas (R7.5), editar/excluir; de sistema recolhidas, só leitura
 - [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`, `flutter build apk --debug`; commit por subpasso
@@ -110,5 +110,8 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
   do T12. A média de 3 meses (T12) conta só meses com algum lançamento. (2026-10-21)
 - T01: arquivo compartilhado com o app **já aberto** durante o onboarding se perde (o shell,
   que escuta o share sheet, ainda não existe). O que abriu o app espera e entra depois. (2026-10-21)
+- T08: editar conta muda só nome e dias de cobrança; tipo e instituição ficam (lotes e
+  conciliação já gravados dependem deles). Arquivar é recusado com recebimento pendente
+  da conta. A Carteira não é editada nem arquivada. (2026-10-21)
 - R2.1: "cartão cadastrado" = existe alguma conta cartão ativa; sem nenhuma, o
   pagamento de fatura do extrato vira gasto em "Fatura não detalhada". (2026-10-21)

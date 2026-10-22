@@ -29,6 +29,9 @@ abstract final class Routes {
         queryParameters: {'categoria': categoryId, 'mes': '$month'},
       ).toString();
 
+  /// T08 detalhe de uma conta.
+  static String account(String id) => '$accounts/$id';
+
   /// T04, empilhada por cima da barra.
   static String transaction(String id) => '$transactions/$id';
 }

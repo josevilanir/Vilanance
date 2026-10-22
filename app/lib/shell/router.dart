@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../accounts/presentation/account_detail_screen.dart';
+import '../accounts/presentation/accounts_screen.dart';
 import '../budgets/presentation/budgets_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
@@ -102,8 +104,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (context, state) => const HistoryScreen(),
       ),
+      GoRoute(
+        path: Routes.accounts,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const AccountsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) =>
+                AccountDetailScreen(id: state.pathParameters['id']!),
+          ),
+        ],
+      ),
       for (final (path, title, icon) in [
-        (Routes.accounts, 'Contas', Icons.account_balance_outlined),
         (Routes.categories, 'Categorias', Icons.category_outlined),
         (Routes.rules, 'Regras', Icons.rule_rounded),
       ])

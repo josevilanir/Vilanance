@@ -64,6 +64,9 @@ class AccountsRepository {
         AccountsCompanion(fileAccountId: Value(fileAccountId)),
       );
 
+  Future<void> update(String id, AccountsCompanion changes) =>
+      (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(changes);
+
   Future<void> archive(String id) =>
       (_db.update(_db.accounts)..where((a) => a.id.equals(id))).write(
         const AccountsCompanion(archived: Value(true)),

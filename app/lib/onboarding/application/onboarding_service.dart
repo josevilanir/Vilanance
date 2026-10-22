@@ -32,8 +32,7 @@ class AccountChoice {
   bool get isCard => kind == AccountKind.creditCard;
 
   /// Cartão sem os dois dias (1 a 31) não segue.
-  bool get isComplete =>
-      !isCard || (_validDay(closingDay) && _validDay(dueDay));
+  bool get isComplete => hasValidBillingDays(kind, closingDay, dueDay);
 
   AccountChoice withDays({int? closingDay, int? dueDay}) => AccountChoice(
     name,
@@ -43,8 +42,6 @@ class AccountChoice {
     dueDay: dueDay,
   );
 }
-
-bool _validDay(int? day) => day != null && day >= 1 && day <= 31;
 
 /// T01 passo 3. A Carteira já existe (seed).
 const accountPresets = [

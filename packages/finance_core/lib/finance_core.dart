@@ -5,6 +5,7 @@
 library;
 
 export 'src/accounts/account_kind.dart';
+export 'src/accounts/account_rules.dart';
 export 'src/budgets/budget.dart';
 export 'src/budgets/budget_evaluation.dart';
 export 'src/calendar/calendar_date.dart';
