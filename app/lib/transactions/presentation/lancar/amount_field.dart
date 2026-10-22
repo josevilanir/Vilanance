@@ -1,31 +1,8 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../../theme/money_input.dart';
 import '../../../theme/tokens.dart';
-
-/// Os dígitos entram pelos centavos: "3", "37", "370", "3700" → 37,00.
-class CentsInputFormatter extends TextInputFormatter {
-  /// Até R$ 999.999.999,99.
-  static const maxDigits = 11;
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final cents = parseCents(newValue.text);
-    if (cents.toString().length > maxDigits) return oldValue;
-    final text = cents == 0 ? '' : formatCents(cents);
-    return TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
-
-int parseCents(String text) =>
-    int.tryParse(text.replaceAll(RegExp(r'\D'), '')) ?? 0;
 
 /// T06 item 1: o valor em destaque, com o teclado numérico já aberto.
 class AmountField extends StatefulWidget {

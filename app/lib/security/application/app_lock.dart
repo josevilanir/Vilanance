@@ -71,6 +71,17 @@ class AppLockController extends Notifier<AppLockState> {
       AuthOutcome.failed => const AppLockState(),
     };
   }
+
+  /// Ligar a biometria (T01, T07): só liga se o aparelho autenticar agora. A
+  /// sessão fica desbloqueada, para o T00 não cobrir a tela na hora.
+  Future<AuthOutcome> confirmIdentity() async {
+    if (state.authenticating) return AuthOutcome.failed;
+    final unlocked = state.unlocked;
+    state = AppLockState(unlocked: unlocked, authenticating: true);
+    final outcome = await ref.read(deviceAuthenticatorProvider).authenticate();
+    state = AppLockState(unlocked: unlocked || outcome == AuthOutcome.success);
+    return outcome;
+  }
 }
 
 final appLockProvider = NotifierProvider<AppLockController, AppLockState>(

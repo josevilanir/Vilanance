@@ -7,7 +7,7 @@ import '../../l10n/dates.dart';
 import '../../theme/choice_sheet.dart';
 import '../../theme/input_dialogs.dart';
 import '../../theme/tokens.dart';
-import '../../transactions/presentation/lancar/amount_field.dart';
+import '../../theme/money_input.dart';
 import '../application/batch_reading_service.dart';
 import '../application/batch_reconciliation_service.dart';
 import '../application/receive_service.dart';

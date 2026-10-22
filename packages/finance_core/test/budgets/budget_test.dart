@@ -113,6 +113,52 @@ void main() {
     });
   });
 
+  group('R3.4 encerrar teto', () {
+    test('encerra no mês anterior; o mês atual fica sem teto', () {
+      final change = endBudget(fixed(45000, id: 'old'), oct);
+      expect(change.closed!.validUntil, YearMonth(2026, 9));
+      expect(change.removedId, isNull);
+      expect(activeBudget('lazer', oct, [change.closed!]), isNull);
+    });
+
+    test('teto que começou no próprio mês nunca valeu: é removido', () {
+      final change = endBudget(fixed(45000, from: oct, id: 'old'), oct);
+      expect(change.closed, isNull);
+      expect(change.removedId, 'old');
+    });
+  });
+
+  group('T12 conversão em tempo real', () {
+    test('percentual da base, arredondado ao centavo', () {
+      expect(percentOfCents(800000, 1250), 100000); // 12,5% de R$ 8.000
+      expect(percentOfCents(333333, 1000), 33333); // 33.333,3 → 33.333
+      expect(percentOfCents(5, 1000), 1); // 0,5 → 1
+    });
+
+    test('valor fixo vira percentual da base, ao centésimo de ponto', () {
+      expect(basisPointsOf(100000, 800000), 1250);
+      expect(basisPointsOf(10000, 300000), 333); // 3,333…% → 3,33%
+      expect(basisPointsOf(10000, 0), isNull);
+    });
+  });
+
+  group('T12 média dos últimos 3 meses', () {
+    test('conta só os meses com algum dado', () {
+      expect(averageSpentCents([30000, null, 10000]), 20000);
+      expect(averageSpentCents([0, 0, 9000]), 3000);
+    });
+
+    test('arredonda ao centavo mais próximo', () {
+      expect(averageSpentCents([100, 100, 101]), 100);
+      expect(averageSpentCents([100, 101]), 101); // 100,5 → 101
+    });
+
+    test('sem nenhum mês com dados, não há média', () {
+      expect(averageSpentCents([null, null, null]), isNull);
+      expect(averageSpentCents([]), isNull);
+    });
+  });
+
   test('R10.7 percentuais somando mais de 100% geram aviso', () {
     expect(
       percentBudgetsExceedIncome([

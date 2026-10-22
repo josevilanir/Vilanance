@@ -85,7 +85,7 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
 "Apagar todos os dados" (R13.6). Commit por subpasso, parada só no fim.
 
 - [x] 4a T00 Bloqueio: prompt de biometria/PIN do aparelho (R13.1), rebloqueio após N s em segundo plano (R13.2), `FLAG_SECURE` (R13.3); o `SharedFileListener` só processa o arquivo depois de desbloquear
-- [ ] 4b T01 Onboarding (5 passos) + redirecionamento na primeira execução; passo 3 cria as contas marcadas, passo 4 grava acompanhamento, tetos e renda de referência (R3.1–R3.3, R10.3)
+- [x] 4b T01 Onboarding (5 passos) + redirecionamento na primeira execução; passo 3 cria as contas marcadas, passo 4 grava acompanhamento, tetos e renda de referência (R3.1–R3.3, R10.3)
 - [ ] 4c T12 Tetos e acompanhamento: cabeçalho com base (R10.3) e soma; editor de teto % / fixo com conversão, média de 3 meses e vigência (R10.6); aviso > 100% (R10.7); deixar de acompanhar encerra o teto (R3.4)
 - [ ] 4d T07 Ajustes: menu, renda de referência, Segurança (biometria, tempo de bloqueio), Sobre, apagar tudo com confirmação dupla (R13.6)
 - [ ] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
@@ -106,5 +106,9 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
   pessoa; o app abre (quem tem o aparelho em mãos já tem acesso a ele). (2026-10-21)
 - T00: `minSdk` 28 (Android 9+). O BiometricPrompt do `local_auth` quebra no Android 8 e
   anteriores sem tema AppCompat, e o app não depende do AppCompat. (2026-10-21)
+- T01 passo 4: o teto opcional do onboarding é só **valor fixo**; percentual fica no editor
+  do T12. A média de 3 meses (T12) conta só meses com algum lançamento. (2026-10-21)
+- T01: arquivo compartilhado com o app **já aberto** durante o onboarding se perde (o shell,
+  que escuta o share sheet, ainda não existe). O que abriu o app espera e entra depois. (2026-10-21)
 - R2.1: "cartão cadastrado" = existe alguma conta cartão ativa; sem nenhuma, o
   pagamento de fatura do extrato vira gasto em "Fatura não detalhada". (2026-10-21)

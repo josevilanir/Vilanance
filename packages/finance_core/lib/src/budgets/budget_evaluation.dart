@@ -79,8 +79,26 @@ BudgetEvaluation evaluateBudget(
       ? (reference, IncomeBasis.referenceIncome)
       : (null, IncomeBasis.none);
   if (base == null) return (null, IncomeBasis.none);
-  // Arredondamento inteiro ao centavo mais próximo, sem passar por double.
-  return ((base * budget.basisPoints! + 5000) ~/ 10000, basis);
+  return (percentOfCents(base, budget.basisPoints!), basis);
+}
+
+/// [basisPoints] (12,5% = 1250) de [baseCents], arredondado ao centavo mais
+/// próximo sem passar por double. T12: conversão em tempo real no editor.
+int percentOfCents(int baseCents, int basisPoints) =>
+    (baseCents * basisPoints + 5000) ~/ 10000;
+
+/// T12: quanto [amountCents] é de [baseCents], em centésimos de ponto,
+/// arredondado ao mais próximo. Nulo sem base.
+int? basisPointsOf(int amountCents, int baseCents) =>
+    baseCents <= 0 ? null : (amountCents * 10000 + baseCents ~/ 2) ~/ baseCents;
+
+/// T12: média do gasto da categoria nos últimos meses. Nulo = mês sem nenhum
+/// lançamento (o app ainda não era usado): não puxa a média para baixo.
+int? averageSpentCents(Iterable<int?> monthlySpentCents) {
+  final months = monthlySpentCents.whereType<int>().toList();
+  if (months.isEmpty) return null;
+  final total = months.fold<int>(0, (sum, cents) => sum + cents);
+  return (total + months.length ~/ 2) ~/ months.length;
 }
 
 /// R10.5 em inteiros: < 80% dentro, 80–100% atenção, > 100% estourado.

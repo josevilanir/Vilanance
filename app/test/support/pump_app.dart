@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -7,6 +8,7 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/import_batches/data/statement_file_source.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
+import 'package:vilanance/settings/data/settings_repository.dart';
 
 import 'fake_authenticator.dart';
 import 'fake_statement_files.dart';
@@ -18,7 +20,8 @@ final testToday = DateTime.utc(2026, 10, 19, 12);
 AppDatabase? _db;
 
 /// Sobe o app inteiro sobre o banco em memória dado, com o relógio fixo
-/// ([today]) ou controlado pelo teste ([clock]).
+/// ([today]) ou controlado pelo teste ([clock]). O onboarding (T01) já vem
+/// feito, salvo com [onboarded] falso.
 Future<void> pumpApp(
   WidgetTester tester,
   AppDatabase db, {
@@ -26,6 +29,7 @@ Future<void> pumpApp(
   DateTime Function()? clock,
   StatementFileSource? files,
   DeviceAuthenticator? authenticator,
+  bool onboarded = true,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -36,6 +40,11 @@ Future<void> pumpApp(
   // fechar fora da zona falsa espera um timer do Drift que nunca dispara, e a
   // suíte inteira trava. O banco em memória morre com o processo.
   addTearDown(() => _db = null);
+  if (onboarded) {
+    await SettingsRepository(
+      db,
+    ).update(const AppSettingsCompanion(onboardingDone: Value(true)));
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

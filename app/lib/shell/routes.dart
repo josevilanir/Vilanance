@@ -8,6 +8,9 @@ abstract final class Routes {
   static const settings = '/ajustes';
   static const budgets = '/tetos';
 
+  /// T01, só na primeira execução.
+  static const welcome = '/boas-vindas';
+
   /// T05 Wizard de Recebimento, em tela cheia por cima da barra.
   static const receipt = '/recebimento';
 
@@ -23,4 +26,12 @@ abstract final class Routes {
 
   /// T04, empilhada por cima da barra.
   static String transaction(String id) => '$transactions/$id';
+}
+
+/// T01: enquanto o onboarding não foi feito, tudo leva a ele; depois, ele leva
+/// ao Início. Nulo = configurações ainda carregando (o T00 cobre a tela).
+String? onboardingRedirect({required bool? done, required String location}) {
+  if (done == null) return null;
+  if (!done) return location == Routes.welcome ? null : Routes.welcome;
+  return location == Routes.welcome ? Routes.home : null;
 }

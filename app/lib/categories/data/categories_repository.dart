@@ -16,6 +16,10 @@ class CategoriesRepository {
 
   Future<List<CategoryRow>> all() => _db.select(_db.categories).get();
 
+  Future<CategoryRow?> byId(String id) => (_db.select(
+    _db.categories,
+  )..where((c) => c.id.equals(id))).getSingleOrNull();
+
   /// Id de cada categoria de sistema da §6, para regras de sistema e R7.4.
   Future<Map<SystemCategory, String>> systemIds() async {
     final rows = await (_db.select(

@@ -7,6 +7,8 @@ import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receive_tab_screen.dart';
 import '../import_batches/presentation/wizard_screen.dart';
+import '../onboarding/presentation/onboarding_screen.dart';
+import '../settings/application/settings_providers.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
@@ -17,10 +19,29 @@ export 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final rootKey = GlobalKey<NavigatorState>();
+  // T01: o redirecionamento reavalia quando o onboarding fica feito (ou é
+  // desfeito por "Apagar todos os dados").
+  final onboardingDone = ValueNotifier<bool?>(null);
+  ref
+    ..listen(
+      settingsProvider.select((s) => s.value?.onboardingDone),
+      (_, done) => onboardingDone.value = done,
+      fireImmediately: true,
+    )
+    ..onDispose(onboardingDone.dispose);
   final router = GoRouter(
     navigatorKey: rootKey,
     initialLocation: Routes.home,
+    refreshListenable: onboardingDone,
+    redirect: (context, state) => onboardingRedirect(
+      done: onboardingDone.value,
+      location: state.matchedLocation,
+    ),
     routes: [
+      GoRoute(
+        path: Routes.welcome,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [

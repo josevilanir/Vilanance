@@ -8,7 +8,7 @@ import '../../../theme/components.dart';
 import '../../../theme/input_dialogs.dart';
 import '../../application/detail_providers.dart';
 import '../../application/transactions_service.dart';
-import '../lancar/amount_field.dart';
+import '../../../theme/money_input.dart';
 import 'apply_scope_dialog.dart';
 
 /// Fluxos do T04: cada um abre o diálogo certo e chama o serviço, que é quem

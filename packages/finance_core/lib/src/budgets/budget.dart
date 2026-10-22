@@ -70,11 +70,21 @@ Budget? activeBudget(
   Budget replacement,
   YearMonth from,
 ) {
+  final (:closed, :removedId) = endBudget(current, from);
+  return (closed: closed, removedId: removedId, created: replacement);
+}
+
+/// R3.4 / "Sem teto": [from] em diante a categoria fica sem teto. O atual é
+/// encerrado no mês anterior; se começou em [from] ou depois, nunca valeu e é
+/// removido.
+({Budget? closed, String? removedId}) endBudget(
+  Budget current,
+  YearMonth from,
+) {
   final neverActive = !current.validFrom.isBefore(from);
   return (
     closed: neverActive ? null : current.closedAt(from.previous),
     removedId: neverActive ? current.id : null,
-    created: replacement,
   );
 }
 
