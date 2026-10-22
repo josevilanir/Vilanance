@@ -77,6 +77,19 @@ void main() {
       expect(ev.percentUsed, isNull);
     });
 
+    test('T12 a base mostrada no cabeçalho segue a mesma ordem', () {
+      expect(incomeBase(450000, 999999), (
+        cents: 450000,
+        basis: IncomeBasis.monthIncome,
+      ));
+      expect(incomeBase(0, 400000), (
+        cents: 400000,
+        basis: IncomeBasis.referenceIncome,
+      ));
+      expect(incomeBase(0, null), (cents: null, basis: IncomeBasis.none));
+      expect(incomeBase(0, 0), (cents: null, basis: IncomeBasis.none));
+    });
+
     test('arredonda o limite ao centavo sem double', () {
       final ev = evaluateBudget(
         percent(333),

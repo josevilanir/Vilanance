@@ -181,10 +181,7 @@ void main() {
 
     await tester.tap(find.text('Gerenciar'));
     await settle(tester);
-    expect(
-      find.text('Escolha o que acompanhar e defina tetos por categoria.'),
-      findsOneWidget,
-    );
+    expect(find.text('Tetos e acompanhamento'), findsOneWidget);
     await unmountApp(tester);
   });
 }

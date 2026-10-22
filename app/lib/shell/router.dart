@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../budgets/presentation/budgets_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receive_tab_screen.dart';
@@ -107,12 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.budgets,
         parentNavigatorKey: rootKey,
-        builder: (context, state) => const PlaceholderScreen(
-          title: 'Tetos',
-          icon: Icons.tune_rounded,
-          message: 'Escolha o que acompanhar e defina tetos por categoria.',
-          showBack: true,
-        ),
+        builder: (context, state) => const BudgetsScreen(),
       ),
     ],
   );

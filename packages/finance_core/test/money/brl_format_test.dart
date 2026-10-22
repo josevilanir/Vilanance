@@ -37,4 +37,28 @@ void main() {
       expect(formatBrl(-100, signed: true, discreet: true), r'R$ ••••');
     });
   });
+
+  group('percentual (R10.2)', () {
+    test('formata centésimos de ponto sem zeros à direita', () {
+      expect(formatBasisPoints(1250), '12,5%');
+      expect(formatBasisPoints(1000), '10%');
+      expect(formatBasisPoints(333), '3,33%');
+      expect(formatBasisPoints(5), '0,05%');
+    });
+
+    test('lê o que a pessoa digita, com vírgula ou ponto', () {
+      expect(parseBasisPoints('12,5'), 1250);
+      expect(parseBasisPoints('12.5'), 1250);
+      expect(parseBasisPoints('10'), 1000);
+      expect(parseBasisPoints(' 3,33 '), 333);
+      expect(parseBasisPoints('0,05'), 5);
+    });
+
+    test('recusa vazio, texto e mais de duas casas', () {
+      expect(parseBasisPoints(''), isNull);
+      expect(parseBasisPoints('abc'), isNull);
+      expect(parseBasisPoints('1,234'), isNull);
+      expect(parseBasisPoints('1,2,3'), isNull);
+    });
+  });
 }

@@ -44,11 +44,13 @@ class BudgetBandLabel extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: color),
         const SizedBox(width: 4),
-        Text(
-          percent == null ? label : '$label · $percent%',
-          style: Theme.of(context).textTheme.labelMedium!.copyWith(
-            color: color,
-            fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+        Flexible(
+          child: Text(
+            percent == null ? label : '$label · $percent%',
+            style: Theme.of(context).textTheme.labelMedium!.copyWith(
+              color: color,
+              fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+            ),
           ),
         ),
       ],

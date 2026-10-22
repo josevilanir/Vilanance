@@ -28,3 +28,20 @@ String formatBrl(int cents, {bool signed = false, bool discreet = false}) {
   final sign = cents < 0 ? '-' : (signed && cents > 0 ? '+' : '');
   return '${sign}R\$ ${formatCents(cents.abs())}';
 }
+
+/// Teto percentual (R10.2) em centésimos de ponto: `1250` → `12,5%`.
+String formatBasisPoints(int basisPoints) {
+  final whole = basisPoints ~/ 100;
+  final fraction = (basisPoints % 100).toString().padLeft(2, '0');
+  final trimmed = fraction.replaceFirst(RegExp(r'0+$'), '');
+  return trimmed.isEmpty ? '$whole%' : '$whole,$trimmed%';
+}
+
+/// O inverso de [formatBasisPoints] para o que se digita (`12,5` ou `12.5`,
+/// até duas casas). Nulo se não for um percentual.
+int? parseBasisPoints(String text) {
+  final match = RegExp(r'^(\d+)(?:[,.](\d{1,2}))?$').firstMatch(text.trim());
+  if (match == null) return null;
+  final fraction = (match.group(2) ?? '').padRight(2, '0');
+  return int.parse(match.group(1)!) * 100 + int.parse(fraction);
+}

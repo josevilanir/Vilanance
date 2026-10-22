@@ -73,13 +73,24 @@ BudgetEvaluation evaluateBudget(
   if (budget.kind == BudgetKind.fixedAmount) {
     return (budget.amountCents, IncomeBasis.none);
   }
-  final (base, basis) = income > 0
-      ? (income, IncomeBasis.monthIncome)
-      : (reference != null && reference > 0)
-      ? (reference, IncomeBasis.referenceIncome)
-      : (null, IncomeBasis.none);
-  if (base == null) return (null, IncomeBasis.none);
-  return (percentOfCents(base, budget.basisPoints!), basis);
+  final (:cents, :basis) = incomeBase(income, reference);
+  if (cents == null) return (null, IncomeBasis.none);
+  return (percentOfCents(cents, budget.basisPoints!), basis);
+}
+
+/// R10.3: base dos tetos percentuais. Entradas confirmadas do mês; sem elas,
+/// a renda de referência; sem nenhuma, nula ("Aguardando entradas").
+({int? cents, IncomeBasis basis}) incomeBase(
+  int monthIncomeCents,
+  int? referenceIncomeCents,
+) {
+  if (monthIncomeCents > 0) {
+    return (cents: monthIncomeCents, basis: IncomeBasis.monthIncome);
+  }
+  if (referenceIncomeCents != null && referenceIncomeCents > 0) {
+    return (cents: referenceIncomeCents, basis: IncomeBasis.referenceIncome);
+  }
+  return (cents: null, basis: IncomeBasis.none);
 }
 
 /// [basisPoints] (12,5% = 1250) de [baseCents], arredondado ao centavo mais
