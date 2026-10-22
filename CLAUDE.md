@@ -26,8 +26,9 @@ para que nada conte duas vezes.
 
 **Não é a stack web do CLAUDE.md global.** Não há backend, API, JWT, Prisma nem
 Zod aqui. As rules `vilanir/backend-*`, `prisma-schema`, `typescript-core` e
-`frontend-components` do bloco abaixo vieram pelo índice padrão do kit e **não
-se aplicam**; valem só as `ecc/common/*` e `vilanir/testing` (como princípio).
+`frontend-components` só entram por caminho (`.ts`, `.prisma`, `.tsx`), o que
+não acontece aqui, e **não se aplicam**; valem só as `ecc/common/*` e
+`vilanir/testing` (como princípio), que vêm do índice do CLAUDE.md global.
 
 ## Comandos
 
@@ -101,10 +102,14 @@ Instalados por `kit install` (evidência: `pubspec.yaml` → `stack/flutter-dart
 - Agents `flutter-reviewer`, `dart-build-resolver` (erros de `pub`/analyzer/build),
   `silent-failure-hunter`, `code-simplifier`, `refactor-cleaner`.
 - `tdd-workflow` (adicionado com `kit add`) — o núcleo é todo TDD.
-- De `cross/delivery` ficaram `code-reviewer`, `coding-standards`, `git-workflow`,
-  `github-ops`, `production-audit`, `repo-scan`, `terminal-ops`. Foram removidos com
-  `kit rm` por não se aplicarem a app offline: docker, kubernetes, deployment,
-  cost-tracking, codehealth-mcp.
+- `cross/delivery` entra com `kit install --with delivery`. Ficaram `coding-standards`,
+  `git-workflow`, `github-ops`, `production-audit`, `repo-scan`, `terminal-ops`.
+  Foram removidos com `kit rm` por não se aplicarem a app offline: docker,
+  kubernetes, deployment, cost-tracking, codehealth-mcp.
+- Revisão de diff: `/code-review` nativo (a skill `code-reviewer` foi arquivada no kit).
+
+A curadoria (+`tdd-workflow`, −os cinco acima) fica em `kit.json → manual` e
+sobrevive a um novo `kit install`.
 
 `.claude/skills` e `.claude/agents` não vão para o git; `kit sync <projeto> --apply` os recria a partir do `kit.json`.
 
@@ -115,37 +120,3 @@ Conventional Commits, escopo = pacote ou domínio em kebab-case (`feat(reconcili
 `[a-z0-9-]` no escopo. Mensagem por arquivo: `git commit -F <arquivo>`; `git add` numa
 chamada separada (se o hook barrar o commit, barra o comando inteiro).
 
-<!-- kit:rules:start -->
-## Rules do kit — leitura sob demanda
-
-Não estão carregadas nesta sessão e não foram copiadas para cá: só o índice
-abaixo custa tokens. Leia o arquivo quando a tarefa tocar o assunto. A raiz do
-kit nesta máquina está em `~/.claude/kit-root`:
-
-```bash
-cat "$(cat ~/.claude/kit-root)/library/rules/ecc/common/security.md"
-```
-
-| ler quando | arquivo |
-| --- | --- |
-| Agent Orchestration | `<kit-root>/library/rules/ecc/common/agents.md` |
-| Code Review Standards | `<kit-root>/library/rules/ecc/common/code-review.md` |
-| Coding Style | `<kit-root>/library/rules/ecc/common/coding-style.md` |
-| Development Workflow | `<kit-root>/library/rules/ecc/common/development-workflow.md` |
-| Git Workflow | `<kit-root>/library/rules/ecc/common/git-workflow.md` |
-| Hooks System | `<kit-root>/library/rules/ecc/common/hooks.md` |
-| Common Patterns | `<kit-root>/library/rules/ecc/common/patterns.md` |
-| Performance Optimization | `<kit-root>/library/rules/ecc/common/performance.md` |
-| Security Guidelines | `<kit-root>/library/rules/ecc/common/security.md` |
-| Testing Requirements | `<kit-root>/library/rules/ecc/common/testing.md` |
-| Camadas do backend | `<kit-root>/library/rules/vilanir/backend-layers.md` |
-| Pilares de engenharia backend | `<kit-root>/library/rules/vilanir/backend-pillars.md` |
-| CI e imagem (.yml .yaml .*) | `<kit-root>/library/rules/vilanir/ci-workflows.md` |
-| Dependências (.json .yaml .lock .txt .toml) | `<kit-root>/library/rules/vilanir/dependencies.md` |
-| Componentes (.tsx .jsx) | `<kit-root>/library/rules/vilanir/frontend-components.md` |
-| Schema e migrations (.prisma .sql .ts) | `<kit-root>/library/rules/vilanir/prisma-schema.md` |
-| Testes — matriz por camada (.*) | `<kit-root>/library/rules/vilanir/testing.md` |
-| TypeScript — o inegociável (.ts .tsx) | `<kit-root>/library/rules/vilanir/typescript-core.md` |
-
-<!-- gerado por `kit`. Edição à mão é sobrescrita no próximo sync. -->
-<!-- kit:rules:end -->

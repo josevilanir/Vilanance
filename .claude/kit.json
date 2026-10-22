@@ -1,6 +1,6 @@
 {
   "schema": "claude-kit.install.v1",
-  "installedAt": "2026-10-19T23:04:47.186Z",
+  "installedAt": "2026-10-22T19:57:27.873Z",
   "buckets": [
     "stack/flutter-dart",
     "cross/delivery",
@@ -14,7 +14,6 @@
     }
   ],
   "skills": [
-    "code-reviewer",
     "coding-standards",
     "dart-flutter-patterns",
     "flutter-dart-code-review",
@@ -51,5 +50,17 @@
     "vilanir-prisma-schema",
     "vilanir-testing",
     "vilanir-typescript-core"
-  ]
+  ],
+  "manual": {
+    "add": [
+      "tdd-workflow"
+    ],
+    "rm": [
+      "codehealth-mcp",
+      "cost-tracking",
+      "deployment-patterns",
+      "docker-patterns",
+      "kubernetes-patterns"
+    ]
+  }
 }
