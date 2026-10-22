@@ -33,10 +33,7 @@ void main() {
     }
     await tester.tap(find.text('Ajustes'));
     await settle(tester);
-    expect(
-      find.text('Contas, categorias, regras e segurança.'),
-      findsOneWidget,
-    );
+    expect(find.text('Renda de referência'), findsOneWidget);
 
     await unmountApp(tester);
   });

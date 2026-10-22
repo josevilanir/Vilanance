@@ -8,6 +8,11 @@ abstract final class Routes {
   static const settings = '/ajustes';
   static const budgets = '/tetos';
 
+  /// T08, T09 e T10, empilhadas a partir dos Ajustes.
+  static const accounts = '/contas';
+  static const categories = '/categorias';
+  static const rules = '/regras';
+
   /// T01, só na primeira execução.
   static const welcome = '/boas-vindas';
 

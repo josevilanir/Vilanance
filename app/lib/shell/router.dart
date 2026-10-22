@@ -10,6 +10,7 @@ import '../import_batches/presentation/receive_tab_screen.dart';
 import '../import_batches/presentation/wizard_screen.dart';
 import '../onboarding/presentation/onboarding_screen.dart';
 import '../settings/application/settings_providers.dart';
+import '../settings/presentation/settings_screen.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
@@ -85,11 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.settings,
-                builder: (context, state) => const PlaceholderScreen(
-                  title: 'Ajustes',
-                  icon: Icons.settings_outlined,
-                  message: 'Contas, categorias, regras e segurança.',
-                ),
+                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),
@@ -105,6 +102,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (context, state) => const HistoryScreen(),
       ),
+      for (final (path, title, icon) in [
+        (Routes.accounts, 'Contas', Icons.account_balance_outlined),
+        (Routes.categories, 'Categorias', Icons.category_outlined),
+        (Routes.rules, 'Regras', Icons.rule_rounded),
+      ])
+        GoRoute(
+          path: path,
+          parentNavigatorKey: rootKey,
+          builder: (context, state) => PlaceholderScreen(
+            title: title,
+            icon: icon,
+            message: 'Em construção.',
+            showBack: true,
+          ),
+        ),
       GoRoute(
         path: Routes.budgets,
         parentNavigatorKey: rootKey,

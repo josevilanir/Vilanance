@@ -1,6 +1,8 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../settings/application/settings_providers.dart';
 import '../data/device_authenticator.dart';
@@ -80,6 +82,18 @@ class AppLockController extends Notifier<AppLockState> {
     state = AppLockState(unlocked: unlocked, authenticating: true);
     final outcome = await ref.read(deviceAuthenticatorProvider).authenticate();
     state = AppLockState(unlocked: unlocked || outcome == AuthOutcome.success);
+    return outcome;
+  }
+
+  /// T07 Segurança: ligar só depois de o aparelho autenticar; desligar direto
+  /// (quem está aqui já passou pelo T00).
+  Future<AuthOutcome> setBiometrics({required bool enabled}) async {
+    final outcome = enabled ? await confirmIdentity() : AuthOutcome.success;
+    if (outcome == AuthOutcome.success) {
+      await ref
+          .read(settingsRepositoryProvider)
+          .update(AppSettingsCompanion(biometricsEnabled: Value(enabled)));
+    }
     return outcome;
   }
 }
