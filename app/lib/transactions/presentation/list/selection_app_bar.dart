@@ -22,9 +22,11 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final selection = ref.read(selectionProvider.notifier);
     final service = ref.read(transactionsServiceProvider);
     final messenger = ScaffoldMessenger.of(context);
+    // Observado aqui: o Riverpod 3 pausa provider sem ouvinte, e um `read`
+    // no toque veria a lista ainda carregando.
+    final categories = ref.watch(categoriesProvider).value ?? const [];
 
     Future<void> changeCategory() async {
-      final categories = ref.read(categoriesProvider).value ?? const [];
       final picked = await showChoiceSheet<String?>(
         context,
         title: 'Trocar categoria',

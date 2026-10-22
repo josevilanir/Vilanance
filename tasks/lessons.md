@@ -60,3 +60,17 @@ Formato:
 **Causa raiz**: o Riverpod 3 pausa as inscrições dos widgets com `TickerMode` desligado (rota coberta, aba inativa do `IndexedStack`) e as retoma *durante o build* da troca de rota. Na retomada, `homeDataProvider` dá `flush` no `monthCompletenessProvider` (FutureProvider), que observava o `stagingBatchProvider` — que o wizard, visível, manteve vivo e mudou. O intermediário recalcula síncrono, notifica o `homeDataProvider`, que se invalida e agenda `setState` no scope em pleno build. Corrigido no Riverpod 3.4.0, mas a 3.4 não resolve com o Flutter 3.35 (`meta` fixo em 1.16.0).
 **Regra**: provider observado por outro provider não pode observar um provider compartilhado com outra tela; derive direto do banco (stream do repositório ou `tableUpdates`). Streams do banco notificam de forma assíncrona e não disparam o erro. Teste de widget que muda dados numa rota empilhada deve terminar voltando à tela de baixo.
 **Corrigido**: `monthCompletenessProvider` virou `StreamProvider` sobre `ImportBatchesRepository.watchCoverageInputs()` (lotes + contas). Varredura dos providers que observam outros providers (`home_providers`, `detail_providers`, `transactions_list_providers`): os demais observam só `StreamProvider` do banco ou `Notifier` — nenhum outro intermediário recalculado no flush.
+
+## [2026-10-21] — Riverpod 3: `ref.read(p).value` num toque vê "carregando" se ninguém observa `p`
+**Contexto**: seletor de categoria do editor de regra (T10).
+**Erro**: o seletor abria vazio; trocando para `await ref.read(p.future)`, nem abria.
+**Causa raiz**: o Riverpod 3 pausa o provider que não tem ouvinte. Um `read` no callback cria o provider (ainda sem valor) ou fica esperando um stream pausado. Funcionava em outras telas só porque *outro* widget da mesma tela observava o provider.
+**Regra**: o que um callback lê com `ref.read(p).value` precisa ser observado com `ref.watch(p)` no `build` do próprio widget (ou de um ancestral que sempre está montado com ele). Ao trocar o que uma tela observa, conferir quem dependia disso para manter o provider vivo.
+**Corrigido**: `rule_form_sheet.dart` e `selection_app_bar.dart` (que dependia de a T03 observar `categoriesProvider`, o que a troca para `allCategoriesProvider` desfez). Varredura dos `ref.read(...).value`: `reading_step`/`not_found_section` (cobertos pelo `wizard_screen`), `review_tile` (observa no `build`), `app_lock` (`appLockedProvider` observa `settingsProvider`).
+
+## [2026-10-21] — Arquivar: mapa de nomes montado só com as ativas
+**Contexto**: T08/T09 passaram a arquivar contas e categorias.
+**Erro**: lançamento numa categoria/conta arquivada aparecia "Sem categoria"/"—" no Início, T03, T04 e Etapa 5.
+**Causa raiz**: os mapas id → nome vinham de `categoriesProvider`/`accountsProvider`, que filtram as arquivadas — certo para escolher, errado para mostrar.
+**Regra**: para **mostrar** o que já foi lançado, `allCategoriesProvider`/`allAccountsProvider`; para **escolher**, os providers de ativas. Feature de arquivar pede essa varredura no mesmo commit.
+**Corrigido**: `home_providers`, `transactions_screen`, `detail_providers` (+ escolha filtrando arquivadas em `detail_actions`), `confirm_step`. Teste em `detail_screen_test.dart`.

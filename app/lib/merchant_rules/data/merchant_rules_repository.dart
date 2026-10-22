@@ -17,6 +17,24 @@ class MerchantRulesRepository {
     return rows.map(_toRule).toList();
   }
 
+  /// T10, da mais nova para a mais antiga.
+  Stream<List<MerchantRule>> watchUserRules() =>
+      (_db.select(_db.merchantRules)
+            ..orderBy([(r) => OrderingTerm.desc(r.createdAt)]))
+          .watch()
+          .map((rows) => rows.map(_toRule).toList());
+
+  Future<MerchantRule?> byId(String id) async {
+    final row = await (_db.select(
+      _db.merchantRules,
+    )..where((r) => r.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _toRule(row);
+  }
+
+  Future<void> update(String id, MerchantRulesCompanion changes) => (_db.update(
+    _db.merchantRules,
+  )..where((r) => r.id.equals(id))).write(changes);
+
   Future<String> insert(RuleProposal proposal, {DateTime? now}) async {
     final id = _uuid.v4();
     await _db

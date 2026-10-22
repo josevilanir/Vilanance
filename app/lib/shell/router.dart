@@ -11,13 +11,13 @@ import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receive_tab_screen.dart';
 import '../import_batches/presentation/wizard_screen.dart';
+import '../merchant_rules/presentation/rules_screen.dart';
 import '../onboarding/presentation/onboarding_screen.dart';
 import '../settings/application/settings_providers.dart';
 import '../settings/presentation/settings_screen.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
 import '../transactions/presentation/list/transactions_screen.dart';
 import 'app_shell.dart';
-import 'placeholder_screen.dart';
 import 'routes.dart';
 
 export 'routes.dart';
@@ -123,19 +123,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootKey,
         builder: (context, state) => const CategoriesScreen(),
       ),
-      for (final (path, title, icon) in [
-        (Routes.rules, 'Regras', Icons.rule_rounded),
-      ])
-        GoRoute(
-          path: path,
-          parentNavigatorKey: rootKey,
-          builder: (context, state) => PlaceholderScreen(
-            title: title,
-            icon: icon,
-            message: 'Em construção.',
-            showBack: true,
-          ),
-        ),
+      GoRoute(
+        path: Routes.rules,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const RulesScreen(),
+      ),
       GoRoute(
         path: Routes.budgets,
         parentNavigatorKey: rootKey,

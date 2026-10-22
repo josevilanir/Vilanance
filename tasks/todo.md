@@ -90,7 +90,7 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
 - [x] 4d T07 Ajustes: menu, renda de referência, Segurança (biometria, tempo de bloqueio), Sobre, apagar tudo com confirmação dupla (R13.6)
 - [x] 4e T08 Contas: lista com cobertura, Carteira "Sistema · sem conferência", criar/editar/arquivar, detalhe do cartão (faturas: total lido × impresso)
 - [x] 4f T09 Categorias: abas Gastos/Entradas, interruptor Acompanhar (R3.1, R3.4, R3.6), criar/editar/arquivar (sistema não exclui, §6)
-- [ ] 4g T10 Regras: do usuário e aprendidas (R7.5), editar/excluir; de sistema recolhidas, só leitura
+- [x] 4g T10 Regras: do usuário e aprendidas (R7.5), editar/excluir; de sistema recolhidas, só leitura
 - [ ] Verificação: `dart test` ×2, `flutter test`, `flutter analyze`, `flutter build apk --debug`; commit por subpasso
 - [ ] **PARAR para revisão do usuário**
 
