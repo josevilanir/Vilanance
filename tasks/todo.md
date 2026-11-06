@@ -97,7 +97,27 @@ Decisões (2026-10-21): biometria com `local_auth` (aprovado; `MainActivity` vir
       executados de verdade**; os testes vão até a fronteira `DeviceAuthenticator` (falsa).
 - [ ] **PARAR para revisão do usuário**
 
+## Fase 5 — Simplificação do fluxo
+
+Plano em `C:\Users\vilan\.claude\plans\generic-orbiting-sketch.md` (2026-11-06). Diagnóstico: o app não
+estava granulado demais, estava repetido e sem hierarquia. Lançar à mão (Acompanhados) e consolidar os
+bancos ficam com o **mesmo peso**; o wizard de 5 etapas vira **escolher arquivo + uma tela de resultado**.
+
+- [x] A. Recebimento em tela única (`ReceiptScreen` → `ReceiptResult`/`ReceiptBody`): concilia ao abrir
+      (`ensureReconciled`, idempotente), mostra só o que pede decisão, recolhe o que está certo, resumo e
+      impacto nos tetos recalculam a cada decisão, rodapé fixo "Confirmar e fechar período".
+      Saíram `wizard_screen`, `wizard_progress`, `wizard_footer`, os 4 `*_step`, `setStep`, a prévia da Etapa 2
+      e o filtro de 5 chips da Revisar. Spec (T05, §7, F01, F02, F08, R4.8, R11.1) atualizada.
+      Verificação: `dart test` ×2 (180 + 26), `flutter test` (203), `flutter analyze` limpo.
+- [ ] B. Onboarding 5 → 3 passos e Início reordenado (total do mês, Acompanhados, Por conta, Por categoria top 5)
+- [ ] C. Aba Receber por banco, Transações com "Mais filtros", Ajustes agrupado
+- [ ] **PARAR para revisão do usuário** ao fim de cada fase (A pronta para revisão)
+
 ## Decisões
+- Fase 5/A: a coluna `wizardStep` fica na tabela, sem ler nem gravar (sem migration). A conciliação roda
+  sozinha ao abrir o resultado; "Trocar conta" zera `reconciledAt` e ela roda de novo. "Impacto nos tetos"
+  segue a R10.8 (mostra todo teto cujo gasto muda), não só os que mudam de faixa como no rascunho do plano.
+  "Novos para conferir" = sem categoria ou com aviso de duplicata (R5); o resto fica recolhido. (2026-11-06)
 - R11.8: manual com data **antes** do início do período do lote fica intocado
   (a spec só define "dentro" e "depois"). Confirmado pelo usuário em 2026-10-19.
 - R11.5: manual parcelado unido a compra à vista — as parcelas irmãs ficam
