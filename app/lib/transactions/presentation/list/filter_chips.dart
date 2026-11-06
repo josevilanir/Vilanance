@@ -9,29 +9,11 @@ import '../../../database/database_provider.dart';
 import '../../../l10n/dates.dart';
 import '../../../theme/choice_sheet.dart';
 import '../../../theme/components.dart';
-import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
+import 'more_filters_chip.dart';
 
-const _kinds = {
-  KindFilter.expense: 'Gastos',
-  KindFilter.income: 'Entradas',
-  KindFilter.transfer: 'Transferências',
-};
-
-const _origins = {
-  TransactionOrigin.manual: 'Lançados por mim',
-  TransactionOrigin.imported: 'Do banco',
-};
-
-const _states = {
-  ReconciliationFilter.awaiting: 'Aguardando fatura',
-  ReconciliationFilter.notFound: 'Não encontrado',
-  ReconciliationFilter.notLaunched: 'Não lançado',
-  ReconciliationFilter.reconciled: 'Conciliado',
-};
-
-/// T03: mês, conta, categoria, tipo, origem e estado de conciliação. Cada
-/// chip abre uma lista; a primeira opção limpa o filtro.
+/// T03: mês, conta e categoria à vista; tipo, origem e conciliação em
+/// [MoreFiltersChip]. Cada chip abre uma lista; a primeira opção limpa o filtro.
 class FilterChips extends ConsumerWidget {
   const FilterChips({super.key});
 
@@ -53,34 +35,27 @@ class FilterChips extends ConsumerWidget {
       bool alwaysSelected = false,
     }) {
       final label = options.where((o) => o.value == value).firstOrNull?.label;
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilterChip(
-          label: Text(value == null ? placeholder : (label ?? placeholder)),
-          selected: alwaysSelected || value != null,
-          onSelected: (_) async {
-            final picked = await showChoiceSheet<T>(
-              context,
-              title: placeholder,
-              options: options,
-              current: value,
-            );
-            if (picked != null) apply(picked.value);
-          },
-        ),
+      return FilterChip(
+        label: Text(value == null ? placeholder : (label ?? placeholder)),
+        selected: alwaysSelected || value != null,
+        onSelected: (_) async {
+          final picked = await showChoiceSheet<T>(
+            context,
+            title: placeholder,
+            options: options,
+            current: value,
+          );
+          if (picked != null) apply(picked.value);
+        },
       );
     }
 
-    List<Choice<T?>> withAll<T>(String all, Map<T, String> labels) => [
-      (value: null, label: all, leading: null),
-      for (final e in labels.entries)
-        (value: e.key, label: e.value, leading: null),
-    ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    // Quebra a linha em vez de rolar: "Mais filtros" ficaria fora da tela.
+    return Container(
+      alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
         children: [
           chip<YearMonth>(
             'Mês',
@@ -93,12 +68,12 @@ class FilterChips extends ConsumerWidget {
             alwaysSelected: true,
           ),
           chip<String?>('Conta', filter.accountId, [
-            ...withAll<String>('Todas as contas', const {}),
+            (value: null, label: 'Todas as contas', leading: null),
             for (final a in accounts)
               (value: a.id, label: a.name, leading: null),
           ], set.setAccount),
           chip<String?>('Categoria', filter.categoryId, [
-            ...withAll<String>('Todas as categorias', const {}),
+            (value: null, label: 'Todas as categorias', leading: null),
             for (final x in categories)
               (
                 value: x.id,
@@ -106,24 +81,7 @@ class FilterChips extends ConsumerWidget {
                 leading: CategorySquare(hue: x.colorHue),
               ),
           ], set.setCategory),
-          chip(
-            'Tipo',
-            filter.kind,
-            withAll('Todos os tipos', _kinds),
-            set.setKind,
-          ),
-          chip(
-            'Origem',
-            filter.origin,
-            withAll('Todas as origens', _origins),
-            set.setOrigin,
-          ),
-          chip(
-            'Conciliação',
-            filter.reconciliation,
-            withAll('Todas', _states),
-            set.setReconciliation,
-          ),
+          const MoreFiltersChip(),
         ],
       ),
     );

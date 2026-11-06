@@ -522,7 +522,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 **O que mostra:**
 - Busca (descrição limpa e original).
-- Filtros: mês, conta, categoria, tipo, origem (manual, importado), **situação da conciliação** (aguardando fatura, não encontrado, não lançado, conciliado).
+- Filtros à vista: mês, conta, categoria. No chip **"Mais filtros"**, que mostra quantos estão ativos: tipo, origem (manual, importado), **situação da conciliação** (aguardando fatura, não encontrado, não lançado, conciliado).
 - Lista agrupada por dia, com total do dia.
 - Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
 

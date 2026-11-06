@@ -119,6 +119,58 @@ void main() {
     await unmountApp(tester);
   });
 
+  group('T03 Mais filtros', () {
+    Finder chip(String label) => find.widgetWithText(FilterChip, label);
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+      await tester.tap(finder);
+      await settle(tester);
+    }
+
+    testWidgets('Tipo, Origem e Conciliação ficam só dentro dele', (
+      tester,
+    ) async {
+      await openTransactions(tester);
+
+      expect(tester.getTopLeft(find.byType(FilterChip).first).dx, 16);
+      expect(chip('Mês'), findsNothing, reason: 'o chip mostra o mês em curso');
+      expect(chip('Conta'), findsOneWidget);
+      expect(chip('Categoria'), findsOneWidget);
+      expect(chip('Mais filtros'), findsOneWidget);
+      for (final label in ['Tipo', 'Origem', 'Conciliação']) {
+        expect(chip(label), findsNothing);
+      }
+
+      await tapAndSettle(tester, chip('Mais filtros'));
+      for (final label in ['Tipo', 'Origem', 'Conciliação']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      await unmountApp(tester);
+    });
+
+    testWidgets('escolher filtra a lista, conta no chip e dá para limpar', (
+      tester,
+    ) async {
+      await openTransactions(tester);
+
+      await tapAndSettle(tester, chip('Mais filtros'));
+      await tapAndSettle(tester, find.text('Conciliação'));
+      await tapAndSettle(tester, find.text('Não encontrado').last);
+
+      expect(find.text('Livro'), findsOneWidget);
+      expect(find.text('Pizza'), findsNothing);
+      expect(chip('Mais filtros (1)'), findsOneWidget);
+
+      await tapAndSettle(tester, chip('Mais filtros (1)'));
+      await tapAndSettle(tester, find.text('Conciliação: Não encontrado'));
+      await tapAndSettle(tester, find.text('Todas'));
+
+      expect(find.text('Pizza'), findsOneWidget);
+      expect(chip('Mais filtros'), findsOneWidget);
+      await unmountApp(tester);
+    });
+  });
+
   testWidgets('tocar categoria no Início abre T03 filtrada', (tester) async {
     await pumpApp(tester, db);
 
