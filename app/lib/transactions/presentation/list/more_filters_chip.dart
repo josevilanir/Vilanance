@@ -96,6 +96,7 @@ class MoreFiltersChip extends ConsumerWidget {
     ].nonNulls.length;
     return FilterChip(
       label: Text(active == 0 ? 'Mais filtros' : 'Mais filtros ($active)'),
+      showCheckmark: false,
       selected: active > 0,
       onSelected: (_) => _open(context, ref),
     );

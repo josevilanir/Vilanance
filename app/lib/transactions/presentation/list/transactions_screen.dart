@@ -87,59 +87,53 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       appBar: selecting
           ? const SelectionAppBar()
           : AppBar(title: const Text('Transações')),
-      body: Column(
-        children: [
-          const FilterBar(),
-          const SizedBox(height: 8),
-          Expanded(
-            child: switch (data) {
-              AsyncValue(:final value?) when value.groups.isEmpty =>
-                const _EmptyList(),
-              AsyncValue(:final value?) => ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  for (final group in value.groups) ...[
-                    Overline(
-                      weekdayDate(group.day),
-                      trailing: Text(
-                        formatBrl(
-                          group.totalCents,
-                          signed: true,
-                          discreet: discreet,
-                        ),
-                        style: TextStyle(
-                          color: group.totalCents > 0
-                              ? context.colors.positive
-                              : context.colors.textVariant,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
+      body: FilteredListLayout(
+        list: switch (data) {
+          AsyncValue(:final value?) when value.groups.isEmpty =>
+            const _EmptyList(),
+          AsyncValue(:final value?) => ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              for (final group in value.groups) ...[
+                Overline(
+                  weekdayDate(group.day),
+                  trailing: Text(
+                    formatBrl(
+                      group.totalCents,
+                      signed: true,
+                      discreet: discreet,
                     ),
-                    for (final row in group.items)
-                      TransactionTile(
-                        key: ValueKey(row.id),
-                        row: row,
-                        category: categories[row.categoryId],
-                        account: accounts[row.accountId],
-                        state: reconciliationOf(row, value.paired),
-                        discreet: discreet,
-                        selected: selection.contains(row.id),
-                        selectionMode: selecting,
-                        onTap: () => open(row.id),
-                        onLongPress: () =>
-                            ref.read(selectionProvider.notifier).toggle(row.id),
-                      ),
-                  ],
-                ],
-              ),
-              AsyncError() => const Center(
-                child: Text('Não foi possível carregar os lançamentos.'),
-              ),
-              _ => const Center(child: CircularProgressIndicator()),
-            },
+                    style: TextStyle(
+                      color: group.totalCents > 0
+                          ? context.colors.positive
+                          : context.colors.textVariant,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                for (final row in group.items)
+                  TransactionTile(
+                    key: ValueKey(row.id),
+                    row: row,
+                    category: categories[row.categoryId],
+                    account: accounts[row.accountId],
+                    state: reconciliationOf(row, value.paired),
+                    discreet: discreet,
+                    selected: selection.contains(row.id),
+                    selectionMode: selecting,
+                    onTap: () => open(row.id),
+                    onLongPress: () =>
+                        ref.read(selectionProvider.notifier).toggle(row.id),
+                  ),
+              ],
+            ],
           ),
-        ],
+          AsyncError() => const Center(
+            child: Text('Não foi possível carregar os lançamentos.'),
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
       ),
     );
   }

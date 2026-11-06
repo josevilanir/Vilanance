@@ -21,8 +21,8 @@ T06 e a tela de Regras **ficam como estão**. Invariantes do `CLAUDE.md` do proj
 ## Estado atual (2026-11-06)
 
 - **Fases A, B e C prontas e commitadas.** Detalhe em `tasks/todo.md` > "Fase 5".
-- Verificação ao fim da C: `dart test` 180 (`finance_core`) + 26 (`statement_parser`), `flutter test` 218,
-  `flutter analyze` limpo. **O app nunca foi aberto num aparelho/emulador por mim**; o usuário testa.
+- Verificação após as correções da revisão da C: `dart test` 180 (`finance_core`) + 26 (`statement_parser`),
+  `flutter test` 229, `flutter analyze` limpo. **O app nunca foi aberto num aparelho/emulador por mim**; o usuário testa.
 - Árvore limpa em `main`. Sem remote.
 - Fase A deixou a tela de recebimento em: `receipt_screen.dart` → `receipt_result.dart` (estado: concilia
   ao abrir, confirma) → `receipt_body.dart` (apresentação). Providers em `receipt_providers.dart`.

@@ -124,6 +124,46 @@ void main() {
     // No cabeçalho e no teto de 10%, que ficou sem base.
     expect(find.text('Aguardando entradas'), findsNWidgets(2));
     expect((await SettingsRepository(db).get()).referenceIncomeCents, isNull);
+
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('Gerenciar'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R13.5 modo discreto: a renda não aparece nem ao tocar', (
+    tester,
+  ) async {
+    await SettingsRepository(
+      db,
+    ).update(const AppSettingsCompanion(discreetMode: Value(true)));
+    await open(tester);
+    expect(find.textContaining('8.000,00'), findsNothing);
+
+    await tester.tap(find.text('Renda de referência'));
+    await settle(tester);
+    expect(find.byKey(const Key('input-dialog-field')), findsNothing);
+    expect(find.textContaining('8.000,00'), findsNothing);
+    expect(
+      find.text('Desligue o modo discreto para editar a renda.'),
+      findsOneWidget,
+    );
+    await unmountApp(tester);
+  });
+
+  testWidgets('R13.5 modo discreto: sem renda, ainda dá para informar', (
+    tester,
+  ) async {
+    await SettingsRepository(db).update(
+      const AppSettingsCompanion(
+        discreetMode: Value(true),
+        referenceIncomeCents: Value(null),
+      ),
+    );
+    await open(tester);
+    await tester.tap(find.text('Renda de referência'));
+    await settle(tester);
+    expect(find.byKey(const Key('input-dialog-field')), findsOneWidget);
     await unmountApp(tester);
   });
 

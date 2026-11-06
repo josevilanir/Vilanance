@@ -12,6 +12,10 @@ import '../../../theme/components.dart';
 import '../../application/transactions_list_providers.dart';
 import 'more_filters_chip.dart';
 
+/// Nome de conta ou categoria mais comprido que isto é cortado: com a largura
+/// limitada, os chips ocupam no máximo duas linhas com a fonte padrão.
+const _maxLabelWidth = 120.0;
+
 /// T03: mês, conta e categoria à vista; tipo, origem e conciliação em
 /// [MoreFiltersChip]. Cada chip abre uma lista; a primeira opção limpa o filtro.
 class FilterChips extends ConsumerWidget {
@@ -33,10 +37,20 @@ class FilterChips extends ConsumerWidget {
       List<Choice<T>> options,
       void Function(T) apply, {
       bool alwaysSelected = false,
+      String? shortLabel,
     }) {
       final label = options.where((o) => o.value == value).firstOrNull?.label;
       return FilterChip(
-        label: Text(value == null ? placeholder : (label ?? placeholder)),
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxLabelWidth),
+          child: Text(
+            shortLabel ??
+                (value == null ? placeholder : (label ?? placeholder)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        showCheckmark: false,
         selected: alwaysSelected || value != null,
         onSelected: (_) async {
           final picked = await showChoiceSheet<T>(
@@ -66,6 +80,7 @@ class FilterChips extends ConsumerWidget {
             ],
             set.setMonth,
             alwaysSelected: true,
+            shortLabel: monthShortTitle(filter.month),
           ),
           chip<String?>('Conta', filter.accountId, [
             (value: null, label: 'Todas as contas', leading: null),

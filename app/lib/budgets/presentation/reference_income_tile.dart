@@ -8,7 +8,8 @@ import '../../theme/input_dialogs.dart';
 import '../../theme/money_input.dart';
 
 /// T12: a renda de referência, base dos tetos em % enquanto o mês não tem
-/// entradas (R10.3).
+/// entradas (R10.3). No modo discreto (R13.5), o diálogo mostraria o valor em
+/// claro: com renda informada, o toque só avisa.
 class ReferenceIncomeTile extends ConsumerWidget {
   const ReferenceIncomeTile({super.key});
 
@@ -22,11 +23,17 @@ class ReferenceIncomeTile extends ConsumerWidget {
       inputFormatters: [CentsInputFormatter()],
     );
     if (typed == null) return;
-    final cents = parseCents(typed);
     await ref
         .read(settingsServiceProvider)
-        .setReferenceIncome(cents == 0 ? null : cents);
+        .setReferenceIncome(parseCents(typed));
   }
+
+  void _askToLeaveDiscreetMode(BuildContext context) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Desligue o modo discreto para editar a renda.'),
+        ),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +47,9 @@ class ReferenceIncomeTile extends ConsumerWidget {
             ? 'Não informada'
             : formatBrl(income, discreet: discreet),
       ),
-      onTap: () => _edit(context, ref, income),
+      onTap: discreet && income != null
+          ? () => _askToLeaveDiscreetMode(context)
+          : () => _edit(context, ref, income),
     );
   }
 }

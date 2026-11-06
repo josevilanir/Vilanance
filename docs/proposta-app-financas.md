@@ -244,7 +244,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 ### 5.5 Recebimento e lotes
 
 - **R4.1** Cada Recebimento gera um **lote** em staging.
-- **R4.2** Banco e formato detectados pelo conteúdo do arquivo; se a conta não for identificada, o usuário escolhe. O botão "Receber" de uma conta (aba Receber) sugere essa conta: ela só decide quando o arquivo não identifica a conta sozinho e não a contradiz (outro banco, outro identificador de conta do OFX); se contradisser, o arquivo vence ou o usuário escolhe.
+- **R4.2** Banco e formato detectados pelo conteúdo do arquivo. A conta é identificada, nesta ordem: pelo identificador de conta do OFX já lembrado numa conta; pela única conta do mesmo banco e tipo, se o arquivo identificou o banco e essa conta não lembra outro identificador; pelo botão "Receber" de uma conta (aba Receber), que sugere essa conta e vale se o arquivo não a contradisser (outro banco, outro identificador). Nos demais casos, o usuário escolhe, e o identificador do arquivo fica lembrado na conta escolhida.
 - **R4.3** Nada em staging aparece nos números fora do Recebimento.
 - **R4.4** Um lote é **confirmado** (passa a valer) ou **descartado** (tudo apagado; nenhum manual é afetado).
 - **R4.5** Linhas não entendidas não somem em silêncio: "X lidos, Y ignorados".
@@ -665,7 +665,7 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 
 **O que mostra:**
 - Cabeçalho: base de entradas usada (R10.3), soma dos tetos.
-- **Renda de referência** (R10.3): valor ou "Não informada"; um toque edita, vazio apaga.
+- **Renda de referência** (R10.3): valor ou "Não informada"; um toque edita, vazio apaga. No modo discreto (R13.5), com renda informada, o toque só avisa para desligar o modo, porque editar mostraria o valor.
 - **Acompanhadas:** cada categoria com seu teto (ou "Sem teto"), barra do mês e ações editar teto / deixar de acompanhar.
 - **Não acompanhadas:** lista com o gasto do mês e "Acompanhar".
 - Editor de teto (bottom sheet): Percentual / Valor fixo, conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6).

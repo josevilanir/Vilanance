@@ -211,9 +211,9 @@ class ReceiveService {
     );
   });
 
-  /// R4.2: pela conta do arquivo (OFX), pela única conta do mesmo banco e tipo
-  /// ou pela sugerida, se o arquivo não a contradisser. Na dúvida, nulo: quem
-  /// decide é o usuário.
+  /// R4.2: pela conta do arquivo (OFX), pela única conta do banco que o arquivo
+  /// identificou ou pela sugerida; as duas últimas, só se o arquivo não as
+  /// contradisser. Na dúvida, nulo: quem decide é o usuário.
   AccountRow? _identify(
     ParsedStatement s,
     List<AccountRow> candidates,
@@ -227,9 +227,13 @@ class ReceiveService {
     }
     final sameBank = [
       for (final a in candidates)
-        if (a.institution == s.institution) a,
+        if (s.institution != Institution.other &&
+            a.institution == s.institution)
+          a,
     ];
-    if (sameBank.length == 1) return sameBank.single;
+    if (sameBank.length == 1 && !_contradicts(s, sameBank.single)) {
+      return sameBank.single;
+    }
     for (final a in candidates) {
       if (a.id == suggestedId && !_contradicts(s, a)) return a;
     }

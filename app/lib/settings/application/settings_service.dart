@@ -14,13 +14,16 @@ class SettingsService {
 
   final SettingsRepository _settings;
 
-  /// R10.3: base dos tetos em % enquanto as entradas não chegam. Nulo apaga.
+  /// R10.3: base dos tetos em % enquanto as entradas não chegam. Nulo ou zero
+  /// (campo vazio) apaga.
   Future<void> setReferenceIncome(int? cents) {
-    if (cents != null && cents <= 0) {
-      throw ArgumentError.value(cents, 'cents', 'precisa ser positivo');
+    if (cents != null && cents < 0) {
+      throw ArgumentError.value(cents, 'cents', 'não pode ser negativo');
     }
     return _settings.update(
-      AppSettingsCompanion(referenceIncomeCents: Value(cents)),
+      AppSettingsCompanion(
+        referenceIncomeCents: Value(cents == 0 ? null : cents),
+      ),
     );
   }
 

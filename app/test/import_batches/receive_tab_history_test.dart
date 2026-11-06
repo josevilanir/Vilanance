@@ -159,6 +159,9 @@ void main() {
       expect(find.text('Confirmar e fechar período'), findsOneWidget);
       final batch = await db.select(db.importBatches).getSingle();
       expect(batch.accountId, second);
+      await tester.tap(find.byTooltip('Sair'));
+      await settle(tester);
+      expect(find.text('Continuar recebimento'), findsOneWidget);
       await unmountApp(tester);
     });
 

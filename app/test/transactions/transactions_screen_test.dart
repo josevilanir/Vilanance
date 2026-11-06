@@ -148,6 +148,44 @@ void main() {
       await unmountApp(tester);
     });
 
+    testWidgets('o mês vem curto e o nome comprido não alarga o chip', (
+      tester,
+    ) async {
+      await AccountsRepository(db).create(
+        name: 'Cartão de crédito com um nome bem comprido mesmo',
+        institution: Institution.other,
+        kind: AccountKind.creditCard,
+        now: DateTime.utc(2026),
+      );
+      await openTransactions(tester);
+      expect(chip('Out 2026'), findsOneWidget);
+
+      await tapAndSettle(tester, chip('Conta'));
+      await tapAndSettle(
+        tester,
+        find.text('Cartão de crédito com um nome bem comprido mesmo'),
+      );
+      final account = chip('Cartão de crédito com um nome bem comprido mesmo');
+      expect(tester.getSize(account).width, lessThanOrEqualTo(200));
+      await unmountApp(tester);
+    });
+
+    testWidgets('em pouca altura, a barra rola e a lista continua na tela', (
+      tester,
+    ) async {
+      await openTransactions(tester);
+      // Como com o teclado aberto: sobra pouco para a barra e a lista.
+      tester.view.physicalSize = const Size(360 * 3, 300 * 3);
+      await settle(tester);
+
+      final list = find.ancestor(
+        of: find.text('Pizza', skipOffstage: false),
+        matching: find.byType(ListView),
+      );
+      expect(tester.getSize(list).height, greaterThan(40));
+      await unmountApp(tester);
+    });
+
     testWidgets('escolher filtra a lista, conta no chip e dá para limpar', (
       tester,
     ) async {
