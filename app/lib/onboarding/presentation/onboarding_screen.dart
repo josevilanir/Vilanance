@@ -5,10 +5,9 @@ import '../../theme/tokens.dart';
 import '../application/onboarding_controller.dart';
 import 'accounts_step.dart';
 import 'intro_steps.dart';
-import 'tracking_step.dart';
 
-/// T01 Onboarding: cinco passos na primeira execução. Nada é gravado até o
-/// passo 5; o app sai daqui sozinho quando o onboarding fica feito.
+/// T01 Onboarding: três passos na primeira execução. Nada é gravado até o
+/// passo 3; o app sai daqui sozinho quando o onboarding fica feito.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -17,7 +16,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _steps = 5;
+  static const _steps = 3;
   int _step = 0;
   bool _saving = false;
 
@@ -43,7 +42,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         (d) => d.accounts.every((a) => a.isComplete),
       ),
     );
-    final canContinue = _step != 2 || accountsReady;
+    final canContinue = _step != 1 || accountsReady;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -59,9 +58,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children: [
                   switch (_step) {
                     0 => const WelcomeStep(),
-                    1 => const SecurityStep(),
-                    2 => const AccountsStep(),
-                    3 => const TrackingStep(),
+                    1 => const AccountsStep(),
                     _ => _DoneStep(saving: _saving, onFinish: _finish),
                   },
                 ],
@@ -98,7 +95,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// T01 passo 5.
+/// T01 passo 3: os dois caminhos com o mesmo peso.
 class _DoneStep extends StatelessWidget {
   const _DoneStep({required this.saving, required this.onFinish});
 
@@ -111,16 +108,17 @@ class _DoneStep extends StatelessWidget {
     children: [
       const StepHeading(
         'Pronto',
-        'Lance um gasto quando ele acontecer. No fechamento, receba a fatura.',
+        'Traga a fatura ou o extrato de um banco, ou lance um gasto quando '
+            'ele acontecer. Comece por onde preferir.',
       ),
       FilledButton(
-        onPressed: saving ? null : () => onFinish(StartAction.lancar),
-        child: const Text('Lance seu primeiro gasto'),
+        onPressed: saving ? null : () => onFinish(StartAction.receive),
+        child: const Text('Receber fatura ou extrato'),
       ),
       const SizedBox(height: 8),
-      OutlinedButton(
-        onPressed: saving ? null : () => onFinish(StartAction.receive),
-        child: const Text('Receber uma fatura'),
+      FilledButton(
+        onPressed: saving ? null : () => onFinish(StartAction.lancar),
+        child: const Text('Lançar um gasto'),
       ),
       const SizedBox(height: 8),
       TextButton(

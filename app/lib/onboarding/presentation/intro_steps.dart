@@ -31,28 +31,15 @@ class StepHeading extends StatelessWidget {
   }
 }
 
-/// T01 passo 1.
-class WelcomeStep extends StatelessWidget {
+/// T01 passo 1: boas-vindas e ativar biometria (pode pular). R13.1.
+class WelcomeStep extends ConsumerStatefulWidget {
   const WelcomeStep({super.key});
 
   @override
-  Widget build(BuildContext context) => const StepHeading(
-    'Lance o que você quer controlar. A fatura cuida do resto.',
-    'Durante o mês, anote só os gastos que você quer acompanhar. No '
-        'fechamento, receba a fatura ou o extrato do banco: o app confere '
-        'tudo e nada conta duas vezes.\n\nNenhum dado sai do seu aparelho.',
-  );
+  ConsumerState<WelcomeStep> createState() => _WelcomeStepState();
 }
 
-/// T01 passo 2: ativar biometria (pode pular). R13.1.
-class SecurityStep extends ConsumerStatefulWidget {
-  const SecurityStep({super.key});
-
-  @override
-  ConsumerState<SecurityStep> createState() => _SecurityStepState();
-}
-
-class _SecurityStepState extends ConsumerState<SecurityStep> {
+class _WelcomeStepState extends ConsumerState<WelcomeStep> {
   String? _problem;
 
   Future<void> _toggle(bool enable) async {
@@ -82,13 +69,15 @@ class _SecurityStepState extends ConsumerState<SecurityStep> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const StepHeading(
-          'Proteja o app',
-          'Peça a biometria ou o bloqueio de tela do aparelho sempre que '
-              'abrir o app. Dá para mudar depois em Ajustes.',
+          'Todos os seus gastos, em todos os seus bancos, em um lugar só.',
+          'Receba a fatura ou o extrato dos seus bancos e lance à mão o que '
+              'você quer controlar. O app confere tudo e nada conta duas '
+              'vezes.\n\nNenhum dado sai do seu aparelho.',
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Pedir biometria ao abrir'),
+          subtitle: const Text('Dá para mudar depois em Ajustes.'),
           value: enabled,
           onChanged: _toggle,
         ),

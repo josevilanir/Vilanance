@@ -1,9 +1,8 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'onboarding_service.dart';
 
-/// T01 passo 5: o que abrir quando o app aparecer.
+/// T01 passo 3: o que abrir quando o app aparecer.
 enum StartAction { lancar, receive }
 
 /// Uso único: o shell consome ao montar, depois do onboarding.
@@ -31,7 +30,7 @@ class OnboardingController extends Notifier<OnboardingDraft> {
   void setBiometrics({required bool enabled}) =>
       state = state.copyWith(biometrics: enabled);
 
-  /// Passo 3: marcar ou desmarcar uma conta da lista.
+  /// Passo 2: marcar ou desmarcar uma conta da lista.
   void toggleAccount(AccountChoice preset, {required bool selected}) {
     final rest = state.accounts.where((a) => a.name != preset.name);
     state = state.copyWith(accounts: [...rest, if (selected) preset]);
@@ -46,29 +45,6 @@ class OnboardingController extends Notifier<OnboardingDraft> {
                 : a,
         ],
       );
-
-  /// Passo 4. [current] é o conjunto em tela (o do banco até a primeira
-  /// mudança).
-  void setTracked(
-    String categoryId, {
-    required bool tracked,
-    required Set<String> current,
-  }) => state = state.copyWith(
-    tracked: tracked
-        ? {...current, categoryId}
-        : ({...current}..remove(categoryId)),
-  );
-
-  void setBudget(String categoryId, int? cents) => state = state.copyWith(
-    budgets: {
-      for (final MapEntry(:key, :value) in state.budgets.entries)
-        if (key != categoryId) key: value,
-      categoryId: ?cents,
-    },
-  );
-
-  void setReferenceIncome(int? cents) =>
-      state = state.copyWith(referenceIncomeCents: Value(cents));
 
   /// Grava tudo. O app sai do T01 sozinho quando o onboarding fica feito.
   Future<void> finish(StartAction? next) async {

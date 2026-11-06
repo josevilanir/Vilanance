@@ -140,7 +140,9 @@ void main() {
     await tester.tap(find.text('Apagar tudo'));
     await settle(tester);
     expect(
-      find.text('Lance o que você quer controlar. A fatura cuida do resto.'),
+      find.text(
+        'Todos os seus gastos, em todos os seus bancos, em um lugar só.',
+      ),
       findsOneWidget,
     );
     expect(await AccountsRepository(db).active(), hasLength(1));

@@ -8,7 +8,7 @@ import '../../shell/routes.dart';
 import '../../transactions/presentation/lancar/lancar_sheet.dart';
 import '../application/onboarding_controller.dart';
 
-/// T01 passo 5: ao sair do onboarding, abre o T06 ou o T05 por cima do
+/// T01 passo 3: ao sair do onboarding, abre o T06 ou o T05 por cima do
 /// Início. Fica no shell porque a rota do onboarding some no redirecionamento.
 class StartActionListener extends ConsumerStatefulWidget {
   const StartActionListener({required this.child, super.key});

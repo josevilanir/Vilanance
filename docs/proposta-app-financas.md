@@ -215,7 +215,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 
 ### 5.3 Categorias acompanhadas
 
-- **R3.1** Toda categoria de gasto é **acompanhada** ou **não acompanhada**. O usuário escolhe no onboarding e pode mudar a qualquer momento em Categorias (T09).
+- **R3.1** Toda categoria de gasto é **acompanhada** ou **não acompanhada**. O app já nasce com o padrão de R3.2 e o usuário pode mudar a qualquer momento em Categorias (T09) ou Tetos e acompanhamento (T12).
 - **R3.2** Por padrão são acompanhadas: **Restaurantes e Delivery, Lazer e Compras**.
 - **R3.3** Só categorias acompanhadas podem ter **teto** (R10). Uma categoria acompanhada sem teto é permitida: o usuário só acompanha quanto gastou.
 - **R3.4** Deixar de acompanhar uma categoria **encerra o teto** dela e a tira do "+ Lançar". Lançamentos existentes não mudam.
@@ -327,7 +327,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R10.1** Um teto mensal por **categoria acompanhada** (R3.3).
 - **R10.2** Tipos: **percentual** das entradas do mês ou **valor fixo**.
-- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (Ajustes); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, o onboarding sugere cadastrar a renda de referência.
+- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (Ajustes); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (Ajustes).
 - **R10.4** Consumo = gasto da categoria no mês pela competência, contando manuais `aguardando`/`naoEncontrado` e importados, **sem duplicar conciliados**.
 - **R10.5** Faixas: **Dentro** até 79% (`positive`) · **Atenção** 80–100% (`warning`) · **Estourado** acima de 100% (`danger`) · **Aguardando** sem base.
 - **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
@@ -388,7 +388,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | ID | Tela | Tipo | Acesso |
 |---|---|---|---|
 | T00 | Bloqueio | Tela cheia | Ao abrir e ao voltar do segundo plano |
-| T01 | Onboarding | Fluxo em 5 passos | Primeira execução |
+| T01 | Onboarding | Fluxo em 3 passos | Primeira execução |
 | T02 | Início (Dashboard) | Aba | Barra inferior |
 | T03 | Transações | Aba | Barra inferior; atalhos do Início |
 | T04 | Detalhe do lançamento | Tela empilhada | T03, Recebimento |
@@ -469,16 +469,16 @@ Formato: **Objetivo · Como se chega · O que mostra · O que o usuário pode fa
 
 ### T01 — Onboarding
 
-**Objetivo:** deixar o app pronto para o primeiro lançamento.
+**Objetivo:** deixar o app pronto para receber a primeira fatura ou o primeiro lançamento.
 
 **Passos:**
-1. **Boas-vindas:** "Lance o que você quer controlar. A fatura cuida do resto." + aviso de que nenhum dado sai do aparelho.
-2. **Segurança:** ativar biometria (pode pular).
-3. **Contas:** marcar Nubank Cartão, Nubank Conta, BB Cartão, BB Corrente; dias de fechamento e vencimento dos cartões. A Carteira é criada automaticamente.
-4. **O que você quer acompanhar?** Lista das categorias de gasto com interruptor; Restaurantes e Delivery, Lazer e Compras já ligadas (R3.2). Para cada uma ligada, campo opcional de teto. Campo opcional de renda de referência, explicado como "base para tetos em %".
-5. **Pronto:** "Lance seu primeiro gasto" (abre T06) ou "Receber uma fatura" (abre T05) ou "Depois".
+1. **Boas-vindas e proteção:** "Todos os seus gastos, em todos os seus bancos, em um lugar só.", os dois caminhos (receber a fatura ou o extrato dos bancos e lançar à mão o que quer controlar) e o aviso de que nenhum dado sai do aparelho. Na mesma tela, interruptor para ativar a biometria (pode pular).
+2. **Contas:** marcar Nubank Cartão, Nubank Conta, BB Cartão, BB Corrente; dias de fechamento e vencimento dos cartões. A Carteira é criada automaticamente.
+3. **Pronto:** "Receber fatura ou extrato" (abre T05) ou "Lançar um gasto" (abre T06), com o mesmo peso, ou "Depois".
 
-**Regras:** R3.1–R3.3, R10.3, R13.1.
+O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência se configuram depois (T12).
+
+**Regras:** R3.2, R13.1.
 
 ---
 
@@ -741,4 +741,4 @@ Contas (T08) · Categorias (T09) · **Tetos e acompanhamento (T12)** · Regras (
 - [ ] Confirmar os formatos reais de exportação de cada banco (R4.9).
 - [ ] Confirmar com arquivos reais **qual data a fatura do Nubank traz** (data da compra ou do processamento). Isso calibra a tolerância de 3 dias da R11.3.
 - [ ] Juntar arquivos reais anonimizados como fixtures do parser e da conciliação, incluindo casos de gorjeta, parcelado, cancelamento e compra depois do fechamento.
-- [ ] Atualizar os protótipos: barra inferior com "+ Lançar" no centro, Início com o bloco Acompanhados, tela de resultado do Recebimento com as seções de conciliação, formulário "+ Lançar" e onboarding com o passo "O que você quer acompanhar?".
+- [ ] Atualizar os protótipos: barra inferior com "+ Lançar" no centro, Início com o bloco Acompanhados, tela de resultado do Recebimento com as seções de conciliação, formulário "+ Lançar" e onboarding de 3 passos (T01).

@@ -1,9 +1,6 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
-import 'package:vilanance/budgets/data/budgets_repository.dart';
-import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
@@ -60,12 +57,16 @@ void main() {
     (tester) async {
       await pump(tester);
       expect(
-        find.text('Lance o que você quer controlar. A fatura cuida do resto.'),
+        find.text(
+          'Todos os seus gastos, em todos os seus bancos, em um lugar só.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Acompanhados'), findsNothing);
 
-      await advance(tester, 4);
+      await advance(tester, 1);
+      expect(find.text('Suas contas'), findsOneWidget);
+      await advance(tester, 1);
       expect(find.text('Pronto'), findsOneWidget);
       await tapVisible(tester, find.text('Depois'));
 
@@ -75,9 +76,9 @@ void main() {
     },
   );
 
-  testWidgets('T01 passo 3 cartão só segue com os dias', (tester) async {
+  testWidgets('T01 passo 2 cartão só segue com os dias', (tester) async {
     await pump(tester);
-    await advance(tester, 2);
+    await advance(tester, 1);
     await tester.tap(find.text('Nubank Cartão'));
     await settle(tester);
     expect(tester.widget<FilledButton>(next).onPressed, isNull);
@@ -93,7 +94,7 @@ void main() {
     await settle(tester);
     expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
 
-    await advance(tester, 2);
+    await advance(tester, 1);
     await tapVisible(tester, find.text('Depois'));
     final card = (await AccountsRepository(
       db,
@@ -102,45 +103,10 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T01 passo 4 grava acompanhamento, teto e renda de referência', (
+  testWidgets('T01 passo 1 biometria só liga depois de autenticar', (
     tester,
   ) async {
     await pump(tester);
-    await advance(tester, 3);
-    expect(find.text('O que você quer acompanhar?'), findsOneWidget);
-    // §6: categorias técnicas e de entrada não aparecem.
-    expect(find.text('Tarifas e Juros'), findsNothing);
-    expect(find.text('Salário'), findsNothing);
-
-    await tapVisible(tester, find.text('Mercado'));
-    await tapVisible(tester, find.text('Compras'));
-    await tester.enterText(find.byKey(const Key('teto-Lazer')), '45000');
-    final income = find.byKey(const Key('renda-referencia'));
-    await tester.ensureVisible(income);
-    await tester.enterText(income, '800000');
-    await settle(tester);
-    await advance(tester, 1);
-    await tapVisible(tester, find.text('Depois'));
-
-    final cat = await CategoriesRepository(db).systemIds();
-    final tracked = await CategoriesRepository(db).trackedIds();
-    expect(tracked, {
-      cat[SystemCategory.restaurants],
-      cat[SystemCategory.leisure],
-      cat[SystemCategory.groceries],
-    });
-    final [budget] = await BudgetsRepository(db).all();
-    expect(budget.categoryId, cat[SystemCategory.leisure]);
-    expect(budget.amountCents, 45000);
-    expect((await SettingsRepository(db).get()).referenceIncomeCents, 800000);
-    await unmountApp(tester);
-  });
-
-  testWidgets('T01 passo 2 biometria só liga depois de autenticar', (
-    tester,
-  ) async {
-    await pump(tester);
-    await advance(tester, 1);
     auth.next = AuthOutcome.failed;
     await tester.tap(find.text('Pedir biometria ao abrir'));
     await settle(tester);
@@ -167,7 +133,7 @@ void main() {
       isTrue,
     );
 
-    await advance(tester, 3);
+    await advance(tester, 2);
     await tapVisible(tester, find.text('Depois'));
     expect((await SettingsRepository(db).get()).biometricsEnabled, isTrue);
     // Acabou de autenticar: o T00 não cobre a tela.
@@ -176,12 +142,24 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T01 passo 5 "Lance seu primeiro gasto" abre o T06', (
-    tester,
-  ) async {
+  testWidgets('T01 passo 3 os dois caminhos têm o mesmo peso', (tester) async {
     await pump(tester);
-    await advance(tester, 4);
-    await tapVisible(tester, find.text('Lance seu primeiro gasto'));
+    await advance(tester, 2);
+    expect(
+      find.widgetWithText(FilledButton, 'Receber fatura ou extrato'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(FilledButton, 'Lançar um gasto'),
+      findsOneWidget,
+    );
+    await unmountApp(tester);
+  });
+
+  testWidgets('T01 passo 3 "Lançar um gasto" abre o T06', (tester) async {
+    await pump(tester);
+    await advance(tester, 2);
+    await tapVisible(tester, find.text('Lançar um gasto'));
     expect(find.byKey(const Key('lancar-amount')), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await settle(tester);
@@ -189,10 +167,12 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T01 passo 5 "Receber uma fatura" abre o T05', (tester) async {
+  testWidgets('T01 passo 3 "Receber fatura ou extrato" abre o T05', (
+    tester,
+  ) async {
     await pump(tester);
-    await advance(tester, 4);
-    await tapVisible(tester, find.text('Receber uma fatura'));
+    await advance(tester, 2);
+    await tapVisible(tester, find.text('Receber fatura ou extrato'));
     expect(find.byType(ReceiptScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Sair'));
     await settle(tester);

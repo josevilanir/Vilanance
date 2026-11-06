@@ -7,7 +7,7 @@ import '../application/onboarding_controller.dart';
 import '../application/onboarding_service.dart';
 import 'intro_steps.dart';
 
-/// T01 passo 3: as contas que vão receber fatura ou extrato. A Carteira já
+/// T01 passo 2: as contas que vão receber fatura ou extrato. A Carteira já
 /// existe.
 class AccountsStep extends ConsumerWidget {
   const AccountsStep({super.key});
