@@ -244,7 +244,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 ### 5.5 Recebimento e lotes
 
 - **R4.1** Cada Recebimento gera um **lote** em staging.
-- **R4.2** Banco e formato detectados pelo conteúdo do arquivo; se a conta não for identificada, o usuário escolhe.
+- **R4.2** Banco e formato detectados pelo conteúdo do arquivo; se a conta não for identificada, o usuário escolhe. O botão "Receber" de uma conta (aba Receber) sugere essa conta: ela só decide quando o arquivo não identifica a conta sozinho e não a contradiz (outro banco, outro identificador de conta do OFX); se contradisser, o arquivo vence ou o usuário escolhe.
 - **R4.3** Nada em staging aparece nos números fora do Recebimento.
 - **R4.4** Um lote é **confirmado** (passa a valer) ou **descartado** (tudo apagado; nenhum manual é afetado).
 - **R4.5** Linhas não entendidas não somem em silêncio: "X lidos, Y ignorados".
@@ -567,7 +567,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 **Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e a faixa "Continuar recebimento" reabre o resultado; menu → "Descartar recebimento".
 
-> **Aba Receber sem lote pendente:** mostra "Escolher arquivo" e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10") e o atalho para o Histórico (T11).
+> **Aba Receber sem lote pendente:** mostra "Escolher arquivo" e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10"), cada uma com o seu botão **Receber**, que já chega com a conta sugerida (R4.2), e o atalho para o Histórico (T11). Com lote pendente, a faixa "Continuar recebimento" substitui "Escolher arquivo" e as contas ficam sem o botão (R4.7).
 
 #### Escolher arquivo
 - "Escolher arquivo" (CSV, OFX) ou arquivo vindo do share sheet.

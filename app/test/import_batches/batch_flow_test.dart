@@ -198,6 +198,100 @@ void main() {
     });
   });
 
+  group('R4.2 conta sugerida pelo botão Receber da conta', () {
+    AccountsRepository accounts() => AccountsRepository(db);
+
+    Future<String> checking(String name, {String? fileAccountId}) async {
+      final id = await accounts().create(
+        name: name,
+        institution: Institution.bancoDoBrasil,
+        kind: AccountKind.checking,
+      );
+      if (fileAccountId != null) {
+        await accounts().setFileAccountId(id, fileAccountId);
+      }
+      return id;
+    }
+
+    Future<String?> batchAccount() async =>
+        (await db.select(db.importBatches).getSingle()).accountId;
+
+    test('dois cartões do banco: vale a conta sugerida, sem perguntar', () async {
+      final other = await accounts().create(
+        name: 'Nubank Cartão 2',
+        institution: Institution.nubank,
+        kind: AccountKind.creditCard,
+      );
+      final outcome = await receive.start(
+        octoberFile,
+        suggestedAccountId: other,
+      );
+      expect(outcome, isA<ReceiveStarted>());
+      expect(await batchAccount(), other);
+    });
+
+    test('o banco do arquivo vence a sugestão de outro banco', () async {
+      final bbCard = await accounts().create(
+        name: 'BB Cartão',
+        institution: Institution.bancoDoBrasil,
+        kind: AccountKind.creditCard,
+      );
+      await receive.start(octoberFile, suggestedAccountId: bbCard);
+      expect(await batchAccount(), card);
+    });
+
+    test('sugestão de outro banco sem conta do arquivo: pergunta', () async {
+      await db.delete(db.accounts).go();
+      final bbCard = await accounts().create(
+        name: 'BB Cartão',
+        institution: Institution.bancoDoBrasil,
+        kind: AccountKind.creditCard,
+      );
+      final outcome = await receive.start(
+        octoberFile,
+        suggestedAccountId: bbCard,
+      );
+      expect(outcome, isA<ReceiveNeedsAccount>());
+    });
+
+    test('sugestão de outro tipo de conta: pergunta', () async {
+      final outcome = await receive.start(
+        ofxFile(bankId: '001', accountId: '111'),
+        suggestedAccountId: card,
+      );
+      expect(outcome, isA<ReceiveNeedsAccount>());
+    });
+
+    test('a conta do arquivo (ACCTID) vence a sugestão', () async {
+      final known = await checking('BB Conta', fileAccountId: '111');
+      final other = await checking('BB Conta 2');
+      await receive.start(
+        ofxFile(bankId: '001', accountId: '111'),
+        suggestedAccountId: other,
+      );
+      expect(await batchAccount(), known);
+    });
+
+    test('ACCTID diferente do lembrado na conta sugerida: pergunta', () async {
+      final suggested = await checking('BB Conta', fileAccountId: '111');
+      await checking('BB Conta 2');
+      final outcome = await receive.start(
+        ofxFile(bankId: '001', accountId: '222'),
+        suggestedAccountId: suggested,
+      );
+      expect(outcome, isA<ReceiveNeedsAccount>());
+    });
+
+    test('banco que o arquivo não identifica: vale a sugestão', () async {
+      final suggested = await checking('BB Conta');
+      await receive.start(
+        ofxFile(bankId: '999', accountId: '111'),
+        suggestedAccountId: suggested,
+      );
+      expect(await batchAccount(), suggested);
+    });
+  });
+
   test('R2.1 sem cartão cadastrado, pagamento de fatura do extrato vira '
       '"Fatura não detalhada"', () async {
     await db.delete(db.accounts).go();

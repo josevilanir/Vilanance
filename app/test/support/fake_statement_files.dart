@@ -36,3 +36,18 @@ StatementFile cardCsv(List<String> lines, {String name = 'fatura.csv'}) =>
       name,
       utf8.encode('date,title,amount\n${lines.join('\n')}\n'),
     );
+
+/// Extrato de conta corrente em OFX (sintético), com um lançamento.
+StatementFile ofxFile({required String bankId, required String accountId}) =>
+    StatementFile(
+      'extrato.ofx',
+      utf8.encode(
+        'OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n'
+        '<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS>\n'
+        '<BANKACCTFROM>\n<BANKID>$bankId\n<ACCTID>$accountId\n'
+        '<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n'
+        '<BANKTRANLIST>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261006\n'
+        '<TRNAMT>-32.50\n<FITID>$accountId-1\n<NAME>Padaria Real\n</STMTTRN>\n'
+        '</BANKTRANLIST>\n</STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>\n',
+      ),
+    );

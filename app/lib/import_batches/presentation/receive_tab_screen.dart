@@ -12,9 +12,9 @@ import 'receive_actions.dart';
 import 'receive_start_view.dart';
 import 'staging_strip.dart';
 
-/// Aba Receber (T05): sem lote pendente, "Escolher arquivo" e, abaixo, a cobertura de
-/// cada conta e o atalho para o Histórico (T11). Com lote, "Continuar
-/// recebimento".
+/// Aba Receber (T05): sem lote pendente, "Escolher arquivo" e, abaixo, cada
+/// conta com a cobertura e o seu "Receber" (R4.2), mais o atalho para o
+/// Histórico (T11). Com lote, "Continuar recebimento" (R4.7).
 class ReceiveTabScreen extends ConsumerWidget {
   const ReceiveTabScreen({super.key});
 
@@ -50,6 +50,13 @@ class ReceiveTabScreen extends ConsumerWidget {
                     ? 'Nada recebido ainda'
                     : 'Recebido até ${dayMonth(coveredUntil)}',
               ),
+              trailing: pending
+                  ? null
+                  : TextButton(
+                      onPressed: () =>
+                          _pick(context, ref, suggestedAccountId: account.id),
+                      child: const Text('Receber'),
+                    ),
             ),
           ListTile(
             leading: const Icon(Icons.history_rounded),
@@ -62,8 +69,15 @@ class ReceiveTabScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _pick(BuildContext context, WidgetRef ref) async {
-    final started = await ReceiveActions(context, ref).pickAndStart();
+  Future<void> _pick(
+    BuildContext context,
+    WidgetRef ref, {
+    String? suggestedAccountId,
+  }) async {
+    final started = await ReceiveActions(
+      context,
+      ref,
+    ).pickAndStart(suggestedAccountId: suggestedAccountId);
     if (started && context.mounted) await context.push(Routes.receipt);
   }
 }

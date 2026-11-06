@@ -19,8 +19,9 @@ class ReceiveActions {
 
   ReceiveService get _service => ref.read(receiveServiceProvider);
 
-  /// "Escolher arquivo". Verdadeiro se há um lote em staging no fim.
-  Future<bool> pickAndStart() async {
+  /// "Escolher arquivo" ou "Receber" de uma conta ([suggestedAccountId]).
+  /// Verdadeiro se há um lote em staging no fim.
+  Future<bool> pickAndStart({String? suggestedAccountId}) async {
     final StatementFile? file;
     try {
       file = await ref.read(statementFileSourceProvider).pick();
@@ -29,12 +30,15 @@ class ReceiveActions {
       return false;
     }
     if (file == null) return false;
-    return start(file);
+    return start(file, suggestedAccountId: suggestedAccountId);
   }
 
   /// Arquivo escolhido ou vindo do share sheet.
-  Future<bool> start(StatementFile file) async {
-    final outcome = await _service.start(file);
+  Future<bool> start(StatementFile file, {String? suggestedAccountId}) async {
+    final outcome = await _service.start(
+      file,
+      suggestedAccountId: suggestedAccountId,
+    );
     if (!context.mounted) return false;
     switch (outcome) {
       case ReceiveStarted():

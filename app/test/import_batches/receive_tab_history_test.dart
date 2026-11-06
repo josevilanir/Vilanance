@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/material.dart' show ListTile, TextButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
@@ -132,6 +133,54 @@ void main() {
       await tester.tap(find.text('Escolher arquivo'));
       await settle(tester);
       expect(find.text('Confirmar e fechar período'), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('R4.2 Receber numa conta chega com ela escolhida', (
+      tester,
+    ) async {
+      final second = await AccountsRepository(db).create(
+        name: 'Nubank Cartão 2',
+        institution: Institution.nubank,
+        kind: AccountKind.creditCard,
+        now: DateTime.utc(2026, 1, 1),
+      );
+      await openReceiveTab(
+        tester,
+        pick: cardCsv(['2026-10-04,Cinemark,37.50']),
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Nubank Cartão 2'),
+          matching: find.widgetWithText(TextButton, 'Receber'),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Confirmar e fechar período'), findsOneWidget);
+      final batch = await db.select(db.importBatches).getSingle();
+      expect(batch.accountId, second);
+      await unmountApp(tester);
+    });
+
+    testWidgets('R4.7 com lote pendente, as contas não oferecem Receber', (
+      tester,
+    ) async {
+      await db
+          .into(db.importBatches)
+          .insert(
+            ImportBatchesCompanion.insert(
+              id: 'pendente',
+              accountId: Value(card),
+              fileName: 'fatura.csv',
+              fileHash: 'p',
+              format: 'nubankCardCsv',
+              status: BatchStatus.staging,
+              createdAt: DateTime.utc(2026, 10, 18),
+            ),
+          );
+      await openReceiveTab(tester);
+      expect(find.text('Nubank Cartão'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Receber'), findsNothing);
       await unmountApp(tester);
     });
   });

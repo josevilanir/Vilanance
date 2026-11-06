@@ -91,8 +91,12 @@ class ReceiveService {
   final Uuid _uuid;
 
   /// Valida o arquivo (R4.7, formato, R5.1) e, se a conta for
-  /// identificada (R4.2), cria o lote.
-  Future<ReceiveOutcome> start(StatementFile file) async {
+  /// identificada (R4.2), cria o lote. [suggestedAccountId] é a conta de onde a
+  /// pessoa tocou em "Receber": só decide se o arquivo não disser outra coisa.
+  Future<ReceiveOutcome> start(
+    StatementFile file, {
+    String? suggestedAccountId,
+  }) async {
     final pending = await _batches.staging();
     if (pending != null) return ReceivePending(pending.id);
 
@@ -114,7 +118,7 @@ class ReceiveService {
       for (final a in await _accounts.active())
         if (a.kind == statement.accountKind) a,
     ];
-    final account = _identify(statement, candidates);
+    final account = _identify(statement, candidates, suggestedAccountId);
     if (account == null) {
       return ReceiveNeedsAccount(file, statement, candidates);
     }
@@ -207,9 +211,14 @@ class ReceiveService {
     );
   });
 
-  /// R4.2: pela conta do arquivo (OFX) ou pela única conta do mesmo banco e
-  /// tipo. Na dúvida, nulo: quem decide é o usuário.
-  AccountRow? _identify(ParsedStatement s, List<AccountRow> candidates) {
+  /// R4.2: pela conta do arquivo (OFX), pela única conta do mesmo banco e tipo
+  /// ou pela sugerida, se o arquivo não a contradisser. Na dúvida, nulo: quem
+  /// decide é o usuário.
+  AccountRow? _identify(
+    ParsedStatement s,
+    List<AccountRow> candidates,
+    String? suggestedId,
+  ) {
     final hint = s.accountIdHint;
     if (hint != null) {
       for (final a in candidates) {
@@ -220,7 +229,20 @@ class ReceiveService {
       for (final a in candidates)
         if (a.institution == s.institution) a,
     ];
-    return sameBank.length == 1 ? sameBank.single : null;
+    if (sameBank.length == 1) return sameBank.single;
+    for (final a in candidates) {
+      if (a.id == suggestedId && !_contradicts(s, a)) return a;
+    }
+    return null;
+  }
+
+  /// O arquivo diz outro banco, ou outro ACCTID do que a conta já lembra.
+  bool _contradicts(ParsedStatement s, AccountRow account) {
+    final hint = s.accountIdHint;
+    final known = account.fileAccountId;
+    return (s.institution != Institution.other &&
+            s.institution != account.institution) ||
+        (hint != null && known != null && hint != known);
   }
 
   Future<String> _createBatch(
