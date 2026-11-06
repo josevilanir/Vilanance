@@ -8,7 +8,7 @@ import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 import 'tracked_row.dart';
 
-/// T02 item 3: o bloco principal durante o mês (R10.4).
+/// T02 item 4: o bloco principal durante o mês (R10.4).
 class TrackedBlock extends StatelessWidget {
   const TrackedBlock({required this.data, required this.discreet, super.key});
 

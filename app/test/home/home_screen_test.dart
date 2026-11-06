@@ -6,6 +6,7 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
@@ -47,6 +48,43 @@ void main() {
       );
     }
   }
+
+  /// Um gasto manual confirmado no cartão, com competência na data da compra.
+  Future<void> spend(
+    String description,
+    SystemCategory category,
+    int cents,
+    DateTime date,
+  ) => db
+      .into(db.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          id: description,
+          accountId: card,
+          origin: TransactionOrigin.manual,
+          purchaseDate: date,
+          competence: YearMonth.of(date),
+          cleanDescription: description,
+          amountCents: -cents,
+          type: TransactionType.purchase,
+          categoryId: Value(cat[category]),
+          recordStatus: RecordStatus.confirmed,
+          reconciliationStatus: const Value(ReconciliationStatus.awaiting),
+          createdAt: testToday,
+        ),
+      );
+
+  /// O ListView só constrói o que está perto da tela: alto o bastante para
+  /// comparar a ordem de todos os blocos.
+  Future<void> growView(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(412 * 3, 3000 * 3);
+    await settle(tester);
+  }
+
+  double topOf(WidgetTester tester, String label) =>
+      tester.getTopLeft(find.text(label)).dy;
+
+  final september = DateTime.utc(2026, 9, 10);
 
   setUp(() => db = openTestDatabase());
 
@@ -139,24 +177,7 @@ void main() {
     tester,
   ) async {
     await seedF01();
-    await db
-        .into(db.transactions)
-        .insert(
-          TransactionsCompanion.insert(
-            id: 'set',
-            accountId: card,
-            origin: TransactionOrigin.manual,
-            purchaseDate: DateTime.utc(2026, 9, 10),
-            competence: YearMonth(2026, 9),
-            cleanDescription: 'Cinema',
-            amountCents: -5000,
-            type: TransactionType.purchase,
-            categoryId: Value(cat[SystemCategory.leisure]),
-            recordStatus: RecordStatus.confirmed,
-            reconciliationStatus: const Value(ReconciliationStatus.awaiting),
-            createdAt: testToday,
-          ),
-        );
+    await spend('Cinema', SystemCategory.leisure, 5000, september);
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Mês anterior'));
     await settle(tester);
@@ -167,6 +188,118 @@ void main() {
       find.textContaining('Falta a fatura do Nubank Cartão'),
       findsOneWidget,
     );
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 "Receber" ao lado do que falta abre o T05', (tester) async {
+    await seedF01();
+    await spend('Cinema', SystemCategory.leisure, 5000, september);
+    await pumpApp(tester, db);
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Receber'));
+    await settle(tester);
+    expect(find.byType(ReceiptScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sair'));
+    await settle(tester);
+    expect(find.text('Setembro 2026'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 mês em andamento: Acompanhados antes do total', (
+    tester,
+  ) async {
+    await seedF01();
+    await spend('Cinema', SystemCategory.leisure, 5000, testToday);
+    await pumpApp(tester, db);
+    await growView(tester);
+
+    expect(find.text('Em andamento'), findsOneWidget);
+    expect(
+      topOf(tester, 'Acompanhados'),
+      lessThan(topOf(tester, 'Gastos em outubro')),
+    );
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 mês parcial: total, Acompanhados, Por conta, Por categoria', (
+    tester,
+  ) async {
+    await seedF01();
+    await spend('Cinema', SystemCategory.leisure, 5000, september);
+    await pumpApp(tester, db);
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+    await growView(tester);
+
+    final tops = [
+      for (final label in [
+        'Gastos em setembro',
+        'Acompanhados',
+        'Por conta',
+        'Por categoria',
+      ])
+        topOf(tester, label),
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
+    expect(find.text('Maiores estabelecimentos'), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 Por categoria: até 5 sem "Ver todas"', (tester) async {
+    await seedF01();
+    await spend('Feira', SystemCategory.groceries, 5000, september);
+    await pumpApp(tester, db);
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+    await growView(tester);
+
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(find.text('Ver todas'), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 Por categoria: 5 maiores e "Ver todas" abre T03 no mês', (
+    tester,
+  ) async {
+    await seedF01();
+    for (final (i, (description, category)) in [
+      ('Feira', SystemCategory.groceries),
+      ('Ônibus', SystemCategory.transport),
+      ('Aluguel', SystemCategory.housing),
+      ('Luz', SystemCategory.bills),
+      ('Streaming', SystemCategory.subscriptions),
+      ('Farmácia', SystemCategory.health),
+    ].indexed) {
+      await spend(description, category, 60000 - i * 10000, september);
+    }
+    await pumpApp(tester, db);
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+    await growView(tester);
+
+    expect(find.text('Assinaturas'), findsOneWidget);
+    expect(find.text('Saúde'), findsNothing);
+
+    await tester.tap(find.text('Ver todas'));
+    await settle(tester);
+    // A T03 abre em outubro por padrão: ver a menor de setembro prova o mês, e
+    // ver mais de uma categoria prova que nenhuma ficou filtrada.
+    expect(find.text('Farmácia'), findsOneWidget);
+    expect(find.text('Feira'), findsOneWidget);
+
+    // Refinar a T03 e voltar: "Ver todas" de novo limpa o refinamento.
+    await tester.enterText(find.byType(TextField), 'Feira');
+    await settle(tester);
+    expect(find.text('Farmácia'), findsNothing);
+    await tester.tap(find.text('Início'));
+    await settle(tester);
+    await tester.tap(find.text('Ver todas'));
+    await settle(tester);
+    expect(find.text('Farmácia'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Feira'), findsNothing);
     await unmountApp(tester);
   });
 

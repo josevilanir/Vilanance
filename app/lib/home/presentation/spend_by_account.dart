@@ -5,63 +5,7 @@ import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 
-/// T02 item 6a: os cinco estabelecimentos com mais gasto no mês.
-class TopMerchants extends StatelessWidget {
-  const TopMerchants({required this.data, required this.discreet, super.key});
-
-  static const _limit = 5;
-
-  final HomeData data;
-  final bool discreet;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final text = Theme.of(context).textTheme;
-    final top =
-        data.summary.spentByMerchant.entries.where((e) => e.value > 0).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
-    if (top.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Maiores estabelecimentos'),
-        for (final (i, e) in top.take(_limit).indexed)
-          SizedBox(
-            height: 44,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 24,
-                    child: Text(
-                      '${i + 1}',
-                      style: text.bodySmall!.copyWith(color: c.textVariant),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      e.key,
-                      style: text.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
-                    formatBrl(e.value, discreet: discreet),
-                    style: text.bodyMedium,
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// T02 item 6b: quanto saiu por conta.
+/// T02 item 5: quanto saiu por conta, os vários bancos num lugar só.
 class SpendByAccount extends StatelessWidget {
   const SpendByAccount({required this.data, required this.discreet, super.key});
 
@@ -81,7 +25,7 @@ class SpendByAccount extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Gastos por conta'),
+        const SectionHeader('Por conta'),
         for (final e in rows)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

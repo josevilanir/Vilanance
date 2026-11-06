@@ -27,8 +27,8 @@ class TransactionFilterController extends Notifier<TransactionFilter> {
   void setReconciliation(ReconciliationFilter? value) =>
       state = state.copyWith(reconciliation: () => value);
 
-  /// Vindo do Início: só a categoria tocada, no mês que estava aberto.
-  void showCategory(String categoryId, YearMonth month) =>
+  /// Vindo do Início: o mês que estava aberto e, se foi tocada, só a categoria.
+  void showFromHome(YearMonth month, {String? categoryId}) =>
       state = TransactionFilter(month: month, categoryId: categoryId);
 }
 

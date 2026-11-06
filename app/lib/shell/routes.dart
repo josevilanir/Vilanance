@@ -29,6 +29,12 @@ abstract final class Routes {
         queryParameters: {'categoria': categoryId, 'mes': '$month'},
       ).toString();
 
+  /// T03 num mês, sem outro filtro ("Ver todas" no Início).
+  static String transactionsInMonth(YearMonth month) => Uri(
+    path: transactions,
+    queryParameters: {'mes': '$month'},
+  ).toString();
+
   /// T08 detalhe de uma conta.
   static String account(String id) => '$accounts/$id';
 

@@ -8,14 +8,17 @@ import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 
-/// T02 item 5: barra empilhada e lista de todas as categorias do mês; as
-/// acompanhadas levam o rótulo "Acompanhada". Toque abre T03 filtrada.
+/// T02 item 6: barra empilhada do mês inteiro e lista das cinco maiores
+/// categorias; as acompanhadas levam o rótulo "Acompanhada". Toque abre T03
+/// filtrada; "Ver todas" abre T03 no mês.
 class CategoryBreakdown extends StatelessWidget {
   const CategoryBreakdown({
     required this.data,
     required this.discreet,
     super.key,
   });
+
+  static const _limit = 5;
 
   final HomeData data;
   final bool discreet;
@@ -34,7 +37,16 @@ class CategoryBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader('Por categoria'),
+        SectionHeader(
+          'Por categoria',
+          action: entries.length > _limit
+              ? TextButton(
+                  onPressed: () =>
+                      context.go(Routes.transactionsInMonth(data.month)),
+                  child: const Text('Ver todas'),
+                )
+              : null,
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: SizedBox(
@@ -58,7 +70,7 @@ class CategoryBreakdown extends StatelessWidget {
             ),
           ),
         ),
-        for (final e in entries)
+        for (final e in entries.take(_limit))
           InkWell(
             onTap: e.key == null
                 ? null

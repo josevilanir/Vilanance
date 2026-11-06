@@ -491,19 +491,21 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 **O que mostra (de cima para baixo):**
 1. **Mês** (seletor) + status: **Em andamento** · **Parcial** · **Completo** (R12) + botão de modo discreto.
 2. **Faixa "Continuar recebimento"**, se houver lote em staging.
-3. **Acompanhados** — o bloco principal durante o mês:
+3. **Total do mês, todos os bancos:**
+   - Gastos totais, entradas e saldo.
+   - Etiqueta **Parcial** com o que falta (R12.3) e um botão **Receber** ao lado de cada falta (abre T05), ou **Completo**.
+   - Variação vs mês anterior (só entre meses completos).
+4. **Acompanhados:**
    - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
    - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
    - Contagem discreta: "6 lançamentos aguardando fatura".
-4. **Mês completo** — resumo geral:
-   - Gastos totais, entradas e saldo.
-   - Etiqueta **Parcial** com o que falta (R12.3), ou **Completo**.
-   - Variação vs mês anterior (só entre meses completos).
-5. **Por categoria:** barra empilhada + lista (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras).
-6. **Maiores estabelecimentos** e **gastos por conta**.
+5. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
+6. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). Com mais de 5, "Ver todas" abre T03 no mês.
 
-**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
+**Mês em andamento:** os blocos 3 e 4 trocam de lugar. O total ainda não tem todos os bancos, então Acompanhados vem primeiro.
+
+**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Ver todas" → T03 no mês; "Receber" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
 
 **Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5.
 

@@ -17,8 +17,9 @@ import 'filter_bar.dart';
 import 'selection_app_bar.dart';
 import 'transaction_tile.dart';
 
-/// T03 Transações. [categoryId] e [month] chegam pela rota quando a pessoa
-/// toca numa categoria no Início. Sem FAB: lançar é o botão central da barra.
+/// T03 Transações. [month] e, opcional, [categoryId] chegam pela rota quando a
+/// pessoa toca numa categoria ou em "Ver todas" no Início. Sem FAB: lançar é o
+/// botão central da barra.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.categoryId, this.month});
 
@@ -47,14 +48,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   void _applyRoute() {
     final category = widget.categoryId;
     final month = widget.month;
-    if (category == null || month == null) return;
+    if (month == null) return;
     // Mudar estado de provider durante o build é proibido: depois do quadro.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(selectionProvider.notifier).clear();
       ref
           .read(transactionFilterProvider.notifier)
-          .showCategory(category, month);
+          .showFromHome(month, categoryId: category);
+      // Consome os parâmetros: o mesmo toque no Início precisa mudar a rota de
+      // novo para reaplicar o filtro depois que a pessoa refinou aqui.
+      context.go(Routes.transactions);
     });
   }
 

@@ -1,14 +1,17 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/dates.dart';
+import '../../shell/routes.dart';
 import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/coverage_text.dart';
 import '../application/home_providers.dart';
 
-/// T02 item 4: gasto, entradas e saldo do mês (R2.3), com o status R12 e a
-/// variação contra o mês anterior (só entre meses completos).
+/// T02 item 3: gasto, entradas e saldo do mês (R2.3), com o status R12, o que
+/// falta receber (R12.3) e a variação contra o mês anterior (só entre meses
+/// completos).
 class MonthSummarySection extends StatelessWidget {
   const MonthSummarySection({
     required this.data,
@@ -52,12 +55,8 @@ class MonthSummarySection extends StatelessWidget {
               style: muted,
             ),
           for (final missing in data.completeness.missing)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                missingCoverageText(missing, data.accounts[missing.accountId]),
-                style: text.bodySmall!.copyWith(color: c.warning),
-              ),
+            _MissingCoverageLine(
+              missingCoverageText(missing, data.accounts[missing.accountId]),
             ),
           const SizedBox(height: 16),
           const Divider(),
@@ -74,6 +73,34 @@ class MonthSummarySection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// R12.3: o que falta, com o atalho para receber (T05).
+class _MissingCoverageLine extends StatelessWidget {
+  const _MissingCoverageLine(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            message,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall!.copyWith(color: context.colors.warning),
+          ),
+        ),
+        TextButton(
+          onPressed: () => context.push(Routes.receipt),
+          child: const Text('Receber'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _Figure extends StatelessWidget {
