@@ -109,11 +109,20 @@ bancos ficam com o **mesmo peso**; o wizard de 5 etapas vira **escolher arquivo 
       Saíram `wizard_screen`, `wizard_progress`, `wizard_footer`, os 4 `*_step`, `setStep`, a prévia da Etapa 2
       e o filtro de 5 chips da Revisar. Spec (T05, §7, F01, F02, F08, R4.8, R11.1) atualizada.
       Verificação: `dart test` ×2 (180 + 26), `flutter test` (203), `flutter analyze` limpo.
-- [ ] B. Onboarding 5 → 3 passos e Início reordenado (total do mês, Acompanhados, Por conta, Por categoria top 5)
+- Próximos passos detalhados (B e C): `tasks/fase-5-proximos-passos.md`.
+- [x] B. Onboarding 5 → 3 passos e Início reordenado (total do mês, Acompanhados, Por conta, Por categoria top 5).
+      T01: boas-vindas + biometria, contas, pronto; `TrackingStep` e os rascunhos de tetos/renda saíram.
+      T02: `TopMerchants` saiu, "Receber" ao lado do que falta (T05), "Ver todas" com mais de 5 categorias
+      (T03 no mês). A T03 consome os parâmetros da rota e a busca acompanha o filtro, senão repetir o toque
+      no Início mantinha o refinamento antigo. Spec (T01, T02, R3.1, R10.3) atualizada.
+      Verificação: `dart test` ×2 (180 + 26), `flutter test` (206), `flutter analyze` limpo.
+- [ ] **PARAR para revisão do usuário** (A e B prontas para revisão; roteiro em `tasks/fase-5-proximos-passos.md`)
 - [ ] C. Aba Receber por banco, Transações com "Mais filtros", Ajustes agrupado
-- [ ] **PARAR para revisão do usuário** ao fim de cada fase (A pronta para revisão)
 
 ## Decisões
+- Fase 5/B: em mês "Em andamento", Acompanhados vem antes do total, porque o total ainda não tem todos os
+  bancos; em "Parcial" e "Completo", o total vem primeiro. Confirmado pelo usuário em 2026-11-06.
+  `MonthSummary.spentByMerchant` fica sem uso no app: a fase não mexe no `finance_core`.
 - Fase 5/A: a coluna `wizardStep` fica na tabela, sem ler nem gravar (sem migration). A conciliação roda
   sozinha ao abrir o resultado; "Trocar conta" zera `reconciledAt` e ela roda de novo. "Impacto nos tetos"
   segue a R10.8 (mostra todo teto cujo gasto muda), não só os que mudam de faixa como no rascunho do plano.
