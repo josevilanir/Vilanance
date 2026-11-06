@@ -33,7 +33,7 @@ void main() {
     }
     await tester.tap(find.text('Ajustes'));
     await settle(tester);
-    expect(find.text('Renda de referência'), findsOneWidget);
+    expect(find.text('Tetos e acompanhamento'), findsOneWidget);
 
     await unmountApp(tester);
   });

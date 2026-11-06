@@ -1,14 +1,10 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../shell/routes.dart';
 import '../../theme/components.dart';
-import '../../theme/input_dialogs.dart';
-import '../../theme/money_input.dart';
 import '../application/settings_providers.dart';
-import '../application/settings_service.dart';
 import 'data_section.dart';
 import 'security_section.dart';
 
@@ -19,31 +15,9 @@ const appVersion = '0.1.0';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _editIncome(
-    BuildContext context,
-    WidgetRef ref,
-    int? current,
-  ) async {
-    final typed = await showTextInputDialog(
-      context,
-      title: 'Renda de referência',
-      label: 'Base para tetos em %',
-      initial: current == null ? '' : formatCents(current),
-      keyboardType: TextInputType.number,
-      inputFormatters: [CentsInputFormatter()],
-    );
-    if (typed == null) return;
-    final cents = parseCents(typed);
-    await ref
-        .read(settingsServiceProvider)
-        .setReferenceIncome(cents == 0 ? null : cents);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider).value;
-    final discreet = ref.watch(discreetModeProvider);
-    final income = settings?.referenceIncomeCents;
     Widget link(IconData icon, String title, String route) => ListTile(
       leading: Icon(icon),
       title: Text(title),
@@ -55,26 +29,13 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          const Overline('Seus bancos', height: 40),
           link(Icons.account_balance_outlined, 'Contas', Routes.accounts),
+          const Overline('Categorias e regras', height: 40),
           link(Icons.category_outlined, 'Categorias', Routes.categories),
-          link(Icons.tune_rounded, 'Tetos e acompanhamento', Routes.budgets),
           link(Icons.rule_rounded, 'Regras de estabelecimentos', Routes.rules),
-          link(
-            Icons.history_rounded,
-            'Histórico de recebimentos',
-            Routes.receiptHistory,
-          ),
-          const Overline('Preferências', height: 40),
-          ListTile(
-            leading: const Icon(Icons.payments_outlined),
-            title: const Text('Renda de referência'),
-            subtitle: Text(
-              income == null
-                  ? 'Não informada'
-                  : formatBrl(income, discreet: discreet),
-            ),
-            onTap: () => _editIncome(context, ref, income),
-          ),
+          const Overline('Controle do mês', height: 40),
+          link(Icons.tune_rounded, 'Tetos e acompanhamento', Routes.budgets),
           if (settings != null) SecuritySection(settings: settings),
           const DataSection(),
           const Overline('Sobre', height: 40),

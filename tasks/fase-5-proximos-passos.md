@@ -20,9 +20,8 @@ T06 e a tela de Regras **ficam como estão**. Invariantes do `CLAUDE.md` do proj
 
 ## Estado atual (2026-11-06)
 
-- **Fase A pronta e commitada** (`8f7a127` código + testes, `4701aa2` spec + todo). Detalhe em
-  `tasks/todo.md` > "Fase 5".
-- Verificação ao fim da A: `dart test` 180 (`finance_core`) + 26 (`statement_parser`), `flutter test` 203,
+- **Fases A, B e C prontas e commitadas.** Detalhe em `tasks/todo.md` > "Fase 5".
+- Verificação ao fim da C: `dart test` 180 (`finance_core`) + 26 (`statement_parser`), `flutter test` 218,
   `flutter analyze` limpo. **O app nunca foi aberto num aparelho/emulador por mim**; o usuário testa.
 - Árvore limpa em `main`. Sem remote.
 - Fase A deixou a tela de recebimento em: `receipt_screen.dart` → `receipt_result.dart` (estado: concilia
@@ -160,5 +159,6 @@ Testes: `app/test/transactions/transactions_screen_test.dart`. Spec: T03.
 
 ## Como começar a próxima sessão
 
-> Fase B pronta (2026-11-06), aguardando revisão do usuário. Depois dela, leia este arquivo e
-> `tasks/lessons.md` e siga a Fase C, começando pelo C1.
+> Fases A, B e C prontas (2026-11-06), aguardando o roteiro de teste manual do usuário no aparelho.
+> Não há próximo subpasso nesta fase: o que vier da revisão entra como correção, e `lesson-record` se
+> for correção do usuário.

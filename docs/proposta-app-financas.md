@@ -327,7 +327,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R10.1** Um teto mensal por **categoria acompanhada** (R3.3).
 - **R10.2** Tipos: **percentual** das entradas do mês ou **valor fixo**.
-- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (Ajustes); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (Ajustes).
+- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (T12); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (T12).
 - **R10.4** Consumo = gasto da categoria no mês pela competência, contando manuais `aguardando`/`naoEncontrado` e importados, **sem duplicar conciliados**.
 - **R10.5** Faixas: **Dentro** até 79% (`positive`) · **Atenção** 80–100% (`warning`) · **Estourado** acima de 100% (`danger`) · **Aguardando** sem base.
 - **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
@@ -398,7 +398,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | T08 | Contas | Tela empilhada | T07 |
 | T09 | Categorias | Tela empilhada | T07 |
 | T10 | Regras de estabelecimentos | Tela empilhada | T07 |
-| T11 | Histórico de recebimentos | Tela empilhada | T07, aba Receber |
+| T11 | Histórico de recebimentos | Tela empilhada | Aba Receber |
 | T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
@@ -439,7 +439,7 @@ flowchart TD
     T07 --> T08[T08 Contas]
     T07 --> T09[T09 Categorias]
     T07 --> T10[T10 Regras]
-    T07 --> T11[T11 Histórico]
+    T05 --> T11[T11 Histórico]
     T07 --> T12[T12 Tetos]
 ```
 
@@ -623,13 +623,13 @@ De cima para baixo:
 
 ### T07 — Ajustes
 
-Contas (T08) · Categorias (T09) · **Tetos e acompanhamento (T12)** · Regras (T10) · Histórico de recebimentos (T11) · Renda de referência · Segurança · Dados (backup, apagar tudo) · Sobre.
+Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**. O Histórico de recebimentos (T11) fica na aba Receber.
 
 ---
 
 ### T08 — Contas
 
-- Lista de contas com tipo e **cobertura** ("recebido até 25/10"). Carteira com etiqueta "Sistema" e "sem conferência".
+- Lista de contas com o tipo; a cobertura fica na aba Receber (T05). Carteira com etiqueta "Sistema" e "sem conferência".
 - Criar, editar, arquivar.
 - Detalhe do cartão: faturas por mês com total lido × total impresso e status.
 
@@ -665,6 +665,7 @@ Contas (T08) · Categorias (T09) · **Tetos e acompanhamento (T12)** · Regras (
 
 **O que mostra:**
 - Cabeçalho: base de entradas usada (R10.3), soma dos tetos.
+- **Renda de referência** (R10.3): valor ou "Não informada"; um toque edita, vazio apaga.
 - **Acompanhadas:** cada categoria com seu teto (ou "Sem teto"), barra do mês e ações editar teto / deixar de acompanhar.
 - **Não acompanhadas:** lista com o gasto do mês e "Acompanhar".
 - Editor de teto (bottom sheet): Percentual / Valor fixo, conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6).

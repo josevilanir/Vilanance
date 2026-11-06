@@ -97,6 +97,36 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('R10.3 renda de referência: mudar, apagar e a base acompanha', (
+    tester,
+  ) async {
+    Future<void> type(String typed) async {
+      await tester.tap(find.text('Renda de referência'));
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('input-dialog-field')),
+        typed,
+      );
+      await tester.tap(find.text('Salvar'));
+      await settle(tester);
+    }
+
+    await open(tester);
+    expect(find.text(r'R$ 8.000,00'), findsOneWidget);
+
+    await type('500000');
+    expect(find.text(r'R$ 5.000,00'), findsOneWidget);
+    expect(find.text(r'Renda de referência: R$ 5.000,00'), findsOneWidget);
+    expect((await SettingsRepository(db).get()).referenceIncomeCents, 500000);
+
+    await type('');
+    expect(find.text('Não informada'), findsOneWidget);
+    // No cabeçalho e no teto de 10%, que ficou sem base.
+    expect(find.text('Aguardando entradas'), findsNWidgets(2));
+    expect((await SettingsRepository(db).get()).referenceIncomeCents, isNull);
+    await unmountApp(tester);
+  });
+
   testWidgets('R10.6 editor de valor fixo: conversão, média e vigência', (
     tester,
   ) async {

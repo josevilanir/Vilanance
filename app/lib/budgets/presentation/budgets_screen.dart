@@ -10,6 +10,7 @@ import '../application/tracking_service.dart';
 import 'budget_editor_sheet.dart';
 import 'budget_texts.dart';
 import 'budget_tiles.dart';
+import 'reference_income_tile.dart';
 
 /// T12 Tetos e acompanhamento: o que acompanhar e com que limite (R3, R10).
 class BudgetsScreen extends ConsumerWidget {
@@ -100,6 +101,7 @@ class _Body extends ConsumerWidget {
             ],
           ),
         ),
+        const ReferenceIncomeTile(),
         const SectionHeader('Acompanhadas'),
         if (data.tracked.isEmpty)
           Padding(

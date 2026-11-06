@@ -90,12 +90,13 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('T08 lista com tipo e cobertura; Carteira é do sistema', (
+  testWidgets('T08 lista com tipo, sem a cobertura; Carteira é do sistema', (
     tester,
   ) async {
     await receiveSeptember();
     await open(tester);
-    expect(find.text('Cartão de crédito · recebido até 25/09'), findsOneWidget);
+    expect(find.text('Cartão de crédito'), findsOneWidget);
+    expect(find.textContaining('recebido até'), findsNothing);
     expect(find.text('Dinheiro · sem conferência'), findsOneWidget);
     expect(find.text('Sistema'), findsOneWidget);
     await unmountApp(tester);
@@ -112,7 +113,8 @@ void main() {
     expect(find.byKey(const Key('conta-fechamento')), findsNothing);
     await tester.tap(find.text('Salvar'));
     await settle(tester);
-    expect(find.text('Conta corrente · nada recebido ainda'), findsOneWidget);
+    expect(find.text('BB Corrente'), findsOneWidget);
+    expect(find.text('Conta corrente'), findsOneWidget);
     await unmountApp(tester);
   });
 

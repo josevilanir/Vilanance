@@ -44,33 +44,30 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await settle(tester);
-    await tester.tap(find.text('Histórico de recebimentos'));
-    await settle(tester);
-    expect(find.text('Nenhum arquivo recebido ainda.'), findsOneWidget);
     await unmountApp(tester);
   });
 
-  testWidgets('R10.3 renda de referência: informar e apagar', (tester) async {
+  testWidgets('T07 agrupa os itens e não repete o que mora em outra tela', (
+    tester,
+  ) async {
     await open(tester);
-    expect(find.text('Não informada'), findsOneWidget);
-    await tester.tap(find.text('Renda de referência'));
-    await settle(tester);
-    await tester.enterText(
-      find.byKey(const Key('input-dialog-field')),
-      '800000',
-    );
-    await tester.tap(find.text('Salvar'));
-    await settle(tester);
-    expect(find.text(r'R$ 8.000,00'), findsOneWidget);
-    expect((await settings()).referenceIncomeCents, 800000);
 
-    await tester.tap(find.text('Renda de referência'));
-    await settle(tester);
-    await tester.enterText(find.byKey(const Key('input-dialog-field')), '');
-    await tester.tap(find.text('Salvar'));
-    await settle(tester);
-    expect(find.text('Não informada'), findsOneWidget);
-    expect((await settings()).referenceIncomeCents, isNull);
+    double y(String text) => tester.getTopLeft(find.text(text)).dy;
+    final order = [
+      'SEUS BANCOS',
+      'Contas',
+      'CATEGORIAS E REGRAS',
+      'Categorias',
+      'Regras de estabelecimentos',
+      'CONTROLE DO MÊS',
+      'Tetos e acompanhamento',
+      'SEGURANÇA',
+    ];
+    for (final (i, text) in order.indexed.skip(1)) {
+      expect(y(text), greaterThan(y(order[i - 1])), reason: text);
+    }
+    expect(find.text('Histórico de recebimentos'), findsNothing);
+    expect(find.text('Renda de referência'), findsNothing);
     await unmountApp(tester);
   });
 

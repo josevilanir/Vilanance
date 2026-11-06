@@ -116,10 +116,20 @@ bancos ficam com o **mesmo peso**; o wizard de 5 etapas vira **escolher arquivo 
       (T03 no mês). A T03 consome os parâmetros da rota e a busca acompanha o filtro, senão repetir o toque
       no Início mantinha o refinamento antigo. Spec (T01, T02, R3.1, R10.3) atualizada.
       Verificação: `dart test` ×2 (180 + 26), `flutter test` (206), `flutter analyze` limpo.
-- [ ] **PARAR para revisão do usuário** (A e B prontas para revisão; roteiro em `tasks/fase-5-proximos-passos.md`)
-- [ ] C. Aba Receber por banco, Transações com "Mais filtros", Ajustes agrupado
+- [x] C. Aba Receber por banco, Transações com "Mais filtros", Ajustes agrupado.
+      C1: botão Receber em cada conta da aba, com a conta sugerida (R4.2). C2: T03 com Mês, Conta, Categoria e
+      "Mais filtros (n)". C3: T07 agrupado, renda de referência no T12, Histórico só na aba Receber, cobertura fora
+      do T08. Spec (R4.2, R10.3, T03, T05, T07, T08, T11, T12) atualizada.
+      Verificação: `dart test` ×2 (180 + 26), `flutter test` (218), `flutter analyze` limpo.
+- [ ] **PARAR para revisão do usuário** (A, B e C prontas; roteiro em `tasks/fase-5-proximos-passos.md`)
 
 ## Decisões
+- Fase 5/C, R4.2: a conta sugerida pelo botão Receber só decide quando o arquivo não identifica a conta e não a
+  contradiz. ACCTID conhecido ou conta única do banco vencem a sugestão; outro banco ou outro ACCTID na sugerida
+  levam à pergunta. Banco que o arquivo não identifica não contradiz. Com lote pendente, as contas ficam sem o
+  botão (R4.7). (2026-11-06)
+- Fase 5/C, T03: os chips quebram a linha em vez de rolar, porque "Mais filtros" começaria fora da tela. Custa uma
+  segunda linha de chips em telas estreitas. "Mais filtros (n)" conta os filtros ativos. (2026-11-06)
 - Fase 5/B: em mês "Em andamento", Acompanhados vem antes do total, porque o total ainda não tem todos os
   bancos; em "Parcial" e "Completo", o total vem primeiro. Confirmado pelo usuário em 2026-11-06.
   `MonthSummary.spentByMerchant` fica sem uso no app: a fase não mexe no `finance_core`.
