@@ -108,7 +108,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('F08 faixa "Continuar recebimento" com a etapa do lote', (
+  testWidgets('F08 faixa "Continuar recebimento" com o lote em staging', (
     tester,
   ) async {
     await seedF01();
@@ -122,14 +122,16 @@ void main() {
             fileHash: 'h',
             format: 'nubankCardCsv',
             status: BatchStatus.staging,
-            wizardStep: const Value(3),
             createdAt: testToday,
           ),
         );
     await pumpApp(tester, db);
 
     expect(find.text('Continuar recebimento'), findsOneWidget);
-    expect(find.text('Nubank Cartão, etapa Conciliar'), findsOneWidget);
+    expect(
+      find.text('Nubank Cartão, aguardando sua confirmação'),
+      findsOneWidget,
+    );
     await unmountApp(tester);
   });
 

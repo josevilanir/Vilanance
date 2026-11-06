@@ -11,7 +11,7 @@ import '../data/statement_file_source.dart';
 import 'receive_actions.dart';
 
 /// Share sheet (T05): o arquivo que abriu o app e os que chegam com ele
-/// aberto entram direto no wizard (Etapa 1 → 2).
+/// aberto entram direto no recebimento.
 ///
 /// Só depois do T00: com o app bloqueado o arquivo espera na fila e nada é
 /// lido nem gravado até a pessoa se identificar.
@@ -78,7 +78,7 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
     if (!started || !mounted) return;
     final router = GoRouter.of(context);
     final here = router.routerDelegate.currentConfiguration.uri.path;
-    // O push só completa quando o wizard fecha; não há o que esperar.
+    // O push só completa quando o recebimento fecha; não há o que esperar.
     if (here != Routes.receipt) unawaited(router.push(Routes.receipt));
   }
 

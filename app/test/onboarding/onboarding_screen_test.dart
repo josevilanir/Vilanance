@@ -5,7 +5,7 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
-import 'package:vilanance/import_batches/presentation/wizard_screen.dart';
+import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
@@ -193,7 +193,7 @@ void main() {
     await pump(tester);
     await advance(tester, 4);
     await tapVisible(tester, find.text('Receber uma fatura'));
-    expect(find.byType(ReceiptWizardScreen), findsOneWidget);
+    expect(find.byType(ReceiptScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Sair'));
     await settle(tester);
     expect(find.text('Acompanhados'), findsOneWidget);

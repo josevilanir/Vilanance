@@ -116,7 +116,7 @@ class LancarForm {
 }
 
 /// Com o que a sheet abre: a categoria do "+" de uma linha do Início e, no
-/// "Esqueceu algo?" do wizard (R4.10), o lote em staging.
+/// "Esqueceu algo?" do recebimento (R4.10), o lote em staging.
 typedef LancarArgs = ({String? categoryId, String? batchId});
 
 /// Um controlador por abertura da sheet.

@@ -3,26 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 import '../application/batch_reading_service.dart';
-import '../application/batch_reconciliation_service.dart';
 
-/// Etapa 2: "12 dos seus lançamentos foram encontrados · 2 precisam de
-/// confirmação · 1 não apareceu".
-String previewText(ReconciliationPreview p) {
-  if (p.found == 0 && p.notFound == 0) {
-    return 'Nenhum lançamento seu para conferir neste período.';
-  }
-  String plural(int n, String one, String many) => n == 1 ? one : many;
-  return [
-    if (p.found > 0)
-      '${p.found} ${plural(p.found, 'dos seus lançamentos foi encontrado', 'dos seus lançamentos foram encontrados')}',
-    if (p.toConfirm > 0)
-      '${p.toConfirm} ${plural(p.toConfirm, 'precisa', 'precisam')} de confirmação',
-    if (p.notFound > 0)
-      '${p.notFound} não ${plural(p.notFound, 'apareceu', 'apareceram')}',
-  ].join(' · ');
-}
-
-/// Linha "rótulo · valor · ação" da Etapa 2.
+/// Linha "rótulo · valor · ação" dos detalhes da leitura.
 class InfoRow extends StatelessWidget {
   const InfoRow({
     required this.label,

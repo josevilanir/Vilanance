@@ -2088,11 +2088,12 @@ class ImportBatchRow extends DataClass implements Insertable<ImportBatchRow> {
   /// R4.5: linhas ignoradas com motivo, em JSON.
   final String ignoredLines;
 
-  /// R4.8: etapa do wizard (1 a 5) para retomar onde parou.
+  /// Legado do wizard de 5 etapas: o recebimento agora é uma tela só e a
+  /// coluna não é mais lida nem gravada. Fica para não exigir migration.
   final int wizardStep;
 
   /// R11.1: quando a conciliação rodou para este lote. Ela roda uma vez só ao
-  /// entrar na Etapa 3: voltar e avançar de novo não desfaz as escolhas.
+  /// abrir o resultado do recebimento: sair e voltar não desfaz as escolhas.
   final DateTime? reconciledAt;
   final DateTime createdAt;
   final DateTime? confirmedAt;
@@ -3790,7 +3791,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String accountId;
   final String? statementId;
 
-  /// Nulo = manual lançado fora do wizard.
+  /// Nulo = manual lançado fora do recebimento.
   final String? batchId;
   final TransactionOrigin origin;
   final DateTime purchaseDate;
@@ -3814,7 +3815,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final int? originalAmountCents;
   final RecordStatus recordStatus;
 
-  /// Revisão do lote (Etapa 4).
+  /// Revisão do lote (marcar ou desmarcar o importado).
   final bool includedInBatch;
   final DedupFlag duplicateFlag;
   final String? duplicateOfId;
@@ -3827,8 +3828,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? reconciledWithId;
   final PairKind? pairKind;
 
-  /// Só no importado em staging: o usuário separou o par na Etapa 3. O vínculo
-  /// fica para o alternador "Unir" e é desfeito ao confirmar o lote.
+  /// Só no importado em staging: o usuário separou o par no resultado do
+  /// recebimento. O vínculo fica para o alternador "Unir" e é desfeito ao
+  /// confirmar o lote.
   final bool pairDeclined;
 
   /// R5.2.

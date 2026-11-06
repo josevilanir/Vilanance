@@ -13,7 +13,7 @@ import 'lancar_actions.dart';
 import 'more_options.dart';
 
 /// T06 "+ Lançar". [categoryId] vem preenchido quando aberto pelo "+" de uma
-/// linha do bloco Acompanhados; [batchId], no "Esqueceu algo?" do wizard
+/// linha do bloco Acompanhados; [batchId], no "Esqueceu algo?" do recebimento
 /// (R4.10).
 Future<void> showLancarSheet(
   BuildContext context, {

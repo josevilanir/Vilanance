@@ -17,7 +17,7 @@ import '../data/statements_repository.dart';
 /// R4.5: uma linha que o arquivo trouxe e o app não entendeu.
 typedef IgnoredLineView = ({int line, String raw, String reason});
 
-/// Etapa 2 (T05): conta, período, leitura e conferência do total.
+/// T05: conta, período, leitura e conferência do total.
 @immutable
 class BatchReading {
   const BatchReading({
@@ -88,7 +88,7 @@ class BatchReadingService {
     );
   }
 
-  /// Etapa 2, conferência do total: grava o total impresso na fatura do lote
+  /// Conferência do total: grava o total impresso na fatura do lote
   /// (mês de referência e fechamento pelo fim do período).
   Future<void> setPrintedTotal(String batchId, int? cents) =>
       _inTransaction(() async {

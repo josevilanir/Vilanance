@@ -16,7 +16,7 @@ abstract final class Routes {
   /// T01, só na primeira execução.
   static const welcome = '/boas-vindas';
 
-  /// T05 Wizard de Recebimento, em tela cheia por cima da barra.
+  /// T05 Recebimento, em tela cheia por cima da barra.
   static const receipt = '/recebimento';
 
   /// T11 Histórico de recebimentos.

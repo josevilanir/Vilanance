@@ -1,7 +1,5 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vilanance/import_batches/application/batch_reconciliation_service.dart';
-import 'package:vilanance/import_batches/presentation/reading_parts.dart';
 import 'package:vilanance/import_batches/presentation/reconcile_texts.dart';
 import 'package:vilanance/l10n/dates.dart';
 
@@ -55,22 +53,6 @@ void main() {
     expect(
       awaitingNextText(1, DateTime.utc(2026, 10, 25), card: false),
       '1 lançamento depois de 25/10 aguarda o próximo extrato',
-    );
-  });
-
-  test('Etapa 2 prévia da conciliação', () {
-    expect(
-      previewText(
-        const ReconciliationPreview(found: 12, toConfirm: 2, notFound: 1),
-      ),
-      '12 dos seus lançamentos foram encontrados · 2 precisam de '
-      'confirmação · 1 não apareceu',
-    );
-    expect(
-      previewText(
-        const ReconciliationPreview(found: 0, toConfirm: 0, notFound: 0),
-      ),
-      'Nenhum lançamento seu para conferir neste período.',
     );
   });
 }

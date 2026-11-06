@@ -14,16 +14,16 @@ class StagedPair {
   final TransactionRow imported;
   final ReconciliationPair pair;
 
-  /// "São gastos diferentes" / "Separar" ainda dentro do wizard.
+  /// "São gastos diferentes" / "Separar" ainda antes de confirmar.
   bool get declined => imported.pairDeclined;
 }
 
-/// O lote em staging como a Etapa 3 e a confirmação enxergam: tudo derivado
-/// das linhas gravadas, para o wizard reabrir exatamente onde parou (R4.8).
+/// O lote em staging como o resultado e a confirmação enxergam: tudo derivado
+/// das linhas gravadas, para o recebimento reabrir exatamente onde parou (R4.8).
 ///
 /// Um par só vale enquanto o manual continua aberto e confirmado na mesma
 /// conta e ainda forma par com o importado: se o manual foi excluído ou
-/// editado no meio do wizard, o vínculo é ignorado e cada um segue sozinho.
+/// editado no meio do recebimento, o vínculo é ignorado e cada um segue sozinho.
 @immutable
 class StagedBatch {
   factory StagedBatch.read({
@@ -94,28 +94,28 @@ class StagedBatch {
 
   Iterable<StagedPair> get accepted => pairs.where((p) => !p.declined);
 
-  /// Etapa 3, seção 1 (R11.3/R11.5).
+  /// "Precisam de confirmação" (R11.3/R11.5).
   Iterable<StagedPair> get suggested =>
       pairs.where((p) => p.pair.kind == PairKind.suggested);
 
-  /// Etapa 3, seção 4 (R11.2).
+  /// "Unidos automaticamente" (R11.2).
   Iterable<StagedPair> get automatic =>
       pairs.where((p) => p.pair.kind == PairKind.automatic);
 
   Iterable<TransactionRow> get included =>
       imported.where((r) => r.includedInBatch);
 
-  /// Etapa 4 e confirmação: desmarcados na revisão, apagados ao confirmar.
+  /// Revisão e confirmação: desmarcados na revisão, apagados ao confirmar.
   Iterable<TransactionRow> get excluded =>
       imported.where((r) => !r.includedInBatch);
 
-  /// Etapa 4: importados que não vieram de par aceito (os "novos").
+  /// Os "novos": importados que não vieram de par aceito (os "novos").
   Iterable<TransactionRow> get unpairedImported {
     final paired = {for (final p in accepted) p.imported.id};
     return imported.where((r) => !paired.contains(r.id));
   }
 
-  /// Etapa 3, seção 2 (R11.8): dentro do período e sem par nenhum. O manual
+  /// "Não encontrados" (R11.8): dentro do período e sem par nenhum. O manual
   /// de um par recusado continua na seção do par, com o alternador.
   List<TransactionRow> get notFound =>
       _unlinked(ReconciliationStatus.notFound, pairs);
@@ -128,7 +128,7 @@ class StagedBatch {
   List<TransactionRow> get awaitingNext =>
       _unlinked(ReconciliationStatus.awaiting, accepted);
 
-  /// Etapa 3, seção 3 (R11.9): compra de categoria acompanhada que veio só no
+  /// "Não lançados" (R11.9): compra de categoria acompanhada que veio só no
   /// arquivo.
   List<TransactionRow> get notLaunched {
     final linked = {for (final p in pairs) p.imported.id};

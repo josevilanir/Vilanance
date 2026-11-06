@@ -9,7 +9,7 @@ import '../application/receive_service.dart';
 import '../data/statement_file.dart';
 import '../data/statement_file_source.dart';
 
-/// Etapa 1 (T05): do arquivo escolhido ou compartilhado até o lote em
+/// T05: do arquivo escolhido ou compartilhado até o lote em
 /// staging, com as mensagens das validações (R4.2, R4.7, R5.1).
 class ReceiveActions {
   ReceiveActions(this.context, this.ref);

@@ -33,12 +33,12 @@ void main() {
     );
   });
 
-  testWidgets('o arquivo que abriu o app vai direto para a Etapa 2', (
+  testWidgets('o arquivo que abriu o app vai direto para o resultado', (
     tester,
   ) async {
     files.initialShare = file;
     await pumpApp(tester, db, files: files);
-    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text('Confirmar e fechar período'), findsOneWidget);
     expect(find.text('compartilhada.csv'), findsOneWidget);
     await unmountApp(tester);
   });
@@ -55,17 +55,17 @@ void main() {
 
     auth.answer(AuthOutcome.success);
     await settle(tester);
-    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text('Confirmar e fechar período'), findsOneWidget);
     expect(find.text('compartilhada.csv'), findsOneWidget);
     await unmountApp(tester);
   });
 
   testWidgets('arquivo compartilhado com o app aberto também', (tester) async {
     await pumpApp(tester, db, files: files);
-    expect(find.text('Leitura concluída'), findsNothing);
+    expect(find.text('Confirmar e fechar período'), findsNothing);
     files.share(file);
     await settle(tester);
-    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text('Confirmar e fechar período'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -88,7 +88,7 @@ void main() {
     files.share(file);
     await settle(tester);
     expect(find.text('Este arquivo já foi recebido em 02/10.'), findsOneWidget);
-    expect(find.text('Leitura concluída'), findsNothing);
+    expect(find.text('Confirmar e fechar período'), findsNothing);
     await unmountApp(tester);
   });
 

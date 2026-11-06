@@ -10,7 +10,7 @@ import '../../theme/choice_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/application/transactions_service.dart';
 
-/// Etapa 3, seção 2 (R11.8): manual dentro do período sem par no arquivo.
+/// "Não encontrados" (R11.8): manual dentro do período sem par no arquivo.
 /// "Manter" não grava nada: ao confirmar, ele vira "Não encontrado" e
 /// continua contando. "Mudar conta" e "Excluir" valem na hora (F05).
 class NotFoundTile extends ConsumerStatefulWidget {
@@ -115,7 +115,7 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile> {
   }
 }
 
-/// Etapa 3, seção 3 (R11.9): informativo, agrupado por categoria.
+/// "Não lançados" (R11.9): informativo, agrupado por categoria.
 class NotLaunchedGroup extends ConsumerWidget {
   const NotLaunchedGroup({required this.title, required this.rows, super.key});
 

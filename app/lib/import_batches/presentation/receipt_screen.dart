@@ -9,25 +9,22 @@ import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
 import '../application/import_batch_providers.dart';
 import '../application/receive_service.dart';
-import 'confirm_step.dart';
-import 'reading_step.dart';
+import 'receipt_result.dart';
 import 'receive_actions.dart';
 import 'receive_start_view.dart';
-import 'reconcile_step.dart';
-import 'review_step.dart';
-import 'wizard_progress.dart';
 
-/// T05 Wizard de Recebimento. A etapa vem do lote em staging (R4.8): sair e
-/// voltar reabre exatamente onde parou (F08).
-class ReceiptWizardScreen extends ConsumerWidget {
-  const ReceiptWizardScreen({super.key});
+/// T05 Recebimento: escolher o arquivo e, com o lote em staging, o resultado
+/// numa tela só. O lote em staging é o estado (R4.8): sair e voltar reabre
+/// exatamente onde parou (F08).
+class ReceiptScreen extends ConsumerWidget {
+  const ReceiptScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final staging = ref.watch(stagingBatchProvider);
     return switch (staging) {
-      AsyncValue(:final value?) => _Wizard(batch: value),
-      AsyncData() => _Wizard(
+      AsyncValue(:final value?) => _Receipt(batch: value),
+      AsyncData() => _Receipt(
         batch: null,
         body: ReceiveStartView(
           onPick: () => ReceiveActions(context, ref).pickAndStart(),
@@ -42,8 +39,8 @@ class ReceiptWizardScreen extends ConsumerWidget {
   }
 }
 
-class _Wizard extends ConsumerWidget {
-  const _Wizard({required this.batch, this.body});
+class _Receipt extends ConsumerWidget {
+  const _Receipt({required this.batch, this.body});
 
   final ImportBatchRow? batch;
   final Widget? body;
@@ -51,7 +48,6 @@ class _Wizard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final batch = this.batch;
-    final step = batch?.wizardStep ?? 1;
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     final accounts = ref.watch(accountsProvider).value ?? const [];
@@ -66,15 +62,6 @@ class _Wizard extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: step > 2
-            ? IconButton(
-                tooltip: 'Voltar',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => ref
-                    .read(receiveServiceProvider)
-                    .setStep(batch!.id, step - 1),
-              )
-            : null,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -94,25 +81,9 @@ class _Wizard extends ConsumerWidget {
           if (batch != null) _DiscardMenu(batch: batch),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 12, 0),
-            child: WizardProgress(step: step, labels: true),
-          ),
-          Expanded(child: body ?? _stepBody(batch!)),
-        ],
-      ),
+      body: body ?? ReceiptResult(batch: batch!),
     );
   }
-
-  Widget _stepBody(ImportBatchRow batch) => switch (batch.wizardStep) {
-    2 => ReadingStep(batch: batch),
-    3 => ReconcileStep(batch: batch),
-    4 => ReviewStep(batch: batch),
-    _ => ConfirmStep(batch: batch),
-  };
 }
 
 /// X: sai mantendo o lote em staging (R4.8).

@@ -27,7 +27,7 @@ class BudgetImpact {
   final BudgetPreview preview;
 }
 
-/// Etapa 5 (T05).
+/// O resumo do que confirmar vai fazer (T05).
 @immutable
 class ConfirmationSummary {
   const ConfirmationSummary({
@@ -52,7 +52,7 @@ class ConfirmationSummary {
   final AmountAdjustments adjustments;
   final int discardedCount;
 
-  /// R4.10: lançados dentro do wizard.
+  /// R4.10: lançados dentro do recebimento.
   final int addedCount;
 
   /// R7.5.
@@ -66,7 +66,7 @@ class ConfirmationSummary {
   final Map<YearMonth, MonthCompleteness> months;
 }
 
-/// O que confirmar faz, calculado uma vez e usado tanto pela prévia (Etapa 5)
+/// O que confirmar faz, calculado uma vez e usado tanto pela prévia do resultado
 /// quanto pela gravação: a tela mostra exatamente o que será aplicado.
 class _Plan {
   _Plan(this.staged, this.superseded, this.categoryFallback);
@@ -119,7 +119,7 @@ class _Plan {
   }
 }
 
-/// Etapa 5 do wizard: o resumo e a confirmação do lote (R4.4, R11.6, R7.5).
+/// O resumo e a confirmação do lote (R4.4, R11.6, R7.5).
 class BatchConfirmationService {
   BatchConfirmationService({
     required ImportBatchesRepository batches,
@@ -240,7 +240,6 @@ class BatchConfirmationService {
       ImportBatchesCompanion(
         status: const Value(BatchStatus.confirmed),
         confirmedAt: Value(now),
-        wizardStep: const Value(5),
       ),
     );
   });

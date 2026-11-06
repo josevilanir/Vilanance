@@ -20,7 +20,7 @@ sealed class ReceiveOutcome {
   const ReceiveOutcome();
 }
 
-/// Lote criado em staging, já na Etapa 2.
+/// Lote criado em staging, pronto para o resultado.
 final class ReceiveStarted extends ReceiveOutcome {
   const ReceiveStarted(this.batchId);
 
@@ -58,7 +58,7 @@ final class ReceiveNeedsAccount extends ReceiveOutcome {
   final List<AccountRow> candidates;
 }
 
-/// Etapas 1 e 2 do wizard (T05): do arquivo ao lote em staging (R4.1).
+/// T05: do arquivo ao lote em staging (R4.1).
 ///
 /// Nada em staging aparece nos números (R4.3), e nenhum manual é tocado antes
 /// da confirmação: a conciliação grava o par só no importado.
@@ -90,7 +90,7 @@ class ReceiveService {
   final DateTime Function() _clock;
   final Uuid _uuid;
 
-  /// Etapa 1: valida o arquivo (R4.7, formato, R5.1) e, se a conta for
+  /// Valida o arquivo (R4.7, formato, R5.1) e, se a conta for
   /// identificada (R4.2), cria o lote.
   Future<ReceiveOutcome> start(StatementFile file) async {
     final pending = await _batches.staging();
@@ -154,9 +154,9 @@ class ReceiveService {
     return startWithAccount(file, statement, id);
   }
 
-  /// Etapa 2, "Trocar": o lote passa para outra conta. A deduplicação é
-  /// refeita contra a conta nova (R5.5) e os pares, apagados: a conciliação
-  /// volta a rodar ao entrar de novo na Etapa 3.
+  /// "Trocar": o lote passa para outra conta. A deduplicação é refeita contra
+  /// a conta nova (R5.5) e os pares, apagados: a conciliação volta a rodar
+  /// sozinha na tela de resultado.
   Future<void> changeAccount(String batchId, String accountId) =>
       _inTransaction(() async {
         final batch = await _requireStaging(batchId);
@@ -194,15 +194,6 @@ class ReceiveService {
           ),
         );
       });
-
-  /// R4.8: a etapa em que o wizard está, para retomar de onde parou.
-  Future<void> setStep(String batchId, int step) {
-    if (step < 1 || step > 5) throw ArgumentError('etapa inválida: $step');
-    return _batches.update(
-      batchId,
-      ImportBatchesCompanion(wizardStep: Value(step)),
-    );
-  }
 
   /// R4.4: descartar apaga tudo o que o lote trouxe. Nenhum manual
   /// confirmado é afetado: o par só existia no importado.
@@ -256,7 +247,6 @@ class ReceiveService {
           readCount: Value(statement.readCount),
           ignoredCount: Value(statement.ignoredCount),
           ignoredLines: Value(_ignoredJson(statement.ignored)),
-          wizardStep: const Value(2),
           createdAt: now,
         ),
       );

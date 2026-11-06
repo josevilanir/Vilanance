@@ -8,7 +8,7 @@ import '../../l10n/dates.dart';
 import '../../theme/tokens.dart';
 import '../application/batch_confirmation_service.dart';
 
-/// Etapa 5, R12: "Outubro: falta a fatura do Nubank Cartão de 26/10 a 31/10"
+/// Resultado do recebimento, R12: "Outubro: falta a fatura do Nubank Cartão de 26/10 a 31/10"
 /// ou "Outubro completo".
 String monthAfterText(
   YearMonth month,
@@ -27,7 +27,7 @@ String monthAfterText(
 
 String _lower(String s) => '${s[0].toLowerCase()}${s.substring(1)}';
 
-/// Etapa 5: um número do resumo ("12 novos").
+/// Um número do resumo ("12 novos").
 class SummaryLine extends StatelessWidget {
   const SummaryLine(this.label, {super.key, this.detail});
 

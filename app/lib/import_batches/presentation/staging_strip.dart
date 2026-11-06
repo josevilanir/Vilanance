@@ -3,13 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../accounts/application/accounts_provider.dart';
-import '../application/import_batch_providers.dart';
-import 'wizard_progress.dart';
 import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
+import '../application/import_batch_providers.dart';
 
-/// T02 item 2 e aba Receber (R4.8 / F08): "Continuar recebimento — Nubank Cartão, etapa
-/// Conciliar". Só aparece com lote em staging.
+/// T02 item 2 e aba Receber (R4.8 / F08): "Continuar recebimento — Nubank
+/// Cartão, aguardando sua confirmação". Só aparece com lote em staging.
 class StagingStrip extends ConsumerWidget {
   const StagingStrip({super.key});
 
@@ -21,10 +20,7 @@ class StagingStrip extends ConsumerWidget {
     final account = accounts.where((a) => a.id == batch.accountId).firstOrNull;
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    final subtitle = [
-      ?account?.name,
-      'etapa ${wizardStepName(batch.wizardStep)}',
-    ].join(', ');
+    final subtitle = [?account?.name, 'aguardando sua confirmação'].join(', ');
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -51,8 +47,6 @@ class StagingStrip extends ConsumerWidget {
                       subtitle,
                       style: text.bodySmall!.copyWith(color: c.textVariant),
                     ),
-                    const SizedBox(height: 8),
-                    WizardProgress(step: batch.wizardStep),
                   ],
                 ),
               ),

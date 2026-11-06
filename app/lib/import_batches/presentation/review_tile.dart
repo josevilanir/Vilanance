@@ -13,7 +13,7 @@ import '../../transactions/application/transactions_service.dart';
 import '../../transactions/presentation/detail/apply_scope_dialog.dart';
 import '../application/batch_reconciliation_service.dart';
 
-/// Etapa 4: checkbox, descrição limpa e original, chip de categoria e valor.
+/// Novo do lote: checkbox, descrição limpa e original, chip de categoria e valor.
 class ReviewTile extends ConsumerWidget {
   const ReviewTile({required this.row, required this.isNew, super.key});
 
@@ -98,7 +98,7 @@ class ReviewTile extends ConsumerWidget {
     );
   }
 
-  /// R7.2 dentro do wizard: "Este e os próximos" também aplica aos itens do
+  /// R7.2 dentro do recebimento: "Este e os próximos" também aplica aos itens do
   /// lote com o mesmo estabelecimento.
   Future<void> _pickCategory(
     BuildContext context,

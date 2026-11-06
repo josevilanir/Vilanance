@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:finance_core/finance_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../categories/data/categories_repository.dart';
@@ -11,24 +10,9 @@ import '../../transactions/data/transactions_repository.dart';
 import '../data/import_batches_repository.dart';
 import 'staged_batch.dart';
 
-/// Etapa 2: "12 dos seus lançamentos foram encontrados · 2 precisam de
-/// confirmação · 1 não apareceu".
-@immutable
-class ReconciliationPreview {
-  const ReconciliationPreview({
-    required this.found,
-    required this.toConfirm,
-    required this.notFound,
-  });
-
-  final int found;
-  final int toConfirm;
-  final int notFound;
-}
-
-/// Etapa 3 do wizard (R11): roda a conciliação uma vez e guarda as escolhas
-/// do usuário. O par fica só no importado em staging; o manual só muda quando
-/// o lote é confirmado.
+/// Conciliação do recebimento (R11): roda uma vez e guarda as escolhas do
+/// usuário. O par fica só no importado em staging; o manual só muda quando o
+/// lote é confirmado.
 class BatchReconciliationService {
   BatchReconciliationService({
     required ImportBatchesRepository batches,
@@ -48,18 +32,9 @@ class BatchReconciliationService {
   final InTransaction _inTransaction;
   final DateTime Function() _clock;
 
-  /// Etapa 2: o que a conciliação vai achar, sem gravar nada.
-  Future<ReconciliationPreview> preview(String batchId) async {
-    final result = await _run(await _requireStaging(batchId));
-    return ReconciliationPreview(
-      found: result.pairs.length,
-      toConfirm: result.suggestedPairs.length,
-      notFound: result.notFound.length,
-    );
-  }
-
-  /// R11.1: ao entrar na Etapa 3. Roda uma vez só por lote: voltar à Etapa 2
-  /// e avançar de novo não desfaz um "São gastos diferentes".
+  /// R11.1: ao abrir o resultado do recebimento. Roda uma vez só por lote:
+  /// sair e voltar não desfaz um "São gastos diferentes". Trocar a conta zera
+  /// `reconciledAt` e a conciliação roda de novo.
   Future<void> ensureReconciled(String batchId) => _inTransaction(() async {
     final batch = await _requireStaging(batchId);
     if (batch.reconciledAt != null) return;
@@ -98,7 +73,7 @@ class BatchReconciliationService {
         TransactionsCompanion(pairDeclined: Value(declined)),
       );
 
-  /// Etapa 4: marcar ou desmarcar um importado. Desmarcado não entra no
+  /// Marcar ou desmarcar um importado. Desmarcado não entra no
   /// lote e é apagado ao confirmar (R5.3/R5.4: quem decide é o usuário).
   Future<void> setIncluded(String importedId, {required bool included}) =>
       _transactions.update(

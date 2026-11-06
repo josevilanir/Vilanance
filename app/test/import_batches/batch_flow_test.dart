@@ -108,26 +108,19 @@ void main() {
       transactions.byBatch(batchId);
 
   group('Etapa 1 (R4.1, R4.2, R4.7, R5.1)', () {
-    test(
-      'R4.1 cria o lote em staging na Etapa 2, com a leitura (R4.5)',
-      () async {
-        final batchId = await started(octoberFile);
-        final batch = (await db.select(db.importBatches).getSingle());
-        expect(batch.id, batchId);
-        expect(batch.status, BatchStatus.staging);
-        expect(batch.wizardStep, 2);
-        expect(batch.accountId, card);
-        expect(batch.readCount, 4);
-        expect(batch.periodStart, DateTime.utc(2026, 9, 26));
-        expect(batch.periodEnd, DateTime.utc(2026, 10, 20));
-        final rows = await batchRows(batchId);
-        expect(rows, hasLength(4));
-        expect(
-          rows.every((r) => r.recordStatus == RecordStatus.staging),
-          isTrue,
-        );
-      },
-    );
+    test('R4.1 cria o lote em staging, com a leitura (R4.5)', () async {
+      final batchId = await started(octoberFile);
+      final batch = (await db.select(db.importBatches).getSingle());
+      expect(batch.id, batchId);
+      expect(batch.status, BatchStatus.staging);
+      expect(batch.accountId, card);
+      expect(batch.readCount, 4);
+      expect(batch.periodStart, DateTime.utc(2026, 9, 26));
+      expect(batch.periodEnd, DateTime.utc(2026, 10, 20));
+      final rows = await batchRows(batchId);
+      expect(rows, hasLength(4));
+      expect(rows.every((r) => r.recordStatus == RecordStatus.staging), isTrue);
+    });
 
     test('R6/R7.1 nome limpo e categoria pelas regras de sistema', () async {
       final rows = await batchRows(await started(octoberFile));
@@ -252,22 +245,6 @@ void main() {
       );
     });
 
-    test('Etapa 2 mostra a prévia sem gravar nada', () async {
-      final batchId = await started(octoberFile);
-      final preview = await reconciliation.preview(batchId);
-      expect(preview.found, 2);
-      expect(preview.toConfirm, 1);
-      expect(preview.notFound, 1);
-      expect(
-        (await row(bar)).reconciliationStatus,
-        ReconciliationStatus.awaiting,
-      );
-      expect(
-        (await batchRows(batchId)).every((r) => r.reconciledWithId == null),
-        isTrue,
-      );
-    });
-
     test(
       'R11.1–R11.9 as quatro seções e quem aguarda a próxima fatura',
       () async {
@@ -296,7 +273,7 @@ void main() {
       );
     });
 
-    test('R4.8 a recusa de um par sobrevive a voltar para a Etapa 2', () async {
+    test('R4.8 a recusa de um par sobrevive a reabrir o recebimento', () async {
       final batchId = await started(octoberFile);
       await reconciliation.ensureReconciled(batchId);
       final imported = (await reconciliation.read(batchId)).suggested.single;
@@ -304,7 +281,6 @@ void main() {
         imported.imported.id,
         declined: true,
       );
-      await receive.setStep(batchId, 2);
       await reconciliation.ensureReconciled(batchId);
       expect(
         (await reconciliation.read(batchId)).suggested.single.declined,

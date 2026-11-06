@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
 
-/// Fatura (§4 Statement): o total impresso que a Etapa 2 confere.
+/// Fatura (§4 Statement): o total impresso que o resultado confere.
 class StatementsRepository {
   StatementsRepository(this._db);
 

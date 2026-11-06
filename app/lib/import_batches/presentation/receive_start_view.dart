@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
-/// Etapa 1 (T05) — "Receber arquivo". Aparece no wizard sem lote e no topo da
+/// "Receber arquivo" (T05). Aparece no recebimento sem lote e no topo da
 /// aba Receber.
 class ReceiveStartView extends StatelessWidget {
   const ReceiveStartView({required this.onPick, super.key});

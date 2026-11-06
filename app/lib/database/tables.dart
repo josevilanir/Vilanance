@@ -84,11 +84,12 @@ class ImportBatches extends Table {
   /// R4.5: linhas ignoradas com motivo, em JSON.
   TextColumn get ignoredLines => text().withDefault(const Constant('[]'))();
 
-  /// R4.8: etapa do wizard (1 a 5) para retomar onde parou.
+  /// Legado do wizard de 5 etapas: o recebimento agora é uma tela só e a
+  /// coluna não é mais lida nem gravada. Fica para não exigir migration.
   IntColumn get wizardStep => integer().withDefault(const Constant(1))();
 
   /// R11.1: quando a conciliação rodou para este lote. Ela roda uma vez só ao
-  /// entrar na Etapa 3: voltar e avançar de novo não desfaz as escolhas.
+  /// abrir o resultado do recebimento: sair e voltar não desfaz as escolhas.
   DateTimeColumn get reconciledAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get confirmedAt => dateTime().nullable()();
@@ -120,7 +121,7 @@ class Transactions extends Table {
   TextColumn get accountId => text().references(Accounts, #id)();
   TextColumn get statementId => text().nullable().references(Statements, #id)();
 
-  /// Nulo = manual lançado fora do wizard.
+  /// Nulo = manual lançado fora do recebimento.
   TextColumn get batchId => text().nullable().references(ImportBatches, #id)();
   TextColumn get origin => textEnum<TransactionOrigin>()();
   DateTimeColumn get purchaseDate => dateTime()();
@@ -145,7 +146,7 @@ class Transactions extends Table {
   IntColumn get originalAmountCents => integer().nullable()();
   TextColumn get recordStatus => textEnum<RecordStatus>()();
 
-  /// Revisão do lote (Etapa 4).
+  /// Revisão do lote (marcar ou desmarcar o importado).
   BoolColumn get includedInBatch =>
       boolean().withDefault(const Constant(true))();
   TextColumn get duplicateFlag =>
@@ -161,8 +162,9 @@ class Transactions extends Table {
   TextColumn get reconciledWithId => text().nullable()();
   TextColumn get pairKind => textEnum<PairKind>().nullable()();
 
-  /// Só no importado em staging: o usuário separou o par na Etapa 3. O vínculo
-  /// fica para o alternador "Unir" e é desfeito ao confirmar o lote.
+  /// Só no importado em staging: o usuário separou o par no resultado do
+  /// recebimento. O vínculo fica para o alternador "Unir" e é desfeito ao
+  /// confirmar o lote.
   BoolColumn get pairDeclined => boolean().withDefault(const Constant(false))();
 
   /// R5.2.

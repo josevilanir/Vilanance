@@ -8,7 +8,7 @@ import 'batch_reading_service.dart';
 import 'batch_reconciliation_service.dart';
 import 'staged_batch.dart';
 
-/// Linhas do lote, relidas a cada mudança: as telas do wizard derivam delas
+/// Linhas do lote, relidas a cada mudança: a tela de resultado deriva delas
 /// (R4.8).
 final batchRowsProvider = StreamProvider.autoDispose
     .family<List<TransactionRow>, String>(
@@ -22,8 +22,8 @@ final batchProvider = StreamProvider.autoDispose
           ref.watch(importBatchesRepositoryProvider).watchById(batchId),
     );
 
-/// Etapas 3 a 5: o lote como a conciliação e a confirmação enxergam,
-/// relido a cada mudança nas linhas do lote ou nos manuais da conta.
+/// O lote como a conciliação e a confirmação enxergam, relido a cada mudança
+/// nas linhas do lote ou nos manuais da conta.
 final stagedBatchProvider = StreamProvider.autoDispose
     .family<StagedBatch, String>((ref, batchId) async* {
       final batch = await ref
@@ -33,7 +33,7 @@ final stagedBatchProvider = StreamProvider.autoDispose
       yield* ref.watch(batchReconciliationServiceProvider).watch(batch);
     });
 
-/// Etapa 4: estabelecimentos já vistos em lançamentos confirmados.
+/// Estabelecimentos já vistos em lançamentos confirmados (a etiqueta "Novo").
 final knownMerchantsProvider = FutureProvider.autoDispose<Set<String>>(
   (ref) async => {
     for (final d
@@ -44,28 +44,20 @@ final knownMerchantsProvider = FutureProvider.autoDispose<Set<String>>(
   },
 );
 
-/// Etapa 5: lido uma vez ao entrar na etapa; nada muda enquanto ela está
-/// aberta.
+/// O que confirmar faz (resumo, impacto nos tetos, status do mês depois).
+/// Tudo na mesma tela, então recalcula a cada decisão do usuário: o resumo
+/// acompanha o lote, nunca fica velho (R10.8).
 final confirmationSummaryProvider = FutureProvider.autoDispose
-    .family<ConfirmationSummary, String>(
-      (ref, batchId) =>
-          ref.watch(batchConfirmationServiceProvider).summary(batchId),
-    );
+    .family<ConfirmationSummary, String>((ref, batchId) {
+      ref.watch(stagedBatchProvider(batchId));
+      return ref.watch(batchConfirmationServiceProvider).summary(batchId);
+    });
 
-/// Etapa 2.
+/// Leitura do arquivo: conta, linhas ignoradas e conferência de total.
 final batchReadingProvider = FutureProvider.autoDispose
     .family<BatchReading, String>((ref, batchId) {
       ref
         ..watch(batchProvider(batchId))
         ..watch(batchRowsProvider(batchId));
       return ref.watch(batchReadingServiceProvider).reading(batchId);
-    });
-
-/// Etapa 2: prévia da conciliação, sem gravar nada.
-final reconciliationPreviewProvider = FutureProvider.autoDispose
-    .family<ReconciliationPreview, String>((ref, batchId) {
-      ref
-        ..watch(batchProvider(batchId))
-        ..watch(batchRowsProvider(batchId));
-      return ref.watch(batchReconciliationServiceProvider).preview(batchId);
     });

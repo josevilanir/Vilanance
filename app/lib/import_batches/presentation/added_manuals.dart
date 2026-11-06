@@ -8,7 +8,7 @@ import '../../l10n/dates.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../transactions/application/manual_entry_service.dart';
 
-/// R4.10: lançados dentro do wizard, em staging com o lote. Excluir aqui
+/// R4.10: lançados dentro do recebimento, em staging com o lote. Excluir aqui
 /// apaga na hora; o resto segue o destino do lote.
 class AddedManuals extends ConsumerWidget {
   const AddedManuals({required this.rows, super.key});

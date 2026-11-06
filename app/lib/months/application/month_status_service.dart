@@ -14,7 +14,7 @@ class MonthStatusService {
   final AccountsRepository _accounts;
   final ImportBatchesRepository _batches;
 
-  /// [extraPeriods] simula lotes ainda não confirmados: a Etapa 5 mostra o
+  /// [extraPeriods] simula lotes ainda não confirmados: o resultado do recebimento mostra o
   /// status do mês depois da confirmação.
   Future<MonthCompleteness> completeness(
     YearMonth month, {
@@ -54,7 +54,7 @@ final monthStatusServiceProvider = Provider(
 ///
 /// Vem direto do banco, sem observar outro provider: o `homeDataProvider`
 /// observa este, e um provider intermediário que dependesse de um provider
-/// também visto pela tela da frente (o wizard observa o lote em staging) seria
+/// também visto pela tela da frente (o recebimento observa o lote em staging) seria
 /// recalculado na volta da tela de trás, em pleno build — o Riverpod 3.3
 /// acusa `markNeedsBuild` (ver `tasks/lessons.md`).
 final monthCompletenessProvider = StreamProvider.autoDispose

@@ -22,6 +22,8 @@ final octoberFile = cardCsv([
   '2026-10-12,PAG*BARDOZE,88.00',
 ]);
 
+const confirmLabel = 'Confirmar e fechar período';
+
 void main() {
   setUpAll(initDateFormats);
 
@@ -40,7 +42,7 @@ void main() {
     now: DateTime.utc(2026, 1, 1),
   );
 
-  Future<void> openWizard(WidgetTester tester) async {
+  Future<void> openReceipt(WidgetTester tester) async {
     await pumpApp(tester, db, files: files);
     // O push só completa quando a rota sai; o teste segue com ela aberta.
     unawaited(
@@ -56,26 +58,49 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> openDetails(WidgetTester tester) async {
+    await tester.tap(find.text('Detalhes da leitura'));
+    await settle(tester);
+  }
+
   Future<ImportBatchRow> batch() => db.select(db.importBatches).getSingle();
 
-  testWidgets('Etapa 1 → 2: lê o arquivo e mostra conta, período e leitura', (
+  testWidgets('R4.1 escolher o arquivo mostra o resultado, já conciliado', (
     tester,
   ) async {
     await card();
-    await openWizard(tester);
+    await openReceipt(tester);
     expect(find.text('Receber arquivo'), findsOneWidget);
 
     await pickFile(tester);
-    expect(find.text('Leitura concluída'), findsOneWidget);
-    expect(find.text('fatura.csv'), findsOneWidget);
-    expect(find.text('3 lidos, 0 ignorados'), findsOneWidget);
-    expect(find.text('26/09 a 12/10/2026'), findsOneWidget);
-    expect(find.text('Nubank Cartão'), findsOneWidget);
-    expect((await batch()).wizardStep, 2);
+    expect(find.text('3 lidos · 3 novos'), findsOneWidget);
+    expect(
+      find.text('Nenhum lançamento seu para conferir neste período.'),
+      findsOneWidget,
+    );
+    expect(find.text(confirmLabel), findsOneWidget);
+    expect((await batch()).reconciledAt, isNotNull);
     await unmountApp(tester);
   });
 
-  testWidgets('Etapa 2 mostra a prévia da conciliação', (tester) async {
+  testWidgets('R4.5 detalhes da leitura: conta, período e linhas lidas', (
+    tester,
+  ) async {
+    await card();
+    await openReceipt(tester);
+    await pickFile(tester);
+    expect(find.text('fatura.csv'), findsOneWidget);
+
+    await openDetails(tester);
+    expect(find.text('3 lidos, 0 ignorados'), findsOneWidget);
+    expect(find.text('26/09 a 12/10/2026'), findsAtLeastNWidgets(1));
+    expect(find.text('Nubank Cartão'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R11.2 um manual igual ao do arquivo aparece como unido', (
+    tester,
+  ) async {
     final account = await card();
     await db
         .into(db.transactions)
@@ -94,9 +119,13 @@ void main() {
             createdAt: testToday,
           ),
         );
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
-    expect(find.text('1 dos seus lançamentos foi encontrado'), findsOneWidget);
+    expect(
+      find.text('3 lidos · 1 unido aos seus lançamentos · 2 novos'),
+      findsOneWidget,
+    );
+    expect(find.text('Unidos automaticamente · 1'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -104,8 +133,9 @@ void main() {
     tester,
   ) async {
     await card();
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
+    await openDetails(tester);
     expect(
       find.text('Informe o total impresso para conferir.'),
       findsOneWidget,
@@ -123,24 +153,36 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('R11.1 "Continuar" concilia e avança para a Etapa 3', (
+  testWidgets('R5.5 "Trocar" a conta refaz a conciliação sozinha', (
     tester,
   ) async {
-    await card();
-    await openWizard(tester);
+    final first = await card();
+    final other = await AccountsRepository(db).create(
+      name: 'BB Cartão',
+      institution: Institution.bancoDoBrasil,
+      kind: AccountKind.creditCard,
+    );
+    await openReceipt(tester);
     await pickFile(tester);
-    await tester.tap(find.text('Continuar'));
+    expect((await batch()).accountId, first);
+
+    await openDetails(tester);
+    await tester.tap(find.text('Trocar'));
     await settle(tester);
+    await tester.tap(find.text('BB Cartão'));
+    await settle(tester);
+
     final b = await batch();
-    expect(b.wizardStep, 3);
+    expect(b.accountId, other);
     expect(b.reconciledAt, isNotNull);
+    expect(find.text(confirmLabel), findsOneWidget);
     await unmountApp(tester);
   });
 
   testWidgets('R4.2 sem cartão: cria a conta a partir do arquivo', (
     tester,
   ) async {
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
     expect(find.text('De qual cartão é esta fatura?'), findsOneWidget);
 
@@ -148,7 +190,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Salvar'));
     await settle(tester);
-    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text(confirmLabel), findsOneWidget);
     final created = (await AccountsRepository(
       db,
     ).active()).singleWhere((a) => a.kind == AccountKind.creditCard);
@@ -172,18 +214,18 @@ void main() {
             confirmedAt: Value(DateTime.utc(2026, 10, 2)),
           ),
         );
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
     expect(find.text('Este arquivo já foi recebido em 02/10.'), findsOneWidget);
     expect(await db.select(db.importBatches).get(), hasLength(1));
     await unmountApp(tester);
   });
 
-  testWidgets('F08 sair (X) mantém o lote e a faixa do Início reabre a etapa', (
+  testWidgets('F08 sair (X) mantém o lote e a faixa do Início reabre', (
     tester,
   ) async {
     await card();
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
     await tester.tap(find.byTooltip('Sair'));
     await settle(tester);
@@ -192,13 +234,13 @@ void main() {
 
     await tester.tap(find.text('Continuar recebimento'));
     await settle(tester);
-    expect(find.text('Leitura concluída'), findsOneWidget);
+    expect(find.text(confirmLabel), findsOneWidget);
     await unmountApp(tester);
   });
 
   testWidgets('R4.4 "Descartar recebimento" apaga o lote', (tester) async {
     await card();
-    await openWizard(tester);
+    await openReceipt(tester);
     await pickFile(tester);
     await tester.tap(find.byTooltip('Mais opções'));
     await settle(tester);

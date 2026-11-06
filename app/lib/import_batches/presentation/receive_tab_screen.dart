@@ -12,7 +12,7 @@ import 'receive_actions.dart';
 import 'receive_start_view.dart';
 import 'staging_strip.dart';
 
-/// Aba Receber (T05): sem lote pendente, a Etapa 1 e, abaixo, a cobertura de
+/// Aba Receber (T05): sem lote pendente, "Escolher arquivo" e, abaixo, a cobertura de
 /// cada conta e o atalho para o Histórico (T11). Com lote, "Continuar
 /// recebimento".
 class ReceiveTabScreen extends ConsumerWidget {

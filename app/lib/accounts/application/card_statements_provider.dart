@@ -16,7 +16,7 @@ class CardStatement {
   final YearMonth referenceMonth;
   final int readTotalCents;
 
-  /// Digitado na Etapa 2; nulo se a pessoa não informou.
+  /// Digitado na conferência do total; nulo se a pessoa não informou.
   final int? printedTotalCents;
 
   /// Impresso menos lido; nulo sem total impresso.

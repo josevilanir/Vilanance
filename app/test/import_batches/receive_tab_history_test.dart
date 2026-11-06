@@ -102,7 +102,7 @@ void main() {
   }
 
   group('Aba Receber', () {
-    testWidgets('sem lote: Etapa 1, cobertura e atalho do histórico', (
+    testWidgets('sem lote: escolher arquivo, cobertura e atalho do histórico', (
       tester,
     ) async {
       await openReceiveTab(tester);
@@ -122,14 +122,16 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('escolher arquivo abre o wizard na Etapa 2', (tester) async {
+    testWidgets('escolher arquivo abre o resultado do recebimento', (
+      tester,
+    ) async {
       await openReceiveTab(
         tester,
         pick: cardCsv(['2026-10-04,Cinemark,37.50']),
       );
       await tester.tap(find.text('Escolher arquivo'));
       await settle(tester);
-      expect(find.text('Leitura concluída'), findsOneWidget);
+      expect(find.text('Confirmar e fechar período'), findsOneWidget);
       await unmountApp(tester);
     });
   });

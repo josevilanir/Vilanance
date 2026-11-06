@@ -9,7 +9,7 @@ import '../application/batch_reconciliation_service.dart';
 import '../application/staged_batch.dart';
 import 'reconcile_texts.dart';
 
-/// Etapa 3, seção 1 (R11.3/R11.5): o que foi lançado ao lado do que veio do
+/// "Precisam de confirmação" (R11.3/R11.5): o que foi lançado ao lado do que veio do
 /// banco, com a diferença destacada. "Unir" vem pré-selecionado.
 class SuggestedPairCard extends ConsumerWidget {
   const SuggestedPairCard({required this.pair, super.key});
@@ -79,7 +79,7 @@ class SuggestedPairCard extends ConsumerWidget {
   }
 }
 
-/// Etapa 3, seção 4 (R11.2): um par unido automaticamente, com "Separar".
+/// "Unidos automaticamente" (R11.2): um par unido automaticamente, com "Separar".
 class AutomaticPairTile extends ConsumerWidget {
   const AutomaticPairTile({required this.pair, super.key});
 

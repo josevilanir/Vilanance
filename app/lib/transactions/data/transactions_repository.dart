@@ -27,7 +27,7 @@ class TransactionsRepository {
   ).watch().map((rows) => rows.map(toLedgerEntry).toList());
 
   /// T03: lançamentos confirmados com competência em [month], do mais
-  /// recente para o mais antigo. Staging nunca aparece fora do wizard (R4.3).
+  /// recente para o mais antigo. Staging nunca aparece fora do recebimento (R4.3).
   Stream<List<TransactionRow>> watchConfirmedIn(YearMonth month) =>
       (_db.select(_db.transactions)
             ..where(
@@ -74,7 +74,7 @@ class TransactionsRepository {
         .get();
   }
 
-  /// Descrições limpas já confirmadas: a Etapa 4 marca o resto como
+  /// Descrições limpas já confirmadas: o resultado marca o resto como
   /// "Estabelecimento novo".
   Future<List<String>> confirmedDescriptions() {
     final t = _db.transactions;
@@ -98,12 +98,12 @@ class TransactionsRepository {
           .get();
 
   /// R11.1: manuais abertos (`awaiting`/`notFound`) e confirmados da conta.
-  /// O manual adicionado dentro do wizard (R4.10) está em staging e nunca
+  /// O manual adicionado dentro do recebimento (R4.10) está em staging e nunca
   /// concilia com o próprio lote.
   Future<List<ManualEntry>> openManuals(String accountId) async =>
       (await _openManualsQuery(accountId).get()).map(toManualEntry).toList();
 
-  /// Etapa 3: o lote [batchId] e os manuais abertos da conta dele.
+  /// Resultado do recebimento: o lote [batchId] e os manuais abertos da conta dele.
   Future<List<TransactionRow>> batchWithOpenManuals(
     String batchId,
     String accountId,
@@ -273,7 +273,7 @@ class TransactionsRepository {
       });
 
   /// R9.9: descrições já usadas que começam com [prefix], da mais recente
-  /// para a mais antiga. Só confirmados: staging nunca aparece fora do wizard.
+  /// para a mais antiga. Só confirmados: staging nunca aparece fora do recebimento.
   Future<List<String>> descriptionSuggestions(String prefix, {int limit = 5}) {
     final t = _db.transactions;
     final latest = t.createdAt.max();

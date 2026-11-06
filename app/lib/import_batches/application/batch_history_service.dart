@@ -100,7 +100,7 @@ class BatchHistoryService {
 
   /// R11.11 / F07: apaga o que o lote trouxe e devolve a `awaiting` todo
   /// manual que ele tinha absorvido. Nenhum lançamento manual confirmado é
-  /// perdido; os lançados dentro do wizard (R4.10) seguem o destino do lote.
+  /// perdido; os lançados dentro do recebimento (R4.10) seguem o destino do lote.
   ///
   /// Os "Não encontrados" que este lote marcou também voltam a aguardar: o
   /// arquivo que dizia que eles não apareceram deixou de valer.
