@@ -14,9 +14,13 @@
     }
   ],
   "skills": [
+    "click-path-audit",
     "dart-flutter-patterns",
     "flutter-dart-code-review",
-    "tdd-workflow"
+    "receiving-code-review",
+    "systematic-debugging",
+    "tdd-workflow",
+    "verification-before-completion"
   ],
   "agents": [
     "code-simplifier",
@@ -47,7 +51,11 @@
   ],
   "manual": {
     "add": [
-      "tdd-workflow"
+      "click-path-audit",
+      "receiving-code-review",
+      "systematic-debugging",
+      "tdd-workflow",
+      "verification-before-completion"
     ],
     "rm": [
       "codehealth-mcp",

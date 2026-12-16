@@ -11,7 +11,7 @@ para que nada conte duas vezes.
   idênticos; leia com `unzip -p "design/Uso_Diario.zip" "Uso Diário.dc.html"`).
   São anteriores à última revisão da spec — não têm "+ Lançar" central, bloco
   "Acompanhados" nem a etapa Conciliar. Visual vem do protótipo; fluxo vem da spec.
-- **Plano e progresso:** `tasks/todo.md`. Lições: `tasks/lessons.md`.
+- **Plano e progresso:** `MELHORIAS.md`. Lições: `tasks/lessons.md`.
 
 ## Stack real
 
@@ -96,27 +96,45 @@ app/lib/theme                   tokens "Finanças Suíço"
 
 ## Skills e agents do kit (`.claude/kit.json`)
 
-Ao começar uma tarefa da tabela, invoque a skill da linha (ferramenta `Skill`)
-antes de escrever o código. `dart-flutter-patterns` e `flutter-dart-code-review`
-têm `paths: **/*.dart`: só aparecem no catálogo depois que você lê ou edita um
+Toda mudança de código entra pela skill `conduzir` (CLAUDE.md global). Dentro
+dela, ou fora, invoque a skill da linha (ferramenta `Skill`) **no momento**
+indicado. `dart-flutter-patterns` e `flutter-dart-code-review` têm
+`paths: **/*.dart`: só aparecem no catálogo depois que você lê ou edita um
 `.dart`, e chegam por lembrete de sistema nesse momento.
 
-| Etapa / tarefa                                        | Skill / comando                             | Agent                 |
-| ----------------------------------------------------- | ------------------------------------------- | --------------------- |
-| Regra em `finance_core`/`statement_parser`, bug, refactor | `tdd-workflow` (teste com o ID da regra primeiro) | —                |
-| Tela, widget, provider Riverpod, rota GoRouter        | `dart-flutter-patterns`                     | —                     |
-| Revisar o diff antes de commitar                      | `flutter-dart-code-review`, `/code-review`  | `flutter-reviewer`    |
-| `flutter analyze`, `pub get` ou build quebrado        | —                                           | `dart-build-resolver` |
-| Erro engolido, fallback silencioso                    | —                                           | `silent-failure-hunter` |
-| Limpeza / código morto                                | `/simplify`                                 | `refactor-cleaner`, `code-simplifier` |
-| Correção do dev → `tasks/lessons.md`                  | `lesson-record`                             | —                     |
+| Quando                                                                 | Skill / comando                  | Agent                 |
+| ---------------------------------------------------------------------- | -------------------------------- | --------------------- |
+| Qualquer mudança de código (feature, bug, refactor), antes de começar  | `conduzir`                       | —                     |
+| Planejar uma fatia e de novo antes de dizer pronto                     | `arch-check` (só separação de camadas; os itens web não se aplicam) | — |
+| Regra em `finance_core`/`statement_parser`, correção de bug, refactor: antes do código | `tdd-workflow` (teste com o ID da regra primeiro) | — |
+| Escrever ou mudar tela, widget, provider Riverpod ou rota GoRouter     | `dart-flutter-patterns`          | —                     |
+| Bug, teste vermelho, build quebrado ou comportamento estranho: antes de propor correção | `systematic-debugging` | `dart-build-resolver` (se for `analyze`, `pub get` ou build) |
+| Botão que não faz o que promete sem causa achada, ou depois de refactor de navegação ou de provider compartilhado | `click-path-audit` | — |
+| Revisar o diff antes de commitar                                       | `flutter-dart-code-review`, `/code-review` | `flutter-reviewer` |
+| Chegaram achados de revisão (agent, `/code-review` ou a pessoa): antes de aplicar | `receiving-code-review` | —             |
+| Diff engole erro ou tem fallback silencioso (parser, import, banco)    | —                                | `silent-failure-hunter` |
+| Limpeza / código morto, depois da fatia verde                          | `/simplify`                      | `refactor-cleaner`, `code-simplifier` |
+| Antes de afirmar "pronto", "corrigido" ou "passando", e antes do commit | `verification-before-completion` | —                   |
+| Depois de uma correção do dev ou de uma causa raiz que pode se repetir | `lesson-record`                  | —                     |
+
+Para `verification-before-completion`, a prova são `flutter analyze`,
+`dart test` e `flutter test`. Sem o Flutter no PATH não há prova: diga que não
+verificou.
 
 Drift e SQLCipher não têm skill na biblioteca do kit: vale a seção de
 Comandos acima e o `tasks/lessons.md`.
 
+**Ler da biblioteca quando chegar a hora, sem instalar** (`kit-router`):
+`architecture-decision-records` (decisão de arquitetura fora da spec),
+`accessibility` (auditar telas novas), `kotlin-patterns` e
+`kotlin-coroutines-flows` (widget e leitura de notificação nativos,
+ondas 3A/3B do `MELHORIAS.md`).
+
 Instalação: `kit install <projeto> --with delivery` (evidência `pubspec.yaml` →
 `stack/flutter-dart`). A curadoria fica em `kit.json → manual` e sobrevive a um
-novo install: +`tdd-workflow` (o núcleo é TDD); −docker, kubernetes,
+novo install: +`tdd-workflow` (o núcleo é TDD), +`systematic-debugging`,
++`verification-before-completion`, +`receiving-code-review`,
++`click-path-audit` (fluxo de desenvolvimento, independem de stack); −docker, kubernetes,
 deployment, cost-tracking e codehealth-mcp (app offline); −`github-ops` (repo
 sem remote), `terminal-ops` e `repo-scan` (fluxos do ECC), `production-audit`
 (sem produção), `git-workflow` e `coding-standards` (este arquivo já cobre).
