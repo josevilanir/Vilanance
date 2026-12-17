@@ -64,6 +64,9 @@ atacar estes dois pontos:
   dos tetos percentuais (R10.3).
 - **Widget Android:** nativo leve em Kotlin (`AppWidgetProvider` + `SharedPreferences`
   só com resumo/flag discreto), sem dependência `home_widget`.
+- **iOS é a segunda plataforma:** uso só no iPhone do dono, com conta Apple
+  gratuita (sem TestFlight nem App Store). A base iOS (Onda 0) vem **antes da
+  1A**, para as telas novas já nascerem conferidas nos dois sistemas.
 
 ### Itens cortados explicitamente (fora de escopo)
 
@@ -80,10 +83,11 @@ atacar estes dois pontos:
 
 ---
 
-## Visão geral em 3 ondas
+## Visão geral: Onda 0 + 3 ondas
 
 | Onda | Entrega | Mexe em regra/banco? | Porte |
 | --- | --- | --- | --- |
+| **0** | Base iOS: o app da v0.1 rodando no iPhone | Não (Swift nativo) | Médio-pequeno |
 | **1A** | Refresh visual do tema + Home executiva com gráfico de ritmo e card de fechamento | Não (`finance_core` puro novo) | Médio |
 | **1B** | Novo `+ Lançar` em 1 tela (teclado próprio, `Gasto \| Entrada`) + menos diálogos (Desfazer + D01) | Não (fix em `detail_actions`) | Médio |
 | **1C** | Navegação em 3 abas (`Início · Extrato · Ajustes`) + FAB + Análise por Categorias (rosca/barras, filtro inline, swipe de mês, arrastar limite) | Pouco (`incomeByCategory`, sem migration) | Médio |
@@ -92,9 +96,83 @@ atacar estes dois pontos:
 | **3A** | Widget nativo Android na tela inicial | Não (Kotlin nativo) | Médio |
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 2ª migration + Kotlin) | Grande |
 
-**Ordem de execução:** `1A → 1B → 1C → 2A → 2B → 3A → 3B`.
+**Ordem de execução:** `0 → 1A → 1B → 1C → 2A → 2B → 3A → 3B`.
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
+
+---
+
+## Onda 0 — Base iOS
+
+**Veredito: viável, porte médio-pequeno.** Quase tudo é Dart e serve aos dois
+sistemas; o trabalho está no ambiente, na cifra do banco e na entrada de
+arquivos. Estimativa de 2026-12-16, feita por leitura do código: nada foi
+compilado para iOS ainda.
+
+### Métrica
+
+| Medida | Valor |
+| --- | --- |
+| Dart existente (`app/lib` + 2 pacotes, sem gerado) | 16.748 linhas |
+| Nativo Android a reproduzir | 175 linhas de Kotlin, 1 canal |
+| Arquivos Dart que falam com a plataforma | 3 |
+| Código novo estimado | ~200 linhas de Swift + ~150 de Dart (cerca de 2% da base) |
+| Migration / regra de negócio | nenhuma |
+
+| Parte | Esforço | Risco |
+| --- | --- | --- |
+| Regras, parser, telas, Riverpod, Drift | Só conferir | Baixo |
+| Ambiente (Xcode, Flutter, CocoaPods, assinatura) | Médio, quase todo espera | Médio: Mac com 8 GB de RAM, nada instalado ainda |
+| SQLCipher | Baixo | Médio: o build pode ligar o SQLite do sistema, sem cifra |
+| Escolher e receber arquivo (T05) | Médio | Médio |
+| Face ID (R13.1) | Baixo | Baixo |
+| Ocultar conteúdo (R13.3) | Baixo | O iOS não deixa bloquear captura de tela |
+
+### Fatias
+
+- **0.1 Ambiente:** Xcode, CocoaPods e o Flutter estável atual, não o 3.35, que é
+  anterior ao suporte a UIScene (exigido de apps compilados com o SDK do iOS 27).
+  `analyze` e as suítes verdes antes de criar `ios/`. Testar no iPhone físico, por
+  causa da memória do Mac.
+- **0.2 Banco cifrado (portão):** se o SQLCipher não carregar em debug **e**
+  release, parar e decidir; trocar a biblioteca de cifra afetaria também os
+  bancos Android existentes. Banco fora do backup do iCloud e chave do Keychain
+  restrita a este aparelho (nada sai do aparelho).
+- **0.3 Arquivos (T05):** em Swift, o mesmo contrato do canal
+  `vilanance/statement_files`. CSV/OFX abertos pelo compartilhar do iOS sem Share
+  Extension. Apagar a cópia em texto puro que o iOS deixa na pasta do app.
+- **0.4 Segurança (R13):** Face ID com textos em pt-BR e cobertura da tela no
+  seletor de apps.
+- **0.5 Telas e documentos:** áreas seguras, gesto de voltar e teclado numérico
+  (no iOS não tem tecla "concluir"). Atualizar a spec (plataforma, R13.3 por
+  sistema, roadmap) e o `CLAUDE.md`.
+
+### Limites da conta gratuita
+
+- O app **para de abrir após 7 dias**, até ser reinstalado pelo Mac.
+- Reinstalar **por cima** preserva os dados; **apagar o app apaga o banco**, e não
+  há backup.
+- A conta paga (US$ 99/ano) resolve o prazo sem mudar código.
+
+### Em aberto
+
+- Que tipo de arquivo os apps do Nubank e do BB compartilham no iPhone.
+- Se a conta gratuita aceita App Groups, necessário à fatia 3A-iOS.
+
+### Pronto quando
+
+- Em release, no iPhone: lançar, fechar e reabrir, importar CSV e OFX (pelo
+  seletor e por compartilhamento) e desbloquear com Face ID funcionam.
+- O arquivo do banco no iPhone está cifrado (cabeçalho diferente de
+  `SQLite format 3`).
+- O build Android continua abrindo um banco já existente.
+
+**Fora do escopo:** App Store, iPad, visual Cupertino e sincronização entre
+aparelhos.
+
+**Referências:** [UIScene no Flutter](https://docs.flutter.dev/release/breaking-changes/uiscenedelegate) ·
+[contas Apple](https://developer.apple.com/support/compare-memberships) ·
+[criptografia no Drift](https://drift.simonbinder.eu/Platforms/encryption)
 
 ---
 
@@ -334,6 +412,10 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
   em `SharedPreferences` (nunca acessa o SQLCipher de fora do app). Sem
   dependência `home_widget`.
 
+- **iOS (fatia extra 3A-iOS, porte médio):** o Kotlin não é aproveitado; o widget
+  é refeito em SwiftUI/WidgetKit, com o resumo passado por App Groups. Antes,
+  confirmar se a conta Apple gratuita aceita App Groups.
+
 **Spec:** nova **T15 — Widget** e regra de privacidade no widget.
 
 ---
@@ -342,6 +424,9 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
 
 Continua **100% offline**: leitura estritamente local via
 `NotificationListenerService` do Android.
+
+**Só Android:** o iOS não permite ler notificações de outros apps. No iPhone a
+opção não aparece, e o extrato segue como entrada.
 
 **Fluxo:**
 1. Notificação de pacote permitido (Nubank, BB) chega → parser local extrai
@@ -380,5 +465,6 @@ Android matar o serviço em background, o extrato continua sendo a fonte da verd
 - [ ] Providers Riverpod 3 seguros: sem provider derivado observando provider compartilhado entre rotas, e todo `ref.read(p).value` observado no `build` (ver `tasks/lessons.md`).
 - [ ] Widgets testados com `pumpApp` / `unmountApp` e `settle`, sem `runAsync` com banco.
 - [ ] `flutter analyze` limpo; `dart test` (nos 2 pacotes) e `flutter test` (em `app/`) verdes.
+- [ ] Depois da Onda 0: telas novas ou alteradas conferidas também no iPhone.
 - [ ] Revisão (`flutter-dart-code-review` / `/code-review`) e limpeza sobre o diff.
 - [ ] Commit em Conventional Commits com escopo em kebab-case citando os IDs das regras.
