@@ -142,6 +142,8 @@ compilado para iOS ainda.
   UIScene (exigido de apps compilados com o SDK do iOS 27).
   `analyze` e as suítes verdes antes de criar `ios/`. Testar no iPhone físico, por
   causa da memória do Mac.
+  Ambiente pronto e pasta `ios/` criada, com Swift Package Manager no lugar do
+  CocoaPods.
 - **0.2 Banco cifrado (portão):** se o SQLCipher não carregar em debug **e**
   release, parar e decidir; trocar a biblioteca de cifra afetaria também os
   bancos Android existentes. Banco fora do backup do iCloud e chave do Keychain
