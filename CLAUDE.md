@@ -49,8 +49,14 @@ dart run drift_dev schema dump lib/database/app_database.dart drift_schemas/   #
 dart run drift_dev schema generate drift_schemas/ test/database/generated/       # depois do dump: alimenta test/database/migration_test.dart
 ```
 
-`flutter build apk` exige o Android SDK cmdline-tools e as licenças aceitas
-(`flutter doctor --android-licenses`).
+APK para o celular, dentro de `app/`: `flutter build apk --release` e depois
+`adb install -r build/app/outputs/flutter-apk/app-release.apk`.
+
+- Exige JDK 17 (`JAVA_HOME`) e o Android SDK em `ANDROID_HOME`
+  (`/opt/homebrew/share/android-commandlinetools` neste Mac), com licenças aceitas.
+- A assinatura vem de `app/android/key.properties` (`storeFile`, `storePassword`,
+  `keyAlias`, `keyPassword`), fora do git. Sem ele o APK sai sem assinatura e não
+  instala. Perder a chave obriga a desinstalar o app, o que apaga o banco.
 
 ## Arquitetura
 
