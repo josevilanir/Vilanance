@@ -8,3 +8,8 @@ workspace:
   - app
   - packages/statement_parser
   - packages/finance_core
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher

@@ -6380,7 +6380,7 @@ final class $$AccountsTableReferences
   static MultiTypedResultKey<$StatementsTable, List<StatementRow>>
   _statementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.statements,
-    aliasName: $_aliasNameGenerator(db.accounts.id, db.statements.accountId),
+    aliasName: 'accounts__id__statements__account_id',
   );
 
   $$StatementsTableProcessedTableManager get statementsRefs {
@@ -6398,7 +6398,7 @@ final class $$AccountsTableReferences
   static MultiTypedResultKey<$ImportBatchesTable, List<ImportBatchRow>>
   _importBatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.importBatches,
-    aliasName: $_aliasNameGenerator(db.accounts.id, db.importBatches.accountId),
+    aliasName: 'accounts__id__import_batches__account_id',
   );
 
   $$ImportBatchesTableProcessedTableManager get importBatchesRefs {
@@ -6417,10 +6417,7 @@ final class $$AccountsTableReferences
   _installmentGroupsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
         db.installmentGroups,
-        aliasName: $_aliasNameGenerator(
-          db.accounts.id,
-          db.installmentGroups.accountId,
-        ),
+        aliasName: 'accounts__id__installment_groups__account_id',
       );
 
   $$InstallmentGroupsTableProcessedTableManager get installmentGroupsRefs {
@@ -6440,7 +6437,7 @@ final class $$AccountsTableReferences
   static MultiTypedResultKey<$TransactionsTable, List<TransactionRow>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
-    aliasName: $_aliasNameGenerator(db.accounts.id, db.transactions.accountId),
+    aliasName: 'accounts__id__transactions__account_id',
   );
 
   $$TransactionsTableProcessedTableManager get transactionsRefs {
@@ -6912,7 +6909,7 @@ class $$AccountsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$AccountsTable, AccountRow>(table),
                   $$AccountsTableReferences(db, table, e),
                 ),
               )
@@ -6936,10 +6933,11 @@ class $$AccountsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (statementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AccountRow,
                           $AccountsTable,
-                          StatementRow
+                          StatementRow,
+                          $StatementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AccountsTableReferences
@@ -6950,17 +6948,16 @@ class $$AccountsTableTableManager
                                 table,
                                 p0,
                               ).statementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.accountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
                           typedResults: items,
                         ),
                       if (importBatchesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AccountRow,
                           $AccountsTable,
-                          ImportBatchRow
+                          ImportBatchRow,
+                          $ImportBatchesTable
                         >(
                           currentTable: table,
                           referencedTable: $$AccountsTableReferences
@@ -6971,17 +6968,16 @@ class $$AccountsTableTableManager
                                 table,
                                 p0,
                               ).importBatchesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.accountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
                           typedResults: items,
                         ),
                       if (installmentGroupsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AccountRow,
                           $AccountsTable,
-                          InstallmentGroupRow
+                          InstallmentGroupRow,
+                          $InstallmentGroupsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AccountsTableReferences
@@ -6992,17 +6988,16 @@ class $$AccountsTableTableManager
                                 table,
                                 p0,
                               ).installmentGroupsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.accountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
                           typedResults: items,
                         ),
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AccountRow,
                           $AccountsTable,
-                          TransactionRow
+                          TransactionRow,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AccountsTableReferences
@@ -7013,10 +7008,8 @@ class $$AccountsTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.accountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
                           typedResults: items,
                         ),
                     ];
@@ -7080,10 +7073,7 @@ final class $$CategoriesTableReferences
   static MultiTypedResultKey<$TransactionsTable, List<TransactionRow>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
-    aliasName: $_aliasNameGenerator(
-      db.categories.id,
-      db.transactions.categoryId,
-    ),
+    aliasName: 'categories__id__transactions__category_id',
   );
 
   $$TransactionsTableProcessedTableManager get transactionsRefs {
@@ -7101,10 +7091,7 @@ final class $$CategoriesTableReferences
   static MultiTypedResultKey<$MerchantRulesTable, List<MerchantRuleRow>>
   _merchantRulesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.merchantRules,
-    aliasName: $_aliasNameGenerator(
-      db.categories.id,
-      db.merchantRules.categoryId,
-    ),
+    aliasName: 'categories__id__merchant_rules__category_id',
   );
 
   $$MerchantRulesTableProcessedTableManager get merchantRulesRefs {
@@ -7123,7 +7110,7 @@ final class $$CategoriesTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.budgets,
-    aliasName: $_aliasNameGenerator(db.categories.id, db.budgets.categoryId),
+    aliasName: 'categories__id__budgets__category_id',
   );
 
   $$BudgetsTableProcessedTableManager get budgetsRefs {
@@ -7519,7 +7506,7 @@ class $$CategoriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CategoriesTable, CategoryRow>(table),
                   $$CategoriesTableReferences(db, table, e),
                 ),
               )
@@ -7541,10 +7528,11 @@ class $$CategoriesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CategoryRow,
                           $CategoriesTable,
-                          TransactionRow
+                          TransactionRow,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -7555,17 +7543,16 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.categoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
                           typedResults: items,
                         ),
                       if (merchantRulesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CategoryRow,
                           $CategoriesTable,
-                          MerchantRuleRow
+                          MerchantRuleRow,
+                          $MerchantRulesTable
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -7576,17 +7563,16 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).merchantRulesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.categoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
                           typedResults: items,
                         ),
                       if (budgetsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CategoryRow,
                           $CategoriesTable,
-                          BudgetRow
+                          BudgetRow,
+                          $BudgetsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CategoriesTableReferences
@@ -7597,10 +7583,8 @@ class $$CategoriesTableTableManager
                                 table,
                                 p0,
                               ).budgetsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.categoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
                           typedResults: items,
                         ),
                     ];
@@ -7655,9 +7639,7 @@ final class $$StatementsTableReferences
   $$StatementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $AccountsTable _accountIdTable(_$AppDatabase db) =>
-      db.accounts.createAlias(
-        $_aliasNameGenerator(db.statements.accountId, db.accounts.id),
-      );
+      db.accounts.createAlias('statements__account_id__accounts__id');
 
   $$AccountsTableProcessedTableManager get accountId {
     final $_column = $_itemColumn<String>('account_id')!;
@@ -7676,10 +7658,7 @@ final class $$StatementsTableReferences
   static MultiTypedResultKey<$ImportBatchesTable, List<ImportBatchRow>>
   _importBatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.importBatches,
-    aliasName: $_aliasNameGenerator(
-      db.statements.id,
-      db.importBatches.statementId,
-    ),
+    aliasName: 'statements__id__import_batches__statement_id',
   );
 
   $$ImportBatchesTableProcessedTableManager get importBatchesRefs {
@@ -7697,10 +7676,7 @@ final class $$StatementsTableReferences
   static MultiTypedResultKey<$TransactionsTable, List<TransactionRow>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
-    aliasName: $_aliasNameGenerator(
-      db.statements.id,
-      db.transactions.statementId,
-    ),
+    aliasName: 'statements__id__transactions__statement_id',
   );
 
   $$TransactionsTableProcessedTableManager get transactionsRefs {
@@ -8057,7 +8033,7 @@ class $$StatementsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StatementsTable, StatementRow>(table),
                   $$StatementsTableReferences(db, table, e),
                 ),
               )
@@ -8110,10 +8086,11 @@ class $$StatementsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (importBatchesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StatementRow,
                           $StatementsTable,
-                          ImportBatchRow
+                          ImportBatchRow,
+                          $ImportBatchesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StatementsTableReferences
@@ -8124,17 +8101,16 @@ class $$StatementsTableTableManager
                                 table,
                                 p0,
                               ).importBatchesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.statementId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'statement_id',
                           typedResults: items,
                         ),
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StatementRow,
                           $StatementsTable,
-                          TransactionRow
+                          TransactionRow,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StatementsTableReferences
@@ -8145,10 +8121,8 @@ class $$StatementsTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.statementId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'statement_id',
                           typedResults: items,
                         ),
                     ];
@@ -8227,9 +8201,7 @@ final class $$ImportBatchesTableReferences
   );
 
   static $AccountsTable _accountIdTable(_$AppDatabase db) =>
-      db.accounts.createAlias(
-        $_aliasNameGenerator(db.importBatches.accountId, db.accounts.id),
-      );
+      db.accounts.createAlias('import_batches__account_id__accounts__id');
 
   $$AccountsTableProcessedTableManager? get accountId {
     final $_column = $_itemColumn<String>('account_id');
@@ -8246,9 +8218,7 @@ final class $$ImportBatchesTableReferences
   }
 
   static $StatementsTable _statementIdTable(_$AppDatabase db) =>
-      db.statements.createAlias(
-        $_aliasNameGenerator(db.importBatches.statementId, db.statements.id),
-      );
+      db.statements.createAlias('import_batches__statement_id__statements__id');
 
   $$StatementsTableProcessedTableManager? get statementId {
     final $_column = $_itemColumn<String>('statement_id');
@@ -8267,10 +8237,7 @@ final class $$ImportBatchesTableReferences
   static MultiTypedResultKey<$TransactionsTable, List<TransactionRow>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
-    aliasName: $_aliasNameGenerator(
-      db.importBatches.id,
-      db.transactions.batchId,
-    ),
+    aliasName: 'import_batches__id__transactions__batch_id',
   );
 
   $$TransactionsTableProcessedTableManager get transactionsRefs {
@@ -8808,7 +8775,7 @@ class $$ImportBatchesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ImportBatchesTable, ImportBatchRow>(table),
                   $$ImportBatchesTableReferences(db, table, e),
                 ),
               )
@@ -8876,10 +8843,11 @@ class $$ImportBatchesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ImportBatchRow,
                           $ImportBatchesTable,
-                          TransactionRow
+                          TransactionRow,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ImportBatchesTableReferences
@@ -8890,10 +8858,8 @@ class $$ImportBatchesTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.batchId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
                     ];
@@ -8957,9 +8923,7 @@ final class $$InstallmentGroupsTableReferences
   );
 
   static $AccountsTable _accountIdTable(_$AppDatabase db) =>
-      db.accounts.createAlias(
-        $_aliasNameGenerator(db.installmentGroups.accountId, db.accounts.id),
-      );
+      db.accounts.createAlias('installment_groups__account_id__accounts__id');
 
   $$AccountsTableProcessedTableManager get accountId {
     final $_column = $_itemColumn<String>('account_id')!;
@@ -8978,10 +8942,7 @@ final class $$InstallmentGroupsTableReferences
   static MultiTypedResultKey<$TransactionsTable, List<TransactionRow>>
   _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.transactions,
-    aliasName: $_aliasNameGenerator(
-      db.installmentGroups.id,
-      db.transactions.installmentGroupId,
-    ),
+    aliasName: 'installment_groups__id__transactions__installment_group_id',
   );
 
   $$TransactionsTableProcessedTableManager get transactionsRefs {
@@ -9289,7 +9250,9 @@ class $$InstallmentGroupsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$InstallmentGroupsTable, InstallmentGroupRow>(
+                    table,
+                  ),
                   $$InstallmentGroupsTableReferences(db, table, e),
                 ),
               )
@@ -9338,10 +9301,11 @@ class $$InstallmentGroupsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (transactionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           InstallmentGroupRow,
                           $InstallmentGroupsTable,
-                          TransactionRow
+                          TransactionRow,
+                          $TransactionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$InstallmentGroupsTableReferences
@@ -9352,10 +9316,8 @@ class $$InstallmentGroupsTableTableManager
                                 table,
                                 p0,
                               ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.installmentGroupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'installment_group_id',
                           typedResults: items,
                         ),
                     ];
@@ -9452,9 +9414,7 @@ final class $$TransactionsTableReferences
   $$TransactionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $AccountsTable _accountIdTable(_$AppDatabase db) =>
-      db.accounts.createAlias(
-        $_aliasNameGenerator(db.transactions.accountId, db.accounts.id),
-      );
+      db.accounts.createAlias('transactions__account_id__accounts__id');
 
   $$AccountsTableProcessedTableManager get accountId {
     final $_column = $_itemColumn<String>('account_id')!;
@@ -9471,9 +9431,7 @@ final class $$TransactionsTableReferences
   }
 
   static $StatementsTable _statementIdTable(_$AppDatabase db) =>
-      db.statements.createAlias(
-        $_aliasNameGenerator(db.transactions.statementId, db.statements.id),
-      );
+      db.statements.createAlias('transactions__statement_id__statements__id');
 
   $$StatementsTableProcessedTableManager? get statementId {
     final $_column = $_itemColumn<String>('statement_id');
@@ -9489,10 +9447,8 @@ final class $$TransactionsTableReferences
     );
   }
 
-  static $ImportBatchesTable _batchIdTable(_$AppDatabase db) =>
-      db.importBatches.createAlias(
-        $_aliasNameGenerator(db.transactions.batchId, db.importBatches.id),
-      );
+  static $ImportBatchesTable _batchIdTable(_$AppDatabase db) => db.importBatches
+      .createAlias('transactions__batch_id__import_batches__id');
 
   $$ImportBatchesTableProcessedTableManager? get batchId {
     final $_column = $_itemColumn<String>('batch_id');
@@ -9509,9 +9465,7 @@ final class $$TransactionsTableReferences
   }
 
   static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias(
-        $_aliasNameGenerator(db.transactions.categoryId, db.categories.id),
-      );
+      db.categories.createAlias('transactions__category_id__categories__id');
 
   $$CategoriesTableProcessedTableManager? get categoryId {
     final $_column = $_itemColumn<String>('category_id');
@@ -9529,10 +9483,7 @@ final class $$TransactionsTableReferences
 
   static $InstallmentGroupsTable _installmentGroupIdTable(_$AppDatabase db) =>
       db.installmentGroups.createAlias(
-        $_aliasNameGenerator(
-          db.transactions.installmentGroupId,
-          db.installmentGroups.id,
-        ),
+        'transactions__installment_group_id__installment_groups__id',
       );
 
   $$InstallmentGroupsTableProcessedTableManager? get installmentGroupId {
@@ -10452,7 +10403,7 @@ class $$TransactionsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$TransactionsTable, TransactionRow>(table),
                   $$TransactionsTableReferences(db, table, e),
                 ),
               )
@@ -10626,9 +10577,7 @@ final class $$MerchantRulesTableReferences
   );
 
   static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias(
-        $_aliasNameGenerator(db.merchantRules.categoryId, db.categories.id),
-      );
+      db.categories.createAlias('merchant_rules__category_id__categories__id');
 
   $$CategoriesTableProcessedTableManager? get categoryId {
     final $_column = $_itemColumn<String>('category_id');
@@ -10910,7 +10859,7 @@ class $$MerchantRulesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$MerchantRulesTable, MerchantRuleRow>(table),
                   $$MerchantRulesTableReferences(db, table, e),
                 ),
               )
@@ -11002,9 +10951,7 @@ final class $$BudgetsTableReferences
   $$BudgetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias(
-        $_aliasNameGenerator(db.budgets.categoryId, db.categories.id),
-      );
+      db.categories.createAlias('budgets__category_id__categories__id');
 
   $$CategoriesTableProcessedTableManager get categoryId {
     final $_column = $_itemColumn<String>('category_id')!;
@@ -11277,7 +11224,7 @@ class $$BudgetsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$BudgetsTable, BudgetRow>(table),
                   $$BudgetsTableReferences(db, table, e),
                 ),
               )
@@ -11561,7 +11508,16 @@ class $$AppSettingsTableTableManager
                 lastManualAccountId: lastManualAccountId,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, SettingsRow>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, SettingsRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -138,8 +138,8 @@ compilado para iOS ainda.
 
 ### Fatias
 
-- **0.1 Ambiente:** Xcode, CocoaPods e o Flutter estável atual, não o 3.35, que é
-  anterior ao suporte a UIScene (exigido de apps compilados com o SDK do iOS 27).
+- **0.1 Ambiente:** Xcode e CocoaPods. O Flutter já está no 3.50.3, com suporte a
+  UIScene (exigido de apps compilados com o SDK do iOS 27).
   `analyze` e as suítes verdes antes de criar `ios/`. Testar no iPhone físico, por
   causa da memória do Mac.
 - **0.2 Banco cifrado (portão):** se o SQLCipher não carregar em debug **e**

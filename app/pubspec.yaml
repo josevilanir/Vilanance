@@ -15,8 +15,7 @@ dependencies:
   statement_parser:
     path: ../packages/statement_parser
   drift: ^2.29.0
-  sqlcipher_flutter_libs: ^0.6.8
-  sqlite3: ^2.9.4
+  sqlite3: ^3.9.3
   path_provider: ^2.1.5
   path: ^1.9.1
   flutter_secure_storage: ^10.3.4

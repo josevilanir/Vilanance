@@ -2,14 +2,12 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
 
-import '../support/test_database.dart';
 import 'generated/schema.dart';
 
 void main() {
   late SchemaVerifier verifier;
 
   setUpAll(() {
-    useHostSqlite();
     verifier = SchemaVerifier(GeneratedHelper());
   });
 

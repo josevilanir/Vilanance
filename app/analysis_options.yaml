@@ -5,10 +5,15 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+  errors:
+    # Migração para material_ui fica para outra tarefa.
+    deprecated_member_use: ignore
   exclude:
     - "**/*.g.dart"
     # Gerado por `drift_dev schema generate` para o teste de migração.
     - "test/database/generated/**"
+    - build/**
+    - android/**
 
 linter:
   rules:

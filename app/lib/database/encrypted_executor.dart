@@ -3,11 +3,11 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
-import 'package:sqlite3/open.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 const _keyName = 'vilanance.db.key';
 const _fileName = 'vilanance.db';
@@ -31,19 +31,17 @@ Future<QueryExecutor> openEncryptedExecutor({
 
   return NativeDatabase.createInBackground(
     file,
-    isolateSetup: _useSqlCipher,
-    setup: (db) {
-      if (db.select('PRAGMA cipher_version;').isEmpty) {
-        throw CipherUnavailableException();
-      }
-      // Chave bruta em hex: dispensa o PBKDF2 do SQLCipher a cada abertura.
-      db.execute("PRAGMA key = \"x'$key'\";");
-    },
+    setup: (db) => configureCipher(db, key),
   );
 }
 
-Future<void> _useSqlCipher() async {
-  open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
+@visibleForTesting
+void configureCipher(Database db, String key) {
+  if (db.select('PRAGMA cipher_version;').isEmpty) {
+    throw CipherUnavailableException();
+  }
+  // Chave bruta em hex: dispensa o PBKDF2 do SQLCipher a cada abertura.
+  db.execute("PRAGMA key = \"x'$key'\";");
 }
 
 Future<String> _loadOrCreateKey(FlutterSecureStorage storage) async {
