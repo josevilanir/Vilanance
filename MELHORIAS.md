@@ -167,6 +167,15 @@ compilado para iOS ainda.
   liberam o próximo `pick`.
 - **0.4 Segurança (R13):** Face ID com textos em pt-BR e cobertura da tela no
   seletor de apps.
+  Em 2026-12-19 pronta **no simulador** (iPhone 17, Face ID inscrito): rosto certo
+  abre, rosto errado mantém o T00, sair com o prompt aberto e voltar não trava, e o
+  rebloqueio após 30 s pede o rosto de novo. Arquivo que chega com o app bloqueado ou
+  em segundo plano só é lido depois da volta e do desbloqueio. A cobertura
+  (`PrivacyCover.swift`) esconde os valores no seletor de apps, em claro e escuro e
+  com o seletor de arquivos aberto. Ao perder o foco ela também fecha o teclado, que
+  o iOS desenha acima de qualquer janela do app: na volta é preciso tocar no campo de
+  novo. Sem código no aparelho, o app abre sem pedir nada, como no Android. As cores
+  da cobertura repetem as de `tokens.dart` e mudam à mão se o tema mudar.
 - **0.5 Telas e documentos:** áreas seguras, gesto de voltar e teclado numérico
   (no iOS não tem tecla "concluir"). Atualizar a spec (plataforma, R13.3 por
   sistema, roadmap) e o `CLAUDE.md`.
@@ -185,9 +194,11 @@ compilado para iOS ainda.
 - Fatia 0.3, ainda sem prova: no iPhone físico; o menu "Compartilhar > Vilanance"
   do Arquivos e dos apps dos bancos (o simulador foi exercitado por `simctl
   openurl`, que entra pelo mesmo caminho da cena, sem tocar o menu); arquivos
-  reais do Nubank e do BB (só sintéticos); chegada de arquivo com o app bloqueado
-  por biometria (R13, fatia 0.4); arquivo acima de 5 MB pela interface (só teste
-  unitário).
+  reais do Nubank e do BB (só sintéticos); arquivo acima de 5 MB pela interface (só
+  teste unitário).
+- Fatia 0.4, ainda sem prova: Face ID e cobertura no iPhone físico; nenhum teste
+  automático cobre as chamadas a `super` do `SceneDelegate`, das quais dependem o
+  rebloqueio e o reenvio do Face ID (só o roteiro no simulador).
 - Se a conta gratuita aceita App Groups, necessário à fatia 3A-iOS.
 
 ### Pronto quando

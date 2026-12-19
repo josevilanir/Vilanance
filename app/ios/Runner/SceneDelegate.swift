@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
+  let cover = PrivacyCover()
 
   override func scene(
     _ scene: UIScene, willConnectTo session: UISceneSession,
@@ -14,5 +15,15 @@ class SceneDelegate: FlutterSceneDelegate {
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     super.scene(scene, openURLContexts: URLContexts)
     StatementFilesChannel.shared.open(URLContexts.map(\.url))
+  }
+
+  override func sceneWillResignActive(_ scene: UIScene) {
+    if let windowScene = scene as? UIWindowScene { cover.show(in: windowScene) }
+    super.sceneWillResignActive(scene)
+  }
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    super.sceneDidBecomeActive(scene)
+    cover.hide()
   }
 }
