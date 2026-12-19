@@ -11,6 +11,11 @@ para que nada conte duas vezes.
   idênticos; leia com `unzip -p "design/Uso_Diario.zip" "Uso Diário.dc.html"`).
   São anteriores à última revisão da spec — não têm "+ Lançar" central, bloco
   "Acompanhados" nem a etapa Conciliar. Visual vem do protótipo; fluxo vem da spec.
+- **Design v0.2 (visual a implementar, substitui o brutalista):**
+  `design/v0.2-calmo/` (README com tokens e decisões; canvas
+  https://claude.ai/artifact/G9N9C5woTbWVF7eF4itgjs). Início, Extrato e Ajustes
+  vêm dele; telas ainda não desenhadas (T05, T06, T13, filtros avançados) seguem
+  a mesma linguagem e os zips só valem como fluxo.
 - **Plano e progresso:** `MELHORIAS.md`. Lições: `tasks/lessons.md`.
 
 ## Stack real

@@ -43,6 +43,14 @@ atacar estes dois pontos:
 
 ## Decisões já fechadas (não reabrir sem pedir)
 
+- **Design de referência:** `design/v0.2-calmo/` (direção "Calmo", aprovada em
+  2026-12-18; README com tokens e decisões). Tokens, `CategoryBadge`, cards,
+  barras, barra flutuante + FAB e o **Extrato com filtros** (tipo segmentado,
+  categorias em badges roláveis, contas em pílulas, botão de filtros avançados)
+  saem dele. Onde o mock diverge do texto das fatias, **vale o mock**: o `VCard`
+  leva sombra difusa mínima (não "sem sombra") e o T03 troca os chips de filtro
+  por esse arranjo. A spec (T02, T03, T07) é atualizada na fatia correspondente.
+
 - **Barra inferior:** **3 abas** — `Início · Extrato · Ajustes` — + **FAB "+"**
   sempre visível acima da barra nas 3 abas.
   - `Extrato` é a tela T03 (Transações).

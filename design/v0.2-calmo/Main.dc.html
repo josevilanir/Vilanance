@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+.root{--bg:#F6F5F1;--cd:#FFFFFF;--tx:#1B1F1D;--t2:#5E6561;--ln:#E9E7E0;--tr:#ECEAE3;--ot:#B7BBB5;--pos:#0A7048;--wn:#8A5A0B;--wnb:#D99A2B;--ng:#B83A33;--ngb:#D4524A;--sh:0 1px 2px rgba(27,31,29,.04),0 10px 28px rgba(27,31,29,.06);--bgl:.95;--bgc:.045;--fgl:.42;--fgc:.12;--dl:.62;--sl:.5;--slf:#fff;--acf:var(--ac);--onac:#fff;--ac2:color-mix(in oklab,var(--acf) 11%,transparent)}
+.root.dark{--bg:#0F1211;--cd:#171B1A;--tx:#EDF1EF;--t2:#A4ADA9;--ln:#242A28;--tr:#262D2B;--ot:#4A524F;--pos:#5FD39C;--wn:#EBBB62;--wnb:#E0A63F;--ng:#FF8F86;--ngb:#E5675E;--sh:none;--bgl:.32;--bgc:.06;--fgl:.86;--fgc:.1;--dl:.76;--sl:.74;--slf:#0B1110;--acf:color-mix(in oklab,var(--ac) 52%,#fff);--onac:#04201A}
+.bd{background:oklch(var(--bgl) var(--bgc) var(--h));color:oklch(var(--fgl) var(--fgc) var(--h))}
+.hit{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input::placeholder{color:var(--t2);opacity:1}
+</style>
+</helmet>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-chl" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="i-chr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-chd" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.3 7.6A17 17 0 0 0 2 12s3.6 6 10 6c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol><symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v6a2 2 0 0 1-2 2M17 21V3c-2.2 1.2-3 4-3 7v3h3"/></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16v-5l2-5h10l2 5v5M3 16h18M7 16v2.5M17 16v2.5M7.5 12.5h.01M16.5 12.5h.01"/></symbol><symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5a4.9 4.9 0 0 1-7-7l7-7a4.9 4.9 0 0 1 7 7zM8.5 8.5l7 7"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.5-4.5"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8M4 13v6h16v-6M4 13h5l1 2h4l1-2h5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12"/><circle cx="16" cy="13.5" r="1"/></symbol></defs></svg>
+<div class="root {{themeClass}}" style="--ac:{{accent}};position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'Hanken Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums">
+<div style="padding:52px 20px 0"><header style="display:flex;align-items:center;justify-content:space-between;height:48px">
+<div style="display:flex;align-items:center">
+<button class="hit" aria-label="Mês anterior" style="width:40px;color:var(--t2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-chl"/></svg></button>
+<h1 style="margin:0;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em">Dezembro</h1>
+<button class="hit" aria-label="Próximo mês" style="width:40px;justify-content:flex-end;color:var(--t2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-chr"/></svg></button>
+</div>
+<div style="display:flex;align-items:center;gap:2px">
+<a href="Ajustes.dc.html" class="hit" aria-label="Cobertura: 2 de 4 extratos recebidos"><span style="height:32px;padding:0 12px;border-radius:16px;background:var(--ac2);color:var(--acf);font-size:13px;font-weight:600;display:inline-flex;align-items:center">2/4 extratos</span></a>
+<button class="hit" aria-label="Ocultar valores" style="width:44px;justify-content:center;color:var(--t2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-eye"/></svg></button>
+</div>
+</header><section style="background:var(--cd);border:1px solid var(--ln);border-radius:24px;padding:20px;box-shadow:var(--sh);margin-top:8px;padding:20px 20px 12px">
+<div style="font-size:14px;line-height:20px;color:var(--t2)">Gastos em dezembro · parcial</div>
+<div style="font-size:40px;line-height:48px;font-weight:600;letter-spacing:-.02em;margin-top:2px">R$ 4.218,60</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px">
+<div><div style="font-size:13px;line-height:18px;color:var(--t2)">Entradas</div><div style="font-size:18px;line-height:24px;font-weight:600;color:var(--pos)">+R$ 6.850,00</div></div>
+<div><div style="font-size:13px;line-height:18px;color:var(--t2)">Saldo</div><div style="font-size:18px;line-height:24px;font-weight:600">R$ 2.631,40</div></div>
+</div>
+<svg viewBox="0 0 310 104" width="100%" height="104" role="img" aria-label="Gasto acumulado do mês até o dia 18 e projeção até o fim de dezembro" style="display:block;margin-top:14px;overflow:visible">
+<path d="M0 98H310" style="stroke:var(--ln)" stroke-width="1"/>
+<sc-if value="{{vsPrev}}" hint-placeholder-val="{{ false }}"><polyline points="0,95 41,93 52,73 93,67 124,56 165,44 217,35 258,24 304,14" fill="none" style="stroke:var(--ot)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></sc-if>
+<polygon points="0,95.5 10.3,94.5 20.7,93.9 31,92.8 41.3,75.3 51.7,74.3 62,72.6 72.3,71.2 82.7,68.8 93,68 103.3,65.5 113.6,64.4 124,59.9 134.3,57.7 144.6,55.5 155,50.1 165.3,47.3 175.6,44.9 175.6,98 0,98" style="fill:var(--acf);opacity:.1"/>
+<polyline points="0,95.5 10.3,94.5 20.7,93.9 31,92.8 41.3,75.3 51.7,74.3 62,72.6 72.3,71.2 82.7,68.8 93,68 103.3,65.5 113.6,64.4 124,59.9 134.3,57.7 144.6,55.5 155,50.1 165.3,47.3 175.6,44.9" fill="none" style="stroke:var(--acf)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M175.6 44.9 L304 10" fill="none" style="stroke:var(--acf)" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" opacity=".7"/>
+<path d="M175.6 54V98" style="stroke:var(--ln)" stroke-width="1"/>
+<circle cx="175.6" cy="44.9" r="5" style="fill:var(--cd);stroke:var(--acf)" stroke-width="2.5"/>
+<text x="175.6" y="30" text-anchor="middle" font-size="11" font-weight="600" style="fill:var(--t2)">hoje, dia 18</text>
+</svg>
+<div style="display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--t2);margin-top:4px"><span>1 dez</span><span>15</span><span>31 dez</span></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+<div><div style="font-size:13px;line-height:18px;color:var(--t2)">Nesse ritmo, até 31/12</div><div style="font-size:16px;line-height:22px;font-weight:600">R$ 7.265,00</div></div>
+<button class="hit" aria-pressed="{{vsPrev}}" onClick="{{toggleVs}}"><span style="height:36px;padding:0 14px;border-radius:18px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;background:{{chipBg}};border:1px solid {{chipBorder}};color:{{chipColor}}">vs mês anterior</span></button>
+</div></section><a href="Extrato.dc.html" style="display:flex;align-items:center;gap:14px;margin-top:12px;padding:14px 16px;border-radius:20px;background:var(--ac2);border:1px solid color-mix(in oklab,var(--acf) 24%,transparent)">
+<span style="width:44px;height:44px;border-radius:22px;background:var(--acf);color:var(--onac);display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-inbox"/></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:15px;line-height:20px;font-weight:600">Continuar recebimento</span><span style="display:block;font-size:13px;line-height:18px;color:var(--t2)">Nubank Cartão · 64 lançamentos lidos</span></span>
+<span style="color:var(--acf)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-chr"/></svg></span></a><section style="background:var(--cd);border:1px solid var(--ln);border-radius:24px;padding:20px;box-shadow:var(--sh);margin-top:12px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div><h2 style="margin:0;font-size:18px;line-height:24px;font-weight:600">Acompanhados</h2><div style="font-size:14px;line-height:20px;color:var(--t2)">R$ 2.328,40 de R$ 3.050,00</div></div>
+<a href="Ajustes.dc.html" class="hit" style="color:var(--acf);font-size:14px;font-weight:600">Gerenciar</a></div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 44px;align-items:center;column-gap:12px">
+<span class="bd" style="--h:350;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-bag"/></svg></span>
+<div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:15px;line-height:20px;font-weight:500">Compras</span><span style="font-size:13px;line-height:18px;font-weight:600;color:var(--ng)">109% · acima do teto</span></div>
+<div style="height:10px;border-radius:5px;background:var(--tr);margin:6px 0 4px;overflow:hidden"><div style="width:100%;height:100%;border-radius:5px;background:var(--ngb)"></div></div>
+<div style="font-size:13px;line-height:18px;color:var(--t2)">R$ 489,90 de R$ 450,00</div></div>
+<button class="hit" aria-label="Lançar em Compras" style="width:44px;justify-content:flex-end"><span style="width:32px;height:32px;border-radius:16px;background:var(--ac2);color:var(--acf);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-plus"/></svg></span></button></div>
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 44px;align-items:center;column-gap:12px">
+<span class="bd" style="--h:45;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-food"/></svg></span>
+<div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:15px;line-height:20px;font-weight:500">Restaurantes e Delivery</span><span style="font-size:13px;line-height:18px;font-weight:600;color:var(--wn)">86% · atenção</span></div>
+<div style="height:10px;border-radius:5px;background:var(--tr);margin:6px 0 4px;overflow:hidden"><div style="width:86%;height:100%;border-radius:5px;background:var(--wnb)"></div></div>
+<div style="font-size:13px;line-height:18px;color:var(--t2)">R$ 684,20 de R$ 800,00</div></div>
+<button class="hit" aria-label="Lançar em Restaurantes e Delivery" style="width:44px;justify-content:flex-end"><span style="width:32px;height:32px;border-radius:16px;background:var(--ac2);color:var(--acf);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-plus"/></svg></span></button></div>
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 44px;align-items:center;column-gap:12px">
+<span class="bd" style="--h:145;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-cart"/></svg></span>
+<div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:15px;line-height:20px;font-weight:500">Mercado</span><span style="font-size:13px;line-height:18px;font-weight:600;color:var(--t2)">67%</span></div>
+<div style="height:10px;border-radius:5px;background:var(--tr);margin:6px 0 4px;overflow:hidden"><div style="width:67%;height:100%;border-radius:5px;background:var(--acf)"></div></div>
+<div style="font-size:13px;line-height:18px;color:var(--t2)">R$ 942,30 de R$ 1.400,00</div></div>
+<button class="hit" aria-label="Lançar em Mercado" style="width:44px;justify-content:flex-end"><span style="width:32px;height:32px;border-radius:16px;background:var(--ac2);color:var(--acf);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-plus"/></svg></span></button></div>
+<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 44px;align-items:center;column-gap:12px">
+<span class="bd" style="--h:300;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-ticket"/></svg></span>
+<div style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:15px;line-height:20px;font-weight:500">Lazer</span><span style="font-size:13px;line-height:18px;font-weight:600;color:var(--t2)">53%</span></div>
+<div style="height:10px;border-radius:5px;background:var(--tr);margin:6px 0 4px;overflow:hidden"><div style="width:53%;height:100%;border-radius:5px;background:var(--acf)"></div></div>
+<div style="font-size:13px;line-height:18px;color:var(--t2)">R$ 212,00 de R$ 400,00</div></div>
+<button class="hit" aria-label="Lançar em Lazer" style="width:44px;justify-content:flex-end"><span style="width:32px;height:32px;border-radius:16px;background:var(--ac2);color:var(--acf);display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-plus"/></svg></span></button></div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;line-height:18px;color:var(--t2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-clock"/></svg>6 lançamentos aguardando fatura</div></section></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:136px;background:linear-gradient(to top,var(--bg) 45%,transparent);pointer-events:none"></div>
+<nav aria-label="Principal" style="position:absolute;left:20px;right:20px;bottom:24px;height:64px;border-radius:32px;background:var(--cd);border:1px solid var(--ln);box-shadow:var(--sh);display:flex;gap:4px;padding:5px"><a href="Main.dc.html" aria-current="page" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:26px;font-size:12px;font-weight:600;color:var(--acf);background:var(--ac2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-home"/></svg>Início</a><a href="Extrato.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:26px;font-size:12px;font-weight:500;color:var(--t2);background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-list"/></svg>Extrato</a><a href="Ajustes.dc.html" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:26px;font-size:12px;font-weight:500;color:var(--t2);background:transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-sliders"/></svg>Ajustes</a></nav>
+<button aria-label="Lançar gasto ou entrada" style="position:absolute;right:24px;bottom:100px;width:64px;height:64px;border-radius:32px;border:4px solid var(--bg);background:var(--acf);color:var(--onac);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(15,107,92,.32)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><use href="#i-plus"/></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Tema"},"accent":{"editor":"color","default":"#0F6B5C","options":["#0F6B5C","#2B5FD9","#7A4FD1","#C2562E"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { vsPrev: false }; }
+renderVals() {
+const dark = !!this.props.dark;
+const on = this.state.vsPrev;
+return {
+  themeClass: dark ? 'dark' : '',
+  accent: this.props.accent ?? '#0F6B5C',
+  vsPrev: on,
+  toggleVs: () => this.setState({ vsPrev: !on }),
+  chipBg: on ? 'var(--ac2)' : 'transparent',
+  chipBorder: on ? 'var(--acf)' : 'var(--ln)',
+  chipColor: on ? 'var(--acf)' : 'var(--t2)'
+};
+}
+}
+</script>
+</body>
+</html>
