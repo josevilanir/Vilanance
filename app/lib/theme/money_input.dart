@@ -1,4 +1,5 @@
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,6 +25,11 @@ class CentsInputFormatter extends TextInputFormatter {
 
 int parseCents(String text) =>
     int.tryParse(text.replaceAll(RegExp(r'\D'), '')) ?? 0;
+
+TapRegionCallback? get dismissNumericKeyboard =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? (_) => FocusManager.instance.primaryFocus?.unfocus()
+    : null;
 
 /// Campo de valor em reais para formulários (teto, renda de referência).
 /// Vazio = nulo.
@@ -66,6 +72,7 @@ class _MoneyFieldState extends State<MoneyField> {
       hintText: widget.hint,
       prefixText: r'R$ ',
     ),
+    onTapOutside: dismissNumericKeyboard,
     onChanged: (v) {
       final cents = parseCents(v);
       widget.onChanged(cents == 0 ? null : cents);

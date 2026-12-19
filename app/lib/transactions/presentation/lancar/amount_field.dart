@@ -65,6 +65,7 @@ class _AmountFieldState extends State<AmountField> {
                   hintStyle: text.displayLarge!.copyWith(color: c.outline),
                   errorText: widget.errorText,
                 ),
+                onTapOutside: dismissNumericKeyboard,
                 onChanged: (v) => widget.onChanged(parseCents(v)),
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -102,6 +103,9 @@ class _LancarBody extends ConsumerWidget {
         Expanded(
           child: ListView(
             key: ValueKey(form.generation),
+            keyboardDismissBehavior: defaultTargetPlatform == TargetPlatform.iOS
+                ? ScrollViewKeyboardDismissBehavior.onDrag
+                : ScrollViewKeyboardDismissBehavior.manual,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             children: [
               AmountField(

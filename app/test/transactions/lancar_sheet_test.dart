@@ -106,4 +106,127 @@ void main() {
     expect(await rows(db), hasLength(1));
     await unmountApp(tester);
   });
+
+  const keyboard = 250.0;
+  const pixelRatio = 3;
+  final amount = find.byKey(const Key('lancar-amount'));
+  final lazer = find.byKey(const Key('category-Lazer'));
+
+  void setKeyboard(WidgetTester tester, {required bool open}) {
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: open ? keyboard * pixelRatio : 0,
+    );
+  }
+
+  bool amountHasFocus(WidgetTester tester) => tester
+      .widget<EditableText>(
+        find.descendant(of: amount, matching: find.byType(EditableText)),
+      )
+      .focusNode
+      .hasFocus;
+
+  Future<void> openWithKeyboard(WidgetTester tester, AppDatabase db) async {
+    await pumpApp(tester, db);
+    await openSheet(tester);
+    setKeyboard(tester, open: true);
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+  }
+
+  testWidgets(
+    'T06 tocar no chip com o teclado aberto fecha o teclado e seleciona na primeira vez',
+    (tester) async {
+      final db = openTestDatabase();
+      await openWithKeyboard(tester, db);
+
+      final touch = await tester.startGesture(tester.getCenter(lazer));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      setKeyboard(tester, open: false);
+      await settle(tester);
+      await touch.up();
+      await settle(tester);
+
+      expect(tester.widget<ChoiceChip>(lazer).selected, isTrue);
+      await unmountApp(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'T06 no Android tocar no chip seleciona e mantém o teclado aberto',
+    (tester) async {
+      final db = openTestDatabase();
+      await openWithKeyboard(tester, db);
+
+      await tester.tap(lazer);
+      await settle(tester);
+
+      expect(tester.widget<ChoiceChip>(lazer).selected, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await unmountApp(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  Future<double> dragFromAmount(WidgetTester tester) async {
+    final list = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(amount, const Offset(0, -150));
+    await settle(tester);
+    return tester.state<ScrollableState>(list.first).position.pixels;
+  }
+
+  testWidgets(
+    'T06 arrastar a lista a partir do campo de valor fecha o teclado',
+    (tester) async {
+      final db = openTestDatabase();
+      await openWithKeyboard(tester, db);
+
+      final scrolled = await dragFromAmount(tester);
+
+      expect(scrolled, greaterThan(0));
+      expect(tester.testTextInput.isVisible, isFalse);
+      await unmountApp(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('T06 no Android arrastar a lista mantém o teclado aberto', (
+    tester,
+  ) async {
+    final db = openTestDatabase();
+    await openWithKeyboard(tester, db);
+
+    final scrolled = await dragFromAmount(tester);
+
+    expect(scrolled, greaterThan(0));
+    expect(tester.testTextInput.isVisible, isTrue);
+    await unmountApp(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets(
+    'T06 Salvar e lançar outro fecha o teclado ao tocar e devolve o foco ao novo valor',
+    (tester) async {
+      final db = openTestDatabase();
+      await pumpApp(tester, db);
+      await openSheet(tester);
+      await tester.enterText(amount, '1250');
+      await tester.tap(find.byKey(const Key('category-Compras')));
+      await settle(tester);
+      expect(tester.testTextInput.isVisible, isFalse);
+
+      await tester.tap(find.text('Salvar e lançar outro'));
+      await settle(tester);
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(await rows(db), hasLength(1));
+      expect(amountHasFocus(tester), isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await unmountApp(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }

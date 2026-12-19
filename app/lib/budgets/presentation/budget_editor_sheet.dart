@@ -119,6 +119,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                   labelText: 'Percentual das entradas',
                   suffixText: '%',
                 ),
+                onTapOutside: dismissNumericKeyboard,
                 onChanged: (v) =>
                     setState(() => _basisPoints = parseBasisPoints(v)),
               )

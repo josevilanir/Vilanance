@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/money_input.dart';
+
 /// Dia de fechamento ou de vencimento do cartão (1 a 31). T01 e T08.
 class BillingDayField extends StatelessWidget {
   const BillingDayField({
@@ -28,6 +30,7 @@ class BillingDayField extends StatelessWidget {
       final day = int.tryParse(v ?? '');
       return day == null || day < 1 || day > 31 ? 'De 1 a 31' : null;
     },
+    onTapOutside: dismissNumericKeyboard,
     onChanged: (v) => onChanged(int.tryParse(v)),
   );
 }
