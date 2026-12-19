@@ -50,7 +50,12 @@ class LancarActions extends ConsumerWidget {
       border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
     ),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        8 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

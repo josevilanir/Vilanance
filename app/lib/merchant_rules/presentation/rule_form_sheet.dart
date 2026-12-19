@@ -85,7 +85,9 @@ class _RuleFormSheetState extends ConsumerState<RuleFormSheet> {
         24,
         0,
         24,
-        24 + MediaQuery.viewInsetsOf(context).bottom,
+        24 +
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

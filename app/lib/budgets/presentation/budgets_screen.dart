@@ -77,7 +77,9 @@ class _Body extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final muted = text.bodyMedium!.copyWith(color: c.textVariant);
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: EdgeInsets.only(
+        bottom: 32 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

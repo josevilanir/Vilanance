@@ -99,7 +99,9 @@ Future<void> _showInstallments(BuildContext context, TransactionDetail d) =>
         final c = context.colors;
         return ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(
+            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             for (final p in d.installments)
               ListTile(

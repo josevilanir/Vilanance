@@ -30,10 +30,14 @@ Future<void> pumpApp(
   StatementFileSource? files,
   DeviceAuthenticator? authenticator,
   bool onboarded = true,
+  double bottomInset = 0,
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = const Size(412 * 3, 915 * 3);
   tester.view.devicePixelRatio = 3;
+  final inset = FakeViewPadding(bottom: bottomInset * 3);
+  tester.view.padding = inset;
+  tester.view.viewPadding = inset;
   addTearDown(tester.view.reset);
   _db = db;
   // Teste que falhou antes do unmountApp deixa o banco aberto de propósito:
