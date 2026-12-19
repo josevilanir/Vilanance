@@ -79,88 +79,89 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
         widget.data.percentOverIncomeWith(category.id, _basisPoints!);
     final target = _target;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        0,
-        24,
-        24 +
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Teto de ${category.name}', style: text.titleLarge),
-          const SizedBox(height: 16),
-          SegmentedButton<BudgetKind>(
-            segments: const [
-              ButtonSegment(
-                value: BudgetKind.percentOfIncome,
-                label: Text('Percentual'),
-              ),
-              ButtonSegment(
-                value: BudgetKind.fixedAmount,
-                label: Text('Valor fixo'),
-              ),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (s) => setState(() => _kind = s.single),
-          ),
-          const SizedBox(height: 16),
-          if (_percentMode)
-            TextField(
-              key: const Key('teto-percentual'),
-              controller: _percent,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Percentual das entradas',
-                suffixText: '%',
-              ),
-              onChanged: (v) =>
-                  setState(() => _basisPoints = parseBasisPoints(v)),
-            )
-          else
-            MoneyField(
-              key: const Key('teto-valor'),
-              cents: _cents,
-              label: 'Valor por mês',
-              onChanged: (cents) => setState(() => _cents = cents),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Teto de ${category.name}', style: text.titleLarge),
+            const SizedBox(height: 16),
+            SegmentedButton<BudgetKind>(
+              segments: const [
+                ButtonSegment(
+                  value: BudgetKind.percentOfIncome,
+                  label: Text('Percentual'),
+                ),
+                ButtonSegment(
+                  value: BudgetKind.fixedAmount,
+                  label: Text('Valor fixo'),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (s) => setState(() => _kind = s.single),
             ),
-          const SizedBox(height: 8),
-          if (conversion != null) Text(conversion, style: text.bodyMedium),
-          if (overIncome)
+            const SizedBox(height: 16),
+            if (_percentMode)
+              TextField(
+                key: const Key('teto-percentual'),
+                controller: _percent,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Percentual das entradas',
+                  suffixText: '%',
+                ),
+                onChanged: (v) =>
+                    setState(() => _basisPoints = parseBasisPoints(v)),
+              )
+            else
+              MoneyField(
+                key: const Key('teto-valor'),
+                cents: _cents,
+                label: 'Valor por mês',
+                onChanged: (cents) => setState(() => _cents = cents),
+              ),
+            const SizedBox(height: 8),
+            if (conversion != null) Text(conversion, style: text.bodyMedium),
+            if (overIncome)
+              Text(
+                'Os tetos em % passam de 100% das entradas.',
+                style: text.bodySmall!.copyWith(color: c.warning),
+              ),
+            const SizedBox(height: 8),
             Text(
-              'Os tetos em % passam de 100% das entradas.',
-              style: text.bodySmall!.copyWith(color: c.warning),
+              average == null
+                  ? 'Sem meses anteriores para calcular a média.'
+                  : 'Média dos últimos 3 meses: ${formatBrl(average)}',
+              style: muted,
             ),
-          const SizedBox(height: 8),
-          Text(
-            average == null
-                ? 'Sem meses anteriores para calcular a média.'
-                : 'Média dos últimos 3 meses: ${formatBrl(average)}',
-            style: muted,
-          ),
-          Text(
-            'Vale a partir de ${monthName(widget.data.month)}. '
-            'Os meses anteriores não mudam.',
-            style: muted,
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: target == null || target.value <= 0
-                ? null
-                : () => _run((s) => s.setBudget(category.id, target)),
-            child: const Text('Salvar teto'),
-          ),
-          if (widget.line.budget != null)
-            TextButton(
-              onPressed: () => _run((s) => s.clearBudget(category.id)),
-              child: const Text('Sem teto'),
+            Text(
+              'Vale a partir de ${monthName(widget.data.month)}. '
+              'Os meses anteriores não mudam.',
+              style: muted,
             ),
-        ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: target == null || target.value <= 0
+                  ? null
+                  : () => _run((s) => s.setBudget(category.id, target)),
+              child: const Text('Salvar teto'),
+            ),
+            if (widget.line.budget != null)
+              TextButton(
+                onPressed: () => _run((s) => s.clearBudget(category.id)),
+                child: const Text('Sem teto'),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -81,72 +81,73 @@ class _RuleFormSheetState extends ConsumerState<RuleFormSheet> {
     final category = all.where((c) => c.id == _categoryId).firstOrNull;
     final error = _error;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        0,
-        24,
-        24 +
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Editar regra', style: text.titleLarge),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('regra-padrao'),
-            controller: _pattern,
-            decoration: const InputDecoration(labelText: 'Texto na fatura'),
-          ),
-          const SizedBox(height: 8),
-          ChoiceChipsRow<RuleMatchType>(
-            values: const [
-              RuleMatchType.contains,
-              RuleMatchType.startsWith,
-              RuleMatchType.exact,
-            ],
-            selected: _matchType,
-            label: matchTypeLabel,
-            onSelected: (v) => setState(() => _matchType = v),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('regra-nome'),
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Nome limpo'),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CategorySquare(hue: category?.colorHue),
-            title: const Text('Categoria'),
-            subtitle: Text(category?.name ?? 'Nenhuma'),
-            onTap: () => _pickCategory(active),
-          ),
-          if (error != null)
-            Text(
-              error,
-              style: text.bodySmall!.copyWith(color: context.colors.danger),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Editar regra', style: text.titleLarge),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('regra-padrao'),
+              controller: _pattern,
+              decoration: const InputDecoration(labelText: 'Texto na fatura'),
             ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () => _run(
-              (s) => s.update(
-                widget.rule.id,
-                pattern: _pattern.text,
-                matchType: _matchType,
-                cleanName: _name.text,
-                categoryId: _categoryId,
+            const SizedBox(height: 8),
+            ChoiceChipsRow<RuleMatchType>(
+              values: const [
+                RuleMatchType.contains,
+                RuleMatchType.startsWith,
+                RuleMatchType.exact,
+              ],
+              selected: _matchType,
+              label: matchTypeLabel,
+              onSelected: (v) => setState(() => _matchType = v),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('regra-nome'),
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nome limpo'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CategorySquare(hue: category?.colorHue),
+              title: const Text('Categoria'),
+              subtitle: Text(category?.name ?? 'Nenhuma'),
+              onTap: () => _pickCategory(active),
+            ),
+            if (error != null)
+              Text(
+                error,
+                style: text.bodySmall!.copyWith(color: context.colors.danger),
               ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => _run(
+                (s) => s.update(
+                  widget.rule.id,
+                  pattern: _pattern.text,
+                  matchType: _matchType,
+                  cleanName: _name.text,
+                  categoryId: _categoryId,
+                ),
+              ),
+              child: const Text('Salvar'),
             ),
-            child: const Text('Salvar'),
-          ),
-          TextButton(
-            onPressed: () => _run((s) => s.delete(widget.rule.id)),
-            child: const Text('Excluir regra'),
-          ),
-        ],
+            TextButton(
+              onPressed: () => _run((s) => s.delete(widget.rule.id)),
+              child: const Text('Excluir regra'),
+            ),
+          ],
+        ),
       ),
     );
   }

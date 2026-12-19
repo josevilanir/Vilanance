@@ -26,6 +26,27 @@ const screenWidth = 412.0;
 const installmentLabel = 'Geladeira 1/3';
 const ruleLabel = 'Exato “BAR DO JOAO” → Bar do João';
 
+typedef ScreenSize = ({
+  String name,
+  double width,
+  double height,
+  double indicator,
+  double keyboard,
+});
+
+const screenSizes = <ScreenSize>[
+  (name: '375x667', width: 375, height: 667, indicator: 0, keyboard: 260),
+  (name: '375x812', width: 375, height: 812, indicator: 34, keyboard: 336),
+  (name: '360x640', width: 360, height: 640, indicator: 48, keyboard: 260),
+];
+
+const saveButtons = <String, String>{
+  'T12 editor de teto': 'Salvar teto',
+  'T08 conta': 'Salvar',
+  'T10 regra': 'Salvar',
+  'T09 categoria': 'Salvar',
+};
+
 typedef Opener = Future<void> Function(WidgetTester tester);
 
 typedef SafeAreaCase = ({
@@ -129,6 +150,21 @@ void main() {
 
   double screenHeight(WidgetTester tester) =>
       tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+  Future<void> resize(
+    WidgetTester tester,
+    ScreenSize size, {
+    required bool keyboardOpen,
+  }) async {
+    final indicatorPx = FakeViewPadding(bottom: size.indicator * 3);
+    tester.view.physicalSize = Size(size.width * 3, size.height * 3);
+    tester.view.viewPadding = indicatorPx;
+    tester.view.padding = keyboardOpen ? FakeViewPadding.zero : indicatorPx;
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: keyboardOpen ? size.keyboard * 3 : 0,
+    );
+    await settle(tester);
+  }
 
   Future<void> tapAndSettle(WidgetTester tester, Finder target) async {
     await tester.tap(target);
@@ -314,6 +350,56 @@ void main() {
         await unmountApp(tester);
       },
     );
+  }
+
+  final scrollableSheets = sheets.where((c) => saveButtons.containsKey(c.name));
+
+  for (final c in scrollableSheets) {
+    for (final size in screenSizes) {
+      testWidgets(
+        '${c.name} em ${size.name}: com o teclado aberto não estoura e o '
+        'Salvar fica alcançável rolando',
+        (tester) async {
+          await start(tester);
+          await c.open(tester);
+
+          await resize(tester, size, keyboardOpen: true);
+
+          expect(tester.takeException(), isNull);
+          await scrollToEnd(tester, inSheet(SingleChildScrollView));
+          final save = find.widgetWithText(FilledButton, saveButtons[c.name]!);
+          expect(
+            tester.getRect(save).bottom,
+            lessThanOrEqualTo(screenHeight(tester) - size.keyboard),
+          );
+          expect(save.hitTestable(), findsOneWidget);
+          await unmountApp(tester);
+        },
+      );
+
+      testWidgets(
+        '${c.name} em ${size.name}: com o teclado fechado a folha tem o '
+        'tamanho do conteúdo',
+        (tester) async {
+          await start(tester);
+          await c.open(tester);
+
+          await resize(tester, size, keyboardOpen: false);
+
+          expect(tester.takeException(), isNull);
+          for (final scrollable in tester.stateList<ScrollableState>(
+            inSheet(Scrollable),
+          )) {
+            expect(scrollable.position.maxScrollExtent, 0);
+          }
+          expect(
+            screenHeight(tester) - tester.getRect(c.last()).bottom,
+            closeTo(24 + size.indicator, 0.01),
+          );
+          await unmountApp(tester);
+        },
+      );
+    }
   }
 
   testWidgets('T04 arrastar da borda esquerda volta para a lista', (

@@ -79,76 +79,82 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     final text = Theme.of(context).textTheme;
     final error = _error;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        0,
-        24,
-        24 +
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(_isNew ? 'Nova conta' : 'Editar conta', style: text.titleLarge),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('conta-nome'),
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Nome'),
-          ),
-          const SizedBox(height: 16),
-          ChoiceChipsRow<Institution>(
-            values: const [
-              Institution.nubank,
-              Institution.bancoDoBrasil,
-              Institution.other,
-            ],
-            selected: _institution,
-            label: institutionLabel,
-            onSelected: _isNew ? (v) => setState(() => _institution = v) : null,
-          ),
-          const SizedBox(height: 8),
-          ChoiceChipsRow<AccountKind>(
-            values: const [AccountKind.creditCard, AccountKind.checking],
-            selected: _kind,
-            label: accountKindLabel,
-            onSelected: _isNew ? (v) => setState(() => _kind = v) : null,
-          ),
-          if (_isCard)
-            Row(
-              children: [
-                Expanded(
-                  child: BillingDayField(
-                    key: const Key('conta-fechamento'),
-                    label: 'Fecha dia',
-                    initial: _closingDay,
-                    onChanged: (d) => _closingDay = d,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: BillingDayField(
-                    key: const Key('conta-vencimento'),
-                    label: 'Vence dia',
-                    initial: _dueDay,
-                    onChanged: (d) => _dueDay = d,
-                  ),
-                ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _isNew ? 'Nova conta' : 'Editar conta',
+              style: text.titleLarge,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('conta-nome'),
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nome'),
+            ),
+            const SizedBox(height: 16),
+            ChoiceChipsRow<Institution>(
+              values: const [
+                Institution.nubank,
+                Institution.bancoDoBrasil,
+                Institution.other,
               ],
+              selected: _institution,
+              label: institutionLabel,
+              onSelected: _isNew
+                  ? (v) => setState(() => _institution = v)
+                  : null,
             ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                error,
-                style: text.bodySmall!.copyWith(color: context.colors.danger),
+            const SizedBox(height: 8),
+            ChoiceChipsRow<AccountKind>(
+              values: const [AccountKind.creditCard, AccountKind.checking],
+              selected: _kind,
+              label: accountKindLabel,
+              onSelected: _isNew ? (v) => setState(() => _kind = v) : null,
+            ),
+            if (_isCard)
+              Row(
+                children: [
+                  Expanded(
+                    child: BillingDayField(
+                      key: const Key('conta-fechamento'),
+                      label: 'Fecha dia',
+                      initial: _closingDay,
+                      onChanged: (d) => _closingDay = d,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: BillingDayField(
+                      key: const Key('conta-vencimento'),
+                      label: 'Vence dia',
+                      initial: _dueDay,
+                      onChanged: (d) => _dueDay = d,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('Salvar')),
-        ],
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  error,
+                  style: text.bodySmall!.copyWith(color: context.colors.danger),
+                ),
+              ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _save, child: const Text('Salvar')),
+          ],
+        ),
       ),
     );
   }

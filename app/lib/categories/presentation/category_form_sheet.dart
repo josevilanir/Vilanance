@@ -90,63 +90,67 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
         category != null && (category.systemKey?.canBeArchived ?? true);
     final error = _error;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        0,
-        24,
-        24 +
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            category == null ? 'Nova categoria' : 'Editar categoria',
-            style: text.titleLarge,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('categoria-nome'),
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Nome'),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: [
-              for (final hue in categoryHues)
-                IconButton(
-                  tooltip: hue == null ? 'Cinza' : 'Cor $hue',
-                  isSelected: hue == _hue,
-                  onPressed: () => setState(() => _hue = hue),
-                  icon: CategorySquare(hue: hue),
-                  selectedIcon: Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: context.colors.text, width: 2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    padding: const EdgeInsets.all(2),
-                    child: CategorySquare(hue: hue),
-                  ),
-                ),
-            ],
-          ),
-          if (error != null)
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          0,
+          24,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              error,
-              style: text.bodySmall!.copyWith(color: context.colors.danger),
+              category == null ? 'Nova categoria' : 'Editar categoria',
+              style: text.titleLarge,
             ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('Salvar')),
-          if (archivable)
-            TextButton(
-              onPressed: () => _run((s) => s.archive(category.id)),
-              child: const Text('Arquivar'),
+            const SizedBox(height: 16),
+            TextField(
+              key: const Key('categoria-nome'),
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nome'),
             ),
-        ],
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final hue in categoryHues)
+                  IconButton(
+                    tooltip: hue == null ? 'Cinza' : 'Cor $hue',
+                    isSelected: hue == _hue,
+                    onPressed: () => setState(() => _hue = hue),
+                    icon: CategorySquare(hue: hue),
+                    selectedIcon: Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: context.colors.text,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: CategorySquare(hue: hue),
+                    ),
+                  ),
+              ],
+            ),
+            if (error != null)
+              Text(
+                error,
+                style: text.bodySmall!.copyWith(color: context.colors.danger),
+              ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _save, child: const Text('Salvar')),
+            if (archivable)
+              TextButton(
+                onPressed: () => _run((s) => s.archive(category.id)),
+                child: const Text('Arquivar'),
+              ),
+          ],
+        ),
       ),
     );
   }
