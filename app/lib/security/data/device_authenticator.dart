@@ -24,7 +24,10 @@ abstract interface class DeviceAuthenticator {
 
 /// BiometricPrompt via `local_auth`, aceitando o PIN do aparelho (R13.1).
 class LocalDeviceAuthenticator implements DeviceAuthenticator {
-  final _auth = LocalAuthentication();
+  LocalDeviceAuthenticator({LocalAuthentication? auth})
+    : _auth = auth ?? LocalAuthentication();
+
+  final LocalAuthentication _auth;
 
   @override
   Future<AuthOutcome> authenticate() async {
