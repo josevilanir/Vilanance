@@ -179,6 +179,19 @@ compilado para iOS ainda.
 - **0.5 Telas e documentos:** áreas seguras, gesto de voltar e teclado numérico
   (no iOS não tem tecla "concluir"). Atualizar a spec (plataforma, R13.3 por
   sistema, roadmap) e o `CLAUDE.md`.
+  Em 2026-12-19 pronta **no simulador** (iPhone 17, 402x874 pt, Face ID inscrito,
+  em claro e escuro, instalada por cima do build de `5b81671`): os rótulos dos
+  chips do T06 aparecem legíveis, com o selecionado em destaque (`4c0c01c`); o
+  "Salvar" das folhas de conta, categoria e teto termina 24 pt acima da faixa do
+  indicador com o teclado fechado (`a162597`) e sobe para cima do teclado quando ele
+  abre (`d21f5b7`); no T06 o toque
+  num chip fecha o teclado e seleciona na primeira vez, e o toque fora do campo de
+  valor o fecha (`5b81671`); o gesto de voltar da borda esquerda leva do T04 à lista,
+  em claro e escuro. A spec passa a dizer Android e iOS em plataforma, importação e
+  proteção, com R13.3 por sistema e o iOS fora do "Futuro"; o `CLAUDE.md` traz o
+  build do iOS. Comentários de `statement_file_source.dart` e
+  `device_authenticator.dart` citam os dois sistemas. Sem prova nesta fatia: ver
+  "Em aberto".
 
 ### Limites da conta gratuita
 
@@ -199,6 +212,23 @@ compilado para iOS ainda.
 - Fatia 0.4, ainda sem prova: Face ID e cobertura no iPhone físico; nenhum teste
   automático cobre as chamadas a `super` do `SceneDelegate`, das quais dependem o
   rebloqueio e o reenvio do Face ID (só o roteiro no simulador).
+- Fatia 0.5, ainda sem prova: tudo no iPhone físico (teclado, indicador e gesto de
+  voltar do aparelho real); o toque fora fechando o teclado nos campos de dinheiro e
+  dia do cartão (só o valor do T06 foi tocado; o campo do teto abriu o teclado
+  numérico, mas o toque fora não foi exercitado) e o arrastar da lista do T06; a
+  folha de regra, o seletor de escolha (`choice_sheet`), as telas de leitura e o T13
+  (só conta, categoria e teto foram vistos; a regra do usuário nasce de um ajuste e
+  não havia como abri-la pelo roteiro); o gesto de voltar do recebimento (só em
+  teste de widget); o estouro lateral do T06 em 375 e 360 pt (nenhuma faixa de
+  estouro nas capturas de 402 pt, mas não se mediu nas larguras menores); o tamanho
+  de fonte do sistema acima do padrão. O banco do simulador tinha dados de
+  desenvolvimento e o roteiro acrescentou lançamentos de R$ 12,34.
+- Sem dono: um erro inesperado ao abrir o arquivo recebido em `SharedFileListener`
+  perde o arquivo em silêncio. `takeShared` só trata `StatementFileException`; outro
+  erro sai sem captura do callback, e em `_drain` o arquivo já saiu da fila quando
+  `_receive` lança. E `_failed` imprime o erro bruto (`$error`) na mensagem: no
+  Android ele pode ser o texto da exceção nativa (`MainActivity.kt`), em vez de uma
+  frase própria.
 - Se a conta gratuita aceita App Groups, necessário à fatia 3A-iOS.
 
 ### Pronto quando

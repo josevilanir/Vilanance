@@ -15,7 +15,7 @@ class StatementFileException implements Exception {
   String toString() => message;
 }
 
-/// Fronteira com o Android: escolher um arquivo e receber o que
+/// Fronteira com o Android e o iOS: escolher um arquivo e receber o que
 /// veio do share sheet. Os testes trocam por um falso.
 abstract interface class StatementFileSource {
   /// Abre o seletor de arquivos. Nulo se a pessoa voltou sem escolher.

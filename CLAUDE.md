@@ -1,6 +1,6 @@
 # Vilanance
 
-App Android de finanças pessoais, **100% offline**: a pessoa lança à mão só os
+App Android e iOS de finanças pessoais, **100% offline**: a pessoa lança à mão só os
 gastos que quer controlar ("acompanhados") e, no fechamento, recebe a fatura /
 extrato do banco (CSV/OFX, Nubank e Banco do Brasil); o app **concilia** os dois
 para que nada conte duas vezes.
@@ -22,7 +22,7 @@ para que nada conte duas vezes.
 
 | Parte | Tecnologia |
 | --- | --- |
-| App | Flutter 3.50.3 / Dart 3.14, Android only (`app/`) |
+| App | Flutter 3.50.3 / Dart 3.14, Android e iOS (`app/`); o iOS só no iPhone do dono, com conta Apple gratuita e sem App Store; Swift nativo em `app/ios/Runner/` |
 | Estado | Riverpod |
 | Banco | Drift + SQLCipher (do `sqlite3` 3.x, ligado por `hooks.user_defines` no `pubspec.yaml` raiz); chave de 32 bytes no `flutter_secure_storage` |
 | Leitura de arquivos | `packages/statement_parser` — Dart puro |
@@ -59,6 +59,22 @@ APK para o celular, dentro de `app/`: `flutter build apk --release` e depois
 - A assinatura vem de `app/android/key.properties` (`storeFile`, `storePassword`,
   `keyAlias`, `keyPassword`), fora do git. Sem ele o APK sai sem assinatura e não
   instala. Perder a chave obriga a desinstalar o app, o que apaga o banco.
+
+iOS (simulador), dentro de `app/`: `flutter build ios --simulator` e depois
+`xcrun simctl install <udid> build/ios/iphonesimulator/Runner.app` (o `<udid>` sai
+de `xcrun simctl list devices`). Instalar por cima preserva o banco; desinstalar
+apaga. Os dois passos foram executados no iPhone 17 do simulador.
+
+- Exige o Xcode com a licença aceita. Não rode o build do Xcode junto com as
+  suítes de teste (Mac de 8 GB). Um simulador por vez.
+- O Face ID do simulador não persiste: depois de reiniciar, inscreva de novo
+  (`xcrun simctl spawn <udid> notifyutil -s com.apple.BiometricKit.enrollmentChanged 1`
+  e `-p` na mesma chave). Rosto certo/errado: notificações Darwin
+  `com.apple.BiometricKit_Sim.pearl.match` e `.nomatch`.
+- Aparelho: o build em release **nunca rodou num iPhone físico** (só um build sem
+  assinatura, nunca executado). O projeto não tem `DEVELOPMENT_TEAM`: o time da
+  conta gratuita se escolhe no Xcode. Essa conta faz o app parar de abrir após 7
+  dias, até reinstalar pelo Mac.
 
 ## Arquitetura
 

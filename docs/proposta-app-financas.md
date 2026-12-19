@@ -24,7 +24,7 @@
 
 ## 1. Visão geral
 
-App Android para controlar os gastos que a pessoa **quer** controlar, sem obrigá-la a registrar tudo.
+App Android e iOS para controlar os gastos que a pessoa **quer** controlar, sem obrigá-la a registrar tudo.
 
 ### A ideia central: dois tipos de gasto
 
@@ -69,7 +69,7 @@ Dia 1 ─────────── durante o mês ────────�
 
 | Item | Decisão |
 |---|---|
-| Plataforma | Android |
+| Plataforma | Android e iOS (o iOS só no iPhone do dono, sem App Store) |
 | Bancos | Nubank e Banco do Brasil |
 | Formatos | CSV e OFX (PDF fica para a v0.2) |
 | Armazenamento | Local, banco criptografado |
@@ -77,15 +77,15 @@ Dia 1 ─────────── durante o mês ────────�
 
 ### Decisões técnicas
 
-- Flutter, Android primeiro.
+- Flutter, Android primeiro; o iOS vem como segunda plataforma, com o mesmo código Dart e uma camada nativa em Swift só para arquivos, Face ID e cobertura da tela.
 - Banco local **Drift + SQLCipher**; chave no `flutter_secure_storage`.
 - Estado com **Riverpod**.
 - Motor de leitura como **pacote Dart puro** (`packages/statement_parser`), sem Flutter nem banco de dados, testado com arquivos reais anonimizados.
 - **Motor de conciliação** também isolado e testável (`packages/reconciliation` ou módulo de domínio puro), por ser a regra mais crítica.
 - Dinheiro sempre em **centavos (`int`)**. Sinal: negativo = saída, positivo = entrada.
 - IDs em UUID.
-- Importação por **file picker** e **share sheet do Android**.
-- Biometria com `local_auth`; proteção de tela com `FLAG_SECURE`.
+- Importação por **file picker** e **share sheet** (Android) / **compartilhar e "abrir com"** (iOS, sem Share Extension).
+- Biometria com `local_auth` (BiometricPrompt no Android, Face ID no iOS); proteção de tela com `FLAG_SECURE` no Android e cobertura própria no seletor de apps no iOS (R13.3).
 - Design system: **Finanças Suíço** (minimalismo suíço sobre Material 3).
 
 ---
@@ -341,7 +341,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R13.1** Biometria (ou PIN do aparelho) ao abrir.
 - **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
-- **R13.3** `FLAG_SECURE`: conteúdo oculto em apps recentes e capturas.
+- **R13.3** Conteúdo oculto fora do app, por sistema. **Android:** `FLAG_SECURE`, que esconde o conteúdo nos apps recentes e bloqueia capturas. **iOS:** uma cobertura sobre a janela (`PrivacyCover`) esconde o conteúdo no seletor de apps; o sistema não permite bloquear a captura de tela, então ela continua possível.
 - **R13.4** Dados criptografados no aparelho; nada enviado a servidor.
 - **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado.
 - **R13.6** Apagar todos os dados, com confirmação dupla.
@@ -416,7 +416,7 @@ flowchart TD
     T00 --> T02
     T01 --> T02[T02 Início]
 
-    Share([Share sheet do Android]) --> T00
+    Share([Share sheet do Android ou do iOS]) --> T00
     T00 -.->|arquivo recebido| T05
 
     NAV{{Barra inferior}}
@@ -727,6 +727,7 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 
 | Versão | Item |
 |---|---|
+| v0.2 | App no iOS, só no iPhone do dono (arquivos, Face ID e cobertura da tela; sem App Store) |
 | v0.2 | Leitura de PDF (fatura BB, fatura Nubank), incluindo PDF com senha |
 | v0.2 | Projeção de parcelas importadas e comprometimento futuro |
 | v0.2 | Lembrete opcional no fechamento da fatura ("Sua fatura do Nubank fechou. Receber agora?") |
@@ -735,7 +736,7 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 | v0.3 | Widget de tela inicial do Android para "+ Lançar" |
 | v0.4 | Divisão de contas (modo casal / grupos) |
 | v0.4 | Fechamento mensal ("Wrapped") |
-| Futuro | Backend com sync, iOS, IA para formatos desconhecidos |
+| Futuro | Backend com sync, IA para formatos desconhecidos |
 
 ---
 

@@ -16,13 +16,14 @@ enum AuthOutcome {
   unavailable,
 }
 
-/// Fronteira com o Android: o prompt de biometria ou PIN do aparelho. Os
-/// testes trocam por um falso.
+/// Fronteira com o Android e o iOS: o prompt de biometria ou PIN do aparelho.
+/// Os testes trocam por um falso.
 abstract interface class DeviceAuthenticator {
   Future<AuthOutcome> authenticate();
 }
 
-/// BiometricPrompt via `local_auth`, aceitando o PIN do aparelho (R13.1).
+/// BiometricPrompt no Android e Face ID no iOS, via `local_auth`, aceitando o
+/// PIN do aparelho (R13.1).
 class LocalDeviceAuthenticator implements DeviceAuthenticator {
   LocalDeviceAuthenticator({LocalAuthentication? auth})
     : _auth = auth ?? LocalAuthentication();
