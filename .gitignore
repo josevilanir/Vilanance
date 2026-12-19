@@ -19,6 +19,7 @@ key.properties
 # Atalhos locais do Windows
 *.lnk
 
-# Claude Code: só o manifesto do kit vai para o git; o resto é recriado por `kit sync`
+# Claude Code: só o manifesto e os gates do kit vão para o git; o resto é recriado por `kit sync`
 /.claude/*
 !/.claude/kit.json
+!/.claude/kit-gates.json

@@ -1,0 +1,1 @@
+{"test":["bash","-c","export PATH=\"$HOME/development/flutter/bin:$PATH\"; (cd packages/finance_core && dart test) & a=$!; (cd packages/statement_parser && dart test) & b=$!; (cd app && flutter test); r=$?; wait $a || r=1; wait $b || r=1; exit $r"]}

@@ -81,3 +81,10 @@ Formato:
 **Causa raiz**: tratar "o teste falhou" como prova, sem ler por que falhou, e montar o cenário sem conferir qual ramo ele percorre.
 **Regra**: RED só vale se a falha aponta para o código em questão: ler a mensagem e o arquivo do erro. Erro de compilação por parâmetro novo não prova o comportamento, e teste que já nasce verde também não: quebrar o código de propósito por um instante e ver o teste falhar. Para cada ramo novo, escrever um cenário que chegue nele sem passar por outro. Bug vizinho que parece antigo vai para o relatório ao usuário, mesmo fora do escopo.
 **Corrigido**: testes de conta única e de banco não identificado em `batch_flow_test.dart`; teste "em pouca altura" em `transactions_screen_test.dart`, com RED real ao tirar o limite de altura (overflow em `filter_bar.dart`, lista com altura 0). Erros injetados em `_identify` e em `receive_tab_screen`: os 5 testes anteriores falharam como deviam. Overflows com fonte em 200% em `transaction_tile.dart` e `bottom_bar_items.dart` não corrigidos (fora do pedido, e a fonte de teste é mais larga que a real): relatados ao usuário.
+
+## [2026-12-18] — Gate do kit sem configuração dá "inconclusivo" em monorepo Flutter
+**Contexto**: upgrade para o Flutter 3.50.3; o quality gate bloqueou 5 vezes com "inconclusivo: test".
+**Erro**: o gate nunca provou nada: no hook o `flutter` não era encontrado, e no `kit fatia --conferir` o comando falhava com `Test directory "test" not found`.
+**Causa raiz**: sem `.claude/kit-gates.json` o kit deduz `flutter test` na raiz, que é só o workspace e não tem `test/`. O PATH do Flutter está só no `~/.zshrc`, que processo não interativo não lê.
+**Regra**: em monorepo, versionar `.claude/kit-gates.json` com as três suítes e o PATH dentro do comando. O kit lê a versão do HEAD, então a mudança só vale commitada; quem edita o arquivo é a pessoa. Falha com "Xcode license" é ambiente, não código: aceitar a licença ou usar `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.
+**Corrigido**: `.claude/kit-gates.json` criado e liberado no `.gitignore`. Nenhum outro gate configurado no projeto.
