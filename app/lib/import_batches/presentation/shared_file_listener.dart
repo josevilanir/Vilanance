@@ -26,6 +26,7 @@ class SharedFileListener extends ConsumerStatefulWidget {
 
 class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
   StreamSubscription<StatementFile>? _subscription;
+  late final AppLifecycleListener _lifecycle;
   final _waiting = <StatementFile>[];
   bool _receiving = false;
 
@@ -33,6 +34,7 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
   void initState() {
     super.initState();
     final source = ref.read(statementFileSourceProvider);
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_drain()));
     _subscription = source.shared.listen(_enqueue, onError: _failed);
     ref.listenManual(appLockedProvider, (_, locked) {
       if (locked == false) unawaited(_drain());
@@ -49,6 +51,7 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     unawaited(_subscription?.cancel());
     super.dispose();
   }
@@ -58,13 +61,21 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
     unawaited(_drain());
   }
 
+  bool get _inBackground => switch (WidgetsBinding.instance.lifecycleState) {
+    AppLifecycleState.inactive ||
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused => true,
+    _ => false,
+  };
+
+  bool get _canReceive =>
+      mounted && !_inBackground && ref.read(appLockedProvider) == false;
+
   Future<void> _drain() async {
     if (_receiving) return;
     _receiving = true;
     try {
-      while (_waiting.isNotEmpty &&
-          mounted &&
-          ref.read(appLockedProvider) == false) {
+      while (_waiting.isNotEmpty && _canReceive) {
         await _receive(_waiting.removeAt(0));
       }
     } finally {

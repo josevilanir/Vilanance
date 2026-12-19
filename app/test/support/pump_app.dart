@@ -76,6 +76,24 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> background(
+  WidgetTester tester, {
+  required Future<void> Function() whileAway,
+}) async {
+  const out = [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ];
+  out.forEach(tester.binding.handleAppLifecycleStateChanged);
+  await whileAway();
+  out.reversed
+      .skip(1)
+      .followedBy([AppLifecycleState.resumed])
+      .forEach(tester.binding.handleAppLifecycleStateChanged);
+  await settle(tester);
+}
+
 /// Fim de todo teste de widget: desmonta a árvore, drena o timer zero que o
 /// Drift agenda ao cancelar cada stream (a checagem de timers pendentes roda
 /// antes do tearDown) e fecha o banco ainda dentro da zona falsa.

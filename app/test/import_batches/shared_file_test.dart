@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
@@ -107,5 +108,117 @@ void main() {
     expect(find.text('compartilhada.csv'), findsOneWidget);
     expect(await db.select(db.importBatches).get(), hasLength(1));
     await unmountApp(tester);
+  });
+
+  group('R13.2 arquivo que chega com o app em segundo plano', () {
+    late FakeAuthenticator auth;
+    late DateTime now;
+    final unlockButton = find.text('Desbloquear');
+    final receipt = find.text('Confirmar e fechar período');
+
+    setUp(() async {
+      await SettingsRepository(
+        db,
+      ).update(const AppSettingsCompanion(biometricsEnabled: Value(true)));
+      auth = FakeAuthenticator();
+      now = testToday;
+    });
+
+    Future<void> pump(WidgetTester tester) => pumpApp(
+      tester,
+      db,
+      files: files,
+      authenticator: auth,
+      clock: () => now,
+    );
+
+    Future<bool> nothingRead() async =>
+        (await db.select(db.importBatches).get()).isEmpty;
+
+    testWidgets(
+      'além do tempo, entregue antes da volta: só depois do desbloqueio',
+      (tester) async {
+        await pump(tester);
+        auth.hold = true;
+        await background(
+          tester,
+          whileAway: () async {
+            now = now.add(const Duration(seconds: 30));
+            files.share(file);
+            await settle(tester);
+          },
+        );
+        expect(unlockButton, findsOneWidget);
+        expect(await nothingRead(), isTrue);
+        expect(receipt, findsNothing);
+
+        auth.answer(AuthOutcome.success);
+        await settle(tester);
+        expect(receipt, findsOneWidget);
+        await unmountApp(tester);
+      },
+    );
+
+    testWidgets(
+      'além do tempo, entregue depois da volta: só depois do desbloqueio',
+      (tester) async {
+        await pump(tester);
+        auth.hold = true;
+        await background(
+          tester,
+          whileAway: () async => now = now.add(const Duration(seconds: 30)),
+        );
+        files.share(file);
+        await settle(tester);
+        expect(unlockButton, findsOneWidget);
+        expect(await nothingRead(), isTrue);
+        expect(receipt, findsNothing);
+
+        auth.answer(AuthOutcome.success);
+        await settle(tester);
+        expect(receipt, findsOneWidget);
+        await unmountApp(tester);
+      },
+    );
+
+    testWidgets('dentro do tempo, entregue antes da volta: lido ao voltar', (
+      tester,
+    ) async {
+      await pump(tester);
+      await background(
+        tester,
+        whileAway: () async {
+          now = now.add(const Duration(seconds: 10));
+          files.share(file);
+          await settle(tester);
+          expect(await nothingRead(), isTrue);
+        },
+      );
+      expect(unlockButton, findsNothing);
+      expect(receipt, findsOneWidget);
+      expect(auth.prompts, 1);
+      await unmountApp(tester);
+    });
+
+    for (final (name, states) in [
+      ('inactive', [AppLifecycleState.inactive]),
+      ('hidden', [AppLifecycleState.inactive, AppLifecycleState.hidden]),
+    ]) {
+      testWidgets('com o app só em $name, espera o app voltar', (tester) async {
+        await pump(tester);
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+        files.share(file);
+        await settle(tester);
+        expect(await nothingRead(), isTrue);
+
+        states.reversed
+            .skip(1)
+            .followedBy([AppLifecycleState.resumed])
+            .forEach(tester.binding.handleAppLifecycleStateChanged);
+        await settle(tester);
+        expect(receipt, findsOneWidget);
+        await unmountApp(tester);
+      });
+    }
   });
 }

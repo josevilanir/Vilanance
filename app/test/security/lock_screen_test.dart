@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
@@ -30,21 +29,8 @@ void main() {
   Future<void> pump(WidgetTester tester) =>
       pumpApp(tester, db, clock: () => now, authenticator: auth);
 
-  /// Sai e volta passando pelos estados intermediários, como o engine faz.
-  Future<void> background(WidgetTester tester, Duration away) async {
-    const out = [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ];
-    out.forEach(tester.binding.handleAppLifecycleStateChanged);
-    now = now.add(away);
-    out.reversed
-        .skip(1)
-        .followedBy([AppLifecycleState.resumed])
-        .forEach(tester.binding.handleAppLifecycleStateChanged);
-    await settle(tester);
-  }
+  Future<void> away(WidgetTester tester, Duration time) =>
+      background(tester, whileAway: () async => now = now.add(time));
 
   final unlockButton = find.text('Desbloquear');
   final home = find.text('Acompanhados');
@@ -135,12 +121,12 @@ void main() {
     await pump(tester);
     expect(home, findsOneWidget);
 
-    await background(tester, const Duration(seconds: 29));
+    await away(tester, const Duration(seconds: 29));
     expect(home, findsOneWidget);
     expect(auth.prompts, 1);
 
     auth.hold = true;
-    await background(tester, const Duration(seconds: 30));
+    await away(tester, const Duration(seconds: 30));
     expect(unlockButton, findsOneWidget);
     expect(auth.isOpen, isTrue);
     expect(home, findsNothing);
@@ -156,9 +142,9 @@ void main() {
       db,
     ).update(const AppSettingsCompanion(lockAfterSeconds: Value(300)));
     await pump(tester);
-    await background(tester, const Duration(minutes: 4));
+    await away(tester, const Duration(minutes: 4));
     expect(home, findsOneWidget);
-    await background(tester, const Duration(minutes: 5));
+    await away(tester, const Duration(minutes: 5));
     expect(auth.prompts, 2);
     await unmountApp(tester);
   });
@@ -168,7 +154,7 @@ void main() {
   ) async {
     auth.hold = true;
     await pump(tester);
-    await background(tester, const Duration(minutes: 2));
+    await away(tester, const Duration(minutes: 2));
     auth.answer(AuthOutcome.success);
     await settle(tester);
     expect(home, findsOneWidget);
