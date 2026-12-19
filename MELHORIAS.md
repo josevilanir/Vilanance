@@ -140,14 +140,19 @@ compilado para iOS ainda.
 
 - **0.1 Ambiente:** Xcode e CocoaPods. O Flutter já está no 3.50.3, com suporte a
   UIScene (exigido de apps compilados com o SDK do iOS 27).
-  `analyze` e as suítes verdes antes de criar `ios/`. Testar no iPhone físico, por
-  causa da memória do Mac.
+  `analyze` e as suítes verdes antes de criar `ios/`. Testes no simulador, um por vez
+  (o Mac tem 8 GB); o iPhone físico fica para o fim da onda.
   Ambiente pronto e pasta `ios/` criada, com Swift Package Manager no lugar do
   CocoaPods.
 - **0.2 Banco cifrado (portão):** se o SQLCipher não carregar em debug **e**
   release, parar e decidir; trocar a biblioteca de cifra afetaria também os
   bancos Android existentes. Banco fora do backup do iCloud e chave do Keychain
   restrita a este aparelho (nada sai do aparelho).
+  Em 2026-12-18 o portão passou **só em debug**, no simulador: banco cifrado e
+  pasta fora do backup (se a marca falhar, o app registra no log e tenta de novo
+  na próxima abertura). A chave está configurada como `first_unlock_this_device`.
+  **Portão aberto em release:** o build sem assinatura contém só o SQLCipher, mas
+  nunca foi executado; falta rodar no iPhone físico, que não foi conectado.
 - **0.3 Arquivos (T05):** em Swift, o mesmo contrato do canal
   `vilanance/statement_files`. CSV/OFX abertos pelo compartilhar do iOS sem Share
   Extension. Apagar a cópia em texto puro que o iOS deixa na pasta do app.
