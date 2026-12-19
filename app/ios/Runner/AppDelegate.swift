@@ -34,5 +34,6 @@ import os
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    StatementFilesChannel.shared.attach(to: engineBridge.applicationRegistrar.messenger())
   }
 }

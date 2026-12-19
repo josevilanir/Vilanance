@@ -156,6 +156,15 @@ compilado para iOS ainda.
 - **0.3 Arquivos (T05):** em Swift, o mesmo contrato do canal
   `vilanance/statement_files`. CSV/OFX abertos pelo compartilhar do iOS sem Share
   Extension. Apagar a cópia em texto puro que o iOS deixa na pasta do app.
+  Em 2026-12-19 pronta **no simulador**: canal Swift (`StatementFilesChannel.swift`)
+  com fila nativa, seletor `UIDocumentPickerViewController` com `asCopy` e abertura
+  pela cena; testes Swift novos verdes. No simulador, com CSV e OFX sintéticos, o
+  recebimento abriu pelo seletor (app aberto) e por `simctl openurl` com o app
+  fechado e aberto (no aberto, mesmo processo: `openURLContexts`); a cópia some do
+  container em todos os caminhos e a limpeza da abertura apagou sobras plantadas.
+  A cópia do seletor cai em `tmp/<bundle>-Inbox` e a do "abrir com" em
+  `Documents/Inbox`, como o leitor supõe. Cancelar e fechar a folha por arrasto
+  liberam o próximo `pick`.
 - **0.4 Segurança (R13):** Face ID com textos em pt-BR e cobertura da tela no
   seletor de apps.
 - **0.5 Telas e documentos:** áreas seguras, gesto de voltar e teclado numérico
@@ -171,7 +180,14 @@ compilado para iOS ainda.
 
 ### Em aberto
 
-- Que tipo de arquivo os apps do Nubank e do BB compartilham no iPhone.
+- Que tipo de arquivo os apps do Nubank e do BB compartilham no iPhone (e se
+  chega como CSV, OFX/QFX ou texto puro: o Info.plist só declara esses).
+- Fatia 0.3, ainda sem prova: no iPhone físico; o menu "Compartilhar > Vilanance"
+  do Arquivos e dos apps dos bancos (o simulador foi exercitado por `simctl
+  openurl`, que entra pelo mesmo caminho da cena, sem tocar o menu); arquivos
+  reais do Nubank e do BB (só sintéticos); chegada de arquivo com o app bloqueado
+  por biometria (R13, fatia 0.4); arquivo acima de 5 MB pela interface (só teste
+  unitário).
 - Se a conta gratuita aceita App Groups, necessário à fatia 3A-iOS.
 
 ### Pronto quando
