@@ -88,14 +88,13 @@ ThemeData buildTheme(Brightness brightness) {
       backgroundColor: c.page,
       selectedColor: c.page,
       showCheckmark: false,
-      labelStyle: WidgetStateTextStyle.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? text.bodySmall!.copyWith(
-                color: c.primary,
-                fontWeight: FontWeight.w600,
-              )
-            : text.bodySmall!.copyWith(color: c.text),
+      labelStyle: text.bodySmall!.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? c.primary : c.text,
+        ),
       ),
+      secondaryLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       elevation: 0,
       pressElevation: 0,
