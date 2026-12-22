@@ -38,14 +38,17 @@ BoxDecoration _badgeDecoration(WidgetTester tester) {
 
 Future<void> _pumpBadge(
   WidgetTester tester,
-  CategoryBadge badge, {
+  Widget child, {
   Brightness brightness = Brightness.light,
-}) => tester.pumpWidget(
-  MaterialApp(
-    theme: buildTheme(brightness),
-    home: Scaffold(body: Center(child: badge)),
-  ),
-);
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildTheme(brightness),
+      home: Scaffold(body: Center(child: child)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets(
@@ -103,50 +106,63 @@ void main() {
     'quadrado com raio de 35%, ícone de 50% e fora da árvore de acessibilidade',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-
-      await _pumpBadge(
-        tester,
-        const CategoryBadge(icon: 'restaurant', hue: 75),
-      );
-      expect(tester.getSize(find.byType(CategoryBadge)), const Size(40, 40));
-      expect(
-        _badgeDecoration(tester).borderRadius,
-        BorderRadius.circular(14),
-      );
-      final defaultIcon = tester.widget<Icon>(
-        find.descendant(
+      try {
+        await _pumpBadge(
+          tester,
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: 'Pai',
+            child: const CategoryBadge(icon: 'restaurant', hue: 75),
+          ),
+        );
+        expect(tester.getSize(find.byType(CategoryBadge)), const Size(40, 40));
+        expect(
+          _badgeDecoration(tester).borderRadius,
+          BorderRadius.circular(14),
+        );
+        final iconFinder = find.descendant(
           of: find.byType(CategoryBadge),
           matching: find.byType(Icon),
-        ),
-      );
-      expect(defaultIcon.size, 20);
-      final exclude = tester.widget<ExcludeSemantics>(
-        find
-            .descendant(
-              of: find.byType(CategoryBadge),
-              matching: find.byType(ExcludeSemantics),
-            )
-            .first,
-      );
-      expect(exclude.excluding, isTrue);
+        );
+        final defaultIcon = tester.widget<Icon>(iconFinder);
+        expect(defaultIcon.size, 20);
+        final exclude = tester.widget<ExcludeSemantics>(
+          find
+              .descendant(
+                of: find.byType(CategoryBadge),
+                matching: find.byType(ExcludeSemantics),
+              )
+              .first,
+        );
+        expect(exclude.excluding, isTrue);
+        final parentSemantics = tester.getSemantics(
+          find.bySemanticsLabel('Pai'),
+        );
+        expect(parentSemantics.label, 'Pai');
+        expect(parentSemantics.childrenCount, 0);
+        expect(
+          find.descendant(
+            of: find.byType(CategoryBadge),
+            matching: find.bySemanticsLabel(RegExp('.+')),
+          ),
+          findsNothing,
+        );
 
-      await _pumpBadge(
-        tester,
-        const CategoryBadge(icon: 'flight', hue: 265, size: 80),
-      );
-      expect(tester.getSize(find.byType(CategoryBadge)), const Size(80, 80));
-      expect(
-        _badgeDecoration(tester).borderRadius,
-        BorderRadius.circular(28),
-      );
-      final customIcon = tester.widget<Icon>(
-        find.descendant(
-          of: find.byType(CategoryBadge),
-          matching: find.byType(Icon),
-        ),
-      );
-      expect(customIcon.size, 40);
+        await _pumpBadge(
+          tester,
+          const CategoryBadge(icon: 'flight', hue: 265, size: 80),
+        );
+        expect(tester.getSize(find.byType(CategoryBadge)), const Size(80, 80));
+        expect(
+          _badgeDecoration(tester).borderRadius,
+          BorderRadius.circular(28),
+        );
+        final customIcon = tester.widget<Icon>(iconFinder);
+        expect(customIcon.size, 40);
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 

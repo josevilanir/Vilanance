@@ -451,4 +451,142 @@ void main() {
       await unmountApp(tester);
     },
   );
+
+  testWidgets(
+    'R10.9 folha + Lançar preserva prévia ao digitar e só vibra ao cruzar 100%',
+    (tester) async {
+      final haptics = _captureHaptics(tester);
+      final db = openTestDatabase();
+      final categories = await CategoriesRepository(db).systemIds();
+      final leisure = categories[SystemCategory.leisure]!;
+      final restaurants = categories[SystemCategory.restaurants]!;
+      final wallet = (await AccountsRepository(db).wallet()).id;
+      final budgets = BudgetsRepository(db);
+      await budgets.insert(
+        Budget(
+          id: 'teto-lazer',
+          categoryId: leisure,
+          kind: BudgetKind.fixedAmount,
+          amountCents: 45000,
+          validFrom: YearMonth(2026, 1),
+        ),
+      );
+      await budgets.insert(
+        Budget(
+          id: 'teto-restaurantes',
+          categoryId: restaurants,
+          kind: BudgetKind.fixedAmount,
+          amountCents: 30000,
+          validFrom: YearMonth(2026, 1),
+        ),
+      );
+      await db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              id: 'gasto-lazer',
+              accountId: wallet,
+              origin: TransactionOrigin.manual,
+              purchaseDate: testToday,
+              competence: YearMonth.of(testToday),
+              cleanDescription: 'Show',
+              amountCents: -40000,
+              type: TransactionType.purchase,
+              categoryId: Value(leisure),
+              recordStatus: RecordStatus.confirmed,
+              reconciliationStatus: const Value(ReconciliationStatus.none),
+              createdAt: testToday,
+            ),
+          );
+      await db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              id: 'gasto-restaurantes',
+              accountId: wallet,
+              origin: TransactionOrigin.manual,
+              purchaseDate: testToday,
+              competence: YearMonth.of(testToday),
+              cleanDescription: 'Jantar',
+              amountCents: -32000,
+              type: TransactionType.purchase,
+              categoryId: Value(restaurants),
+              recordStatus: RecordStatus.confirmed,
+              reconciliationStatus: const Value(ReconciliationStatus.none),
+              createdAt: testToday,
+            ),
+          );
+
+      await pumpApp(tester, db);
+      await tester.tap(find.byKey(const Key('bottom-bar-launch')));
+      await settle(tester);
+
+      await tester.tap(find.byKey(const Key('category-Lazer')));
+      await settle(tester);
+      expect(find.text(r'Lazer: R$ 400,00 de R$ 450,00 (88%)'), findsOneWidget);
+      expect(haptics, isEmpty);
+
+      final amountField = find.byKey(const Key('lancar-amount'));
+      final previewBar = find.descendant(
+        of: find.byType(BudgetPreviewCard),
+        matching: find.byType(BudgetBar),
+      );
+
+      await tester.enterText(amountField, '4000');
+      await tester.pump();
+      expect(previewBar, findsOneWidget);
+      expect(find.text(r'Lazer: R$ 400,00 de R$ 450,00 (88%)'), findsOneWidget);
+      await settle(tester);
+      expect(
+        find.text(r'Lazer: R$ 400,00 → R$ 440,00 de R$ 450,00 (97%)'),
+        findsOneWidget,
+      );
+      expect(haptics, isEmpty);
+
+      await tester.enterText(amountField, '6000');
+      await settle(tester);
+      expect(
+        find.text(r'Lazer: R$ 400,00 → R$ 460,00 de R$ 450,00 (102%)'),
+        findsOneWidget,
+      );
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+
+      await tester.enterText(amountField, '10000');
+      await settle(tester);
+      expect(
+        find.text(r'Lazer: R$ 400,00 → R$ 500,00 de R$ 450,00 (111%)'),
+        findsOneWidget,
+      );
+      expect(haptics, hasLength(1));
+
+      await tester.tap(
+        find.byKey(const Key('category-Restaurantes e Delivery')),
+      );
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byType(BudgetPreviewCard),
+          matching: find.textContaining('Lazer:'),
+        ),
+        findsNothing,
+      );
+      await settle(tester);
+      expect(
+        find.text(
+          r'Restaurantes e Delivery: R$ 320,00 → R$ 420,00 de R$ 300,00 (140%)',
+        ),
+        findsOneWidget,
+      );
+      expect(haptics, hasLength(1));
+
+      await budgets.applyClosing(removedId: 'teto-restaurantes');
+      await tester.enterText(amountField, '12000');
+      await settle(tester);
+      expect(previewBar, findsNothing);
+      expect(find.textContaining('Restaurantes e Delivery:'), findsNothing);
+      expect(haptics, hasLength(1));
+
+      await unmountApp(tester);
+    },
+  );
 }
