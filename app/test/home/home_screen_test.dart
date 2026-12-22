@@ -1,14 +1,22 @@
+import 'dart:ui' show Tristate;
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/home/presentation/month_header.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/settings/application/settings_providers.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
+import 'package:vilanance/theme/app_theme.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -94,7 +102,7 @@ void main() {
     await seedF01();
     await pumpApp(tester, db);
 
-    expect(find.text('Outubro 2026'), findsOneWidget);
+    expect(find.text('Outubro'), findsOneWidget);
     expect(find.text('Acompanhados'), findsOneWidget);
     expect(find.text(r'R$ 0,00 de R$ 1.050,00'), findsOneWidget);
     expect(find.text(r'R$ 0,00 de R$ 450,00'), findsOneWidget);
@@ -126,8 +134,7 @@ void main() {
     expect(find.text(r'R$ 80,00 de R$ 450,00'), findsOneWidget);
     expect(find.text('Dentro · 17%'), findsOneWidget);
     expect(find.text('1 lançamento aguardando fatura'), findsOneWidget);
-    expect(find.text('Em andamento'), findsOneWidget);
-    expect(find.text('Gastos em outubro'), findsOneWidget);
+    expect(find.text('Gastos em outubro · em andamento'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -182,8 +189,8 @@ void main() {
     await tester.tap(find.byTooltip('Mês anterior'));
     await settle(tester);
 
-    expect(find.text('Setembro 2026'), findsOneWidget);
-    expect(find.text('Parcial'), findsOneWidget);
+    expect(find.text('Setembro'), findsOneWidget);
+    expect(find.text('Gastos em setembro · parcial'), findsOneWidget);
     expect(
       find.textContaining('Falta a fatura do Nubank Cartão'),
       findsOneWidget,
@@ -204,7 +211,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Sair'));
     await settle(tester);
-    expect(find.text('Setembro 2026'), findsOneWidget);
+    expect(find.text('Setembro'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -216,37 +223,37 @@ void main() {
     await pumpApp(tester, db);
     await growView(tester);
 
-    expect(find.text('Em andamento'), findsOneWidget);
     expect(
       topOf(tester, 'Acompanhados'),
-      lessThan(topOf(tester, 'Gastos em outubro')),
+      lessThan(topOf(tester, 'Gastos em outubro · em andamento')),
     );
     await unmountApp(tester);
   });
 
-  testWidgets('T02 mês parcial: total, Acompanhados, Por conta, Por categoria', (
-    tester,
-  ) async {
-    await seedF01();
-    await spend('Cinema', SystemCategory.leisure, 5000, september);
-    await pumpApp(tester, db);
-    await tester.tap(find.byTooltip('Mês anterior'));
-    await settle(tester);
-    await growView(tester);
+  testWidgets(
+    'T02 mês parcial: total, Acompanhados, Por conta, Por categoria',
+    (tester) async {
+      await seedF01();
+      await spend('Cinema', SystemCategory.leisure, 5000, september);
+      await pumpApp(tester, db);
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await settle(tester);
+      await growView(tester);
 
-    final tops = [
-      for (final label in [
-        'Gastos em setembro',
-        'Acompanhados',
-        'Por conta',
-        'Por categoria',
-      ])
-        topOf(tester, label),
-    ];
-    expect(tops, orderedEquals([...tops]..sort()));
-    expect(find.text('Maiores estabelecimentos'), findsNothing);
-    await unmountApp(tester);
-  });
+      final tops = [
+        for (final label in [
+          'Gastos em setembro · parcial',
+          'Acompanhados',
+          'Por conta',
+          'Por categoria',
+        ])
+          topOf(tester, label),
+      ];
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(find.text('Maiores estabelecimentos'), findsNothing);
+      await unmountApp(tester);
+    },
+  );
 
   testWidgets('T02 Por categoria: até 5 sem "Ver todas"', (tester) async {
     await seedF01();
@@ -318,5 +325,325 @@ void main() {
     await settle(tester);
     expect(find.text('Tetos e acompanhamento'), findsOneWidget);
     await unmountApp(tester);
+  });
+
+  group('hero e ritmo do mês', () {
+    final chart = find.byKey(const Key('pace-chart'));
+    final spent = find.byKey(const Key('hero-spent'));
+    final chip = find.text('vs mês anterior');
+    final money = RegExp(r'R\$ ?\d');
+
+    Future<void> seedPace() async {
+      await seedF01();
+      for (final (description, cents, date) in [
+        ('Agosto', 2000, DateTime.utc(2026, 8, 3)),
+        ('Cinema', 7000, september),
+        ('Bar', 5000, DateTime.utc(2026, 10, 5)),
+        ('Show', 3000, DateTime.utc(2026, 10, 10)),
+      ]) {
+        await spend(description, SystemCategory.leisure, cents, date);
+      }
+    }
+
+    Offset dayPoint(WidgetTester tester, int day) {
+      final rect = tester.getRect(chart);
+      return Offset(rect.left + rect.width * (day - 1) / 30, rect.center.dy);
+    }
+
+    Future<TestGesture> dragTo(WidgetTester tester, int day) async {
+      final gesture = await tester.startGesture(dayPoint(tester, 15));
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveTo(dayPoint(tester, day));
+      await tester.pump();
+      return gesture;
+    }
+
+    Future<void> toggle(WidgetTester tester) async {
+      await tester.ensureVisible(chip);
+      await settle(tester);
+      await tester.tap(chip);
+      await settle(tester);
+    }
+
+    bool chipOn(WidgetTester tester) =>
+        tester
+            .getSemantics(find.bySemanticsLabel('vs mês anterior'))
+            .flagsCollection
+            .isToggled ==
+        Tristate.isTrue;
+
+    testWidgets('T02 hero: projeção, eixo e rótulo de hoje', (tester) async {
+      await seedPace();
+      await pumpApp(tester, db);
+
+      expect(find.text('hoje, dia 19'), findsOneWidget);
+      expect(find.text('Nesse ritmo, até 31/10'), findsOneWidget);
+      expect(find.text(r'R$ 130,53'), findsOneWidget);
+      expect(find.text('1 out'), findsOneWidget);
+      expect(find.text('31 out'), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('mês passado não tem projeção nem rótulo de hoje', (
+      tester,
+    ) async {
+      await seedPace();
+      await pumpApp(tester, db);
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await settle(tester);
+
+      expect(chart, findsOneWidget);
+      expect(find.textContaining('hoje'), findsNothing);
+      expect(find.textContaining('Nesse ritmo'), findsNothing);
+      expect(
+        tester.getCenter(chip).dx,
+        greaterThan(tester.getCenter(chart).dx),
+      );
+      await unmountApp(tester);
+    });
+
+    testWidgets(
+      'cabeçalho começa à esquerda e cabe em 320 dp a 200%',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              clockProvider.overrideWithValue(() => testToday),
+              discreetModeProvider.overrideWithValue(false),
+              toggleDiscreetModeProvider.overrideWithValue(() async {}),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(Brightness.light),
+              home: const Scaffold(appBar: HomeAppBar()),
+            ),
+          ),
+        );
+        final previous = find.byTooltip('Mês anterior');
+        expect(tester.getTopLeft(previous).dx, lessThan(20));
+
+        for (var i = 0; i < 13; i++) {
+          await tester.tap(previous);
+          await tester.pump();
+        }
+        expect(find.text('Setembro 2025'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getRect(find.byTooltip('Próximo mês')).right,
+          lessThanOrEqualTo(
+            tester.getRect(find.byTooltip('Ocultar valores')).left,
+          ),
+        );
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    testWidgets('mês de outro ano leva o ano no cabeçalho', (tester) async {
+      await pumpApp(tester, db, today: DateTime.utc(2026, 1, 10, 12));
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await settle(tester);
+
+      expect(find.text('Dezembro 2025'), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('arrastar lê o valor do dia, para em hoje e volta ao soltar', (
+      tester,
+    ) async {
+      await seedPace();
+      await pumpApp(tester, db);
+
+      var gesture = await dragTo(tester, 7);
+      expect(find.text(r'dia 7 · R$ 50,00'), findsOneWidget);
+      await gesture.moveTo(dayPoint(tester, 28));
+      await tester.pump();
+      expect(find.text(r'dia 19 · R$ 80,00'), findsOneWidget);
+      await gesture.moveTo(dayPoint(tester, 1) - const Offset(40, 0));
+      await tester.pump();
+      expect(find.text(r'dia 1 · R$ 0,00'), findsOneWidget);
+      final label = tester.getRect(find.text(r'dia 1 · R$ 0,00'));
+      expect(label.left, greaterThanOrEqualTo(tester.getRect(chart).left));
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('hoje, dia 19'), findsOneWidget);
+
+      gesture = await dragTo(tester, 7);
+      await gesture.cancel();
+      await tester.pump();
+      expect(find.text('hoje, dia 19'), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('rolagem vertical iniciada sobre o gráfico rola a tela', (
+      tester,
+    ) async {
+      await seedPace();
+      await pumpApp(tester, db);
+      tester.view.physicalSize = const Size(412 * 3, 600 * 3);
+      await settle(tester);
+      await tester.ensureVisible(chart);
+      await settle(tester);
+      final before = tester.getTopLeft(chart).dy;
+
+      final gesture = await tester.startGesture(tester.getCenter(chart));
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(const Offset(0.5, -10));
+        await tester.pump();
+      }
+      expect(find.text('hoje, dia 19'), findsOneWidget);
+      await gesture.up();
+      await settle(tester);
+
+      expect(tester.getTopLeft(chart).dy, lessThan(before));
+      await unmountApp(tester);
+    });
+
+    testWidgets('R20.7 chip liga a curva anterior e desliga ao trocar de mês', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await seedPace();
+      await pumpApp(tester, db);
+
+      expect(chipOn(tester), isFalse);
+      await toggle(tester);
+      expect(chipOn(tester), isTrue);
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await settle(tester);
+      expect(chipOn(tester), isFalse);
+      await tester.tap(find.byTooltip('Próximo mês'));
+      await settle(tester);
+      expect(chipOn(tester), isFalse);
+      handle.dispose();
+      await unmountApp(tester);
+    });
+
+    testWidgets('chip continua ligado depois de rolar a tela e voltar', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await seedPace();
+      for (final (i, category) in [
+        SystemCategory.groceries,
+        SystemCategory.transport,
+        SystemCategory.housing,
+        SystemCategory.bills,
+        SystemCategory.health,
+      ].indexed) {
+        await spend('extra$i', category, 1000, testToday);
+      }
+      for (var i = 0; i < 8; i++) {
+        card = await AccountsRepository(db).create(
+          name: 'Carteira $i',
+          institution: Institution.nubank,
+          kind: AccountKind.creditCard,
+          closingDay: 25,
+          dueDay: 2,
+          now: DateTime.utc(2026),
+        );
+        await spend('conta$i', SystemCategory.groceries, 100, testToday);
+      }
+      await pumpApp(tester, db);
+      tester.view.physicalSize = const Size(412 * 3, 500 * 3);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        chip,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await toggle(tester);
+      final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      final offset = list.position.pixels;
+
+      list.position.jumpTo(list.position.maxScrollExtent);
+      await settle(tester);
+      list.position.jumpTo(offset);
+      await settle(tester);
+
+      expect(chipOn(tester), isTrue);
+      handle.dispose();
+      await unmountApp(tester);
+    });
+
+    testWidgets('sem gasto no mês anterior o chip some', (tester) async {
+      await seedF01();
+      await spend('Bar', SystemCategory.leisure, 5000, testToday);
+      await pumpApp(tester, db);
+
+      expect(chart, findsOneWidget);
+      expect(chip, findsNothing);
+      await unmountApp(tester);
+    });
+
+    testWidgets('R13.5 toque duplo no total alterna o modo discreto', (
+      tester,
+    ) async {
+      await seedPace();
+      await pumpApp(tester, db);
+      Future<void> doubleTap() async {
+        await tester.tap(spent);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tap(spent);
+        await settle(tester);
+      }
+
+      await doubleTap();
+      expect((await SettingsRepository(db).get()).discreetMode, isTrue);
+      expect(find.textContaining(money), findsNothing);
+      await doubleTap();
+      expect((await SettingsRepository(db).get()).discreetMode, isFalse);
+      expect(find.textContaining(money), findsWidgets);
+      await unmountApp(tester);
+    });
+
+    testWidgets('leitor de tela ouve uma frase só sobre o gráfico', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await seedPace();
+      await pumpApp(tester, db);
+
+      expect(
+        find.bySemanticsLabel(
+          r'Gasto acumulado em outubro até o dia 19: R$ 80,00. '
+          r'Projeção até o fim do mês: R$ 130,53.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('hoje, dia')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('1 out')), findsNothing);
+      handle.dispose();
+      await unmountApp(tester);
+    });
+
+    testWidgets('R20.7 modo discreto não mostra valor nenhum', (tester) async {
+      final handle = tester.ensureSemantics();
+      await seedPace();
+      await pumpApp(tester, db);
+      await tester.tap(find.byTooltip('Ocultar valores'));
+      await settle(tester);
+
+      expect(find.textContaining(money), findsNothing);
+      expect(find.bySemanticsLabel(money), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Gasto acumulado em outubro até o dia 19'),
+        ),
+        findsOneWidget,
+      );
+      final gesture = await dragTo(tester, 7);
+      expect(find.text(r'dia 7 · R$ ••••'), findsOneWidget);
+      expect(find.textContaining(money), findsNothing);
+      await gesture.up();
+      handle.dispose();
+      await unmountApp(tester);
+    });
   });
 }

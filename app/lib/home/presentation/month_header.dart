@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../database/database_provider.dart';
 import '../../l10n/dates.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 
-/// T02 item 1: "Outubro 2026", setas de mês e o modo discreto (R13.5).
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const HomeAppBar({super.key});
 
@@ -19,19 +19,36 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final selector = ref.read(selectedMonthProvider.notifier);
     final discreet = ref.watch(discreetModeProvider);
     final c = context.colors;
+    final currentYear = ref.read(clockProvider)().year;
+    final title = Theme.of(context).textTheme.titleLarge!;
     return AppBar(
-      title: Text(monthTitle(month)),
+      centerTitle: false,
+      titleSpacing: 8,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Mês anterior',
+            icon: const Icon(Icons.chevron_left_rounded),
+            onPressed: selector.previous,
+          ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                monthHeading(month, currentYear: currentYear),
+                style: title.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Próximo mês',
+            icon: const Icon(Icons.chevron_right_rounded),
+            onPressed: selector.canGoNext ? selector.next : null,
+          ),
+        ],
+      ),
       actions: [
-        IconButton(
-          tooltip: 'Mês anterior',
-          icon: const Icon(Icons.chevron_left_rounded),
-          onPressed: selector.previous,
-        ),
-        IconButton(
-          tooltip: 'Próximo mês',
-          icon: const Icon(Icons.chevron_right_rounded),
-          onPressed: selector.canGoNext ? selector.next : null,
-        ),
         IconButton(
           tooltip: discreet ? 'Mostrar valores' : 'Ocultar valores',
           icon: Icon(

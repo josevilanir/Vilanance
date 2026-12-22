@@ -42,6 +42,13 @@ final monthLedgerProvider = StreamProvider.autoDispose
           ref.watch(transactionsRepositoryProvider).watchLedgerFor(month),
     );
 
+typedef Pace = ({
+  List<int> curve,
+  List<int> previousCurve,
+  int? projectedCents,
+  int? todayDay,
+});
+
 /// Tudo que o Início mostra de um mês.
 @immutable
 class HomeData {
@@ -53,6 +60,7 @@ class HomeData {
     required this.changePercent,
     required this.categories,
     required this.accounts,
+    required this.pace,
   });
 
   final YearMonth month;
@@ -64,6 +72,7 @@ class HomeData {
   final int? changePercent;
   final Map<String, CategoryRow> categories;
   final Map<String, AccountRow> accounts;
+  final Pace pace;
 
   /// Nenhum lançamento que conte no mês.
   bool get isEmpty => summary.spentCents == 0 && summary.incomeCents == 0;
@@ -91,6 +100,7 @@ final homeDataProvider = FutureProvider.autoDispose.family<HomeData, YearMonth>(
     );
 
     final summary = summarizeMonth(month, entries);
+    final today = ref.read(clockProvider)();
     return HomeData(
       month: month,
       summary: summary,
@@ -115,6 +125,16 @@ final homeDataProvider = FutureProvider.autoDispose.family<HomeData, YearMonth>(
       ),
       categories: {for (final c in categories) c.id: c},
       accounts: {for (final a in accounts) a.id: a},
+      pace: (
+        curve: dailyCumulativeSpend(month, entries, today: today),
+        previousCurve: dailyCumulativeSpend(
+          month.previous,
+          previousEntries,
+          today: today,
+        ),
+        projectedCents: projectMonthEnd(month, entries, today: today),
+        todayDay: month == YearMonth.of(today) ? today.day : null,
+      ),
     );
   },
 );

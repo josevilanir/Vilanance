@@ -355,7 +355,7 @@ void main() {
         ReconciliationStatus.reconciled,
       );
       expect(find.text('Continuar recebimento'), findsNothing);
-      expect(find.text('Outubro 2026'), findsOneWidget);
+      expect(find.text('Outubro'), findsOneWidget);
       await unmountApp(tester);
     });
   });

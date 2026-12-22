@@ -17,6 +17,9 @@ String _capitalize(String s) =>
 String monthTitle(YearMonth m) =>
     _capitalize(DateFormat('MMMM y', _locale).format(m.firstDay));
 
+String monthHeading(YearMonth m, {required int currentYear}) =>
+    m.year == currentYear ? _capitalize(monthName(m)) : monthTitle(m);
+
 /// "outubro"
 String monthName(YearMonth m) => DateFormat('MMMM', _locale).format(m.firstDay);
 
