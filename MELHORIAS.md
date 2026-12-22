@@ -64,6 +64,9 @@ atacar estes dois pontos:
   dos tetos percentuais (R10.3).
 - **Widget Android:** nativo leve em Kotlin (`AppWidgetProvider` + `SharedPreferences`
   só com resumo/flag discreto), sem dependência `home_widget`.
+- **Modelo de negócio:** grátis + **Pro** (anual como oferta principal, com opção
+  vitalícia), sem anúncios e sem servidor. Preço e limites são hipótese até o beta
+  (Onda P).
 - **iOS é a segunda plataforma:** uso só no iPhone do dono, com conta Apple
   gratuita (sem TestFlight nem App Store). A base iOS (Onda 0) vem **antes da
   1A**, para as telas novas já nascerem conferidas nos dois sistemas.
@@ -83,7 +86,7 @@ atacar estes dois pontos:
 
 ---
 
-## Visão geral: Onda 0 + 3 ondas
+## Visão geral: Onda 0 + 3 ondas + Onda P (Pro)
 
 | Onda | Entrega | Mexe em regra/banco? | Porte |
 | --- | --- | --- | --- |
@@ -92,11 +95,13 @@ atacar estes dois pontos:
 | **1B** | Novo `+ Lançar` em 1 tela (teclado próprio, `Gasto \| Entrada`) + menos diálogos (Desfazer + D01) | Não (fix em `detail_actions`) | Médio |
 | **1C** | Navegação em 3 abas (`Início · Extrato · Ajustes`) + FAB + Análise por Categorias (rosca/barras, filtro inline, swipe de mês, arrastar limite) | Pouco (`incomeByCategory`, sem migration) | Médio |
 | **2A** | Recebimento (T05) enxuto em 2 camadas + fila "Para revisar" com swipe | Não (UI sobre R11) | Médio |
+| **P** | Lançamento do Pro: backup, mais bancos e PDF, beta fechado e cobrança | Sim (R16 e R17, sem migration prevista) | Grande |
 | **2B** | Investimentos como 3º eixo + visão Investimentos (T14) + meta em anel | Sim (R15 + 1ª migration) | Médio |
 | **3A** | Widget nativo Android na tela inicial | Não (Kotlin nativo) | Médio |
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 2ª migration + Kotlin) | Grande |
 
-**Ordem de execução:** `0 → 1A → 1B → 1C → 2A → 2B → 3A → 3B`.
+**Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
+A Onda P vem antes da 2B porque valida se alguém paga antes de construir o resto.
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
 
@@ -395,6 +400,103 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
   conciliado não duplica (R11), staging fica fora (R4.3).
 
 **Spec:** nova regra **R15**, atualizar R2.3/R10.3, T02 e nova **T14 — Investimentos**.
+
+---
+
+## Onda P — Lançamento do Pro
+
+**Objetivo:** vender o Vilanance como serviço, sem servidor e sem quebrar o
+"nada sai do aparelho". O que se vende é o **fechamento do mês**: leitores
+atualizados quando o banco muda o formato, bancos novos e backup.
+
+**Contexto (pesquisa de 2026-12-22, feita por resultados de busca; conferir
+preços nos apps):** o concorrente direto é o **Kontto**, também offline, com cerca
+de 20 mil instalações, que já confere a fatura contra os lançamentos, lê PDF e
+notificações e tem modo casal. Preços encontrados: Kontto R$ 79,90/ano ou
+R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
+
+### Oferta (hipótese, a validar no beta)
+
+| | Grátis | Pro |
+| --- | --- | --- |
+| Lançar, tetos, Início, Extrato, Análise (T13) | Sim | Sim |
+| Biometria, modo discreto, backup e restauração | Sim | Sim |
+| Recebimento com conciliação (T05) | 2 meses distintos | Ilimitado |
+| Leitura de PDF | Dentro dos 2 meses | Sim |
+| Investimentos (2B), widget (3A), notificações (3B) | Não | Sim |
+
+- **Preço de teste:** R$ 9,90/mês, R$ 69,90/ano (oferta principal) e R$ 149,90
+  vitalício.
+- **Sem anúncios.** Segurança, backup e acesso aos próprios dados nunca são pagos.
+
+### Fatias
+
+- **P.0 Comparar com o Kontto:** um mês real nos dois apps, com a mesma fatura.
+  Registrar onde o Vilanance ganha (gorjeta, parcelas, compra após o fechamento,
+  desfazer) e onde perde. O texto da loja só promete o que essa comparação mostrar.
+- **P.1 Backup e restauração (R16):** arquivo cifrado com senha escolhida pela
+  pessoa, salvo pelo seletor de arquivos do sistema (sem permissão de internet).
+  - A chave do banco fica presa ao aparelho: copiar o `.db` não serve de backup.
+    O arquivo precisa de chave própria, derivada da senha.
+  - Restaurar valida o arquivo inteiro antes de trocar o banco atual, e aceita
+    backup de schema anterior.
+- **P.2 Arquivos reais e bancos novos:** recalibrar Nubank e BB com arquivos
+  reais anonimizados (pendência §11 da spec) **antes** de abrir banco novo.
+  Candidatos: Itaú, Inter, Bradesco e Santander, na ordem que o beta pedir. Cada
+  um só entra com arquivo real.
+- **P.3 PDF:** fatura do Nubank e do BB, inclusive com senha (já no roadmap da
+  spec). A conferência do total é obrigatória: se não bater, a tela avisa.
+- **P.4 Beta fechado (portão):** 30 a 50 pessoas **fora do círculo do dono**, pelo
+  teste fechado do Google Play, com tudo liberado. Sem analytics no app: a
+  medição é por formulário e conversa.
+- **P.5 Cobrança (R17):** Google Play Billing, tela do Pro e restauração de compra.
+  - **Portão técnico:** conferir no manifest final do release se a biblioteca de
+    cobrança acrescenta `INTERNET`. Se acrescentar, parar e decidir antes de
+    prometer "sem permissão de internet".
+  - A oferta aparece depois de um fechamento confirmado, nunca ao lançar.
+- **P.6 Loja:** ficha, política de privacidade, declarações do Play Console e
+  guias "como conferir a fatura do banco X" como canal de aquisição.
+
+### Spec — regras novas
+
+**R16 — Backup**
+- **R16.1** O arquivo é sempre cifrado com a senha da pessoa; o app avisa que,
+  sem ela, não há recuperação.
+- **R16.2** O app não envia o arquivo: a pessoa escolhe onde salvar.
+- **R16.3** Restaurar substitui tudo, com confirmação dupla; arquivo inválido ou
+  senha errada não altera nada.
+- **R16.4** Restaurar preserva os pares conciliados, sem contar nada duas vezes (R11).
+
+**R17 — Pro**
+- **R17.1** Conta como fechamento grátis o **mês** com recebimento confirmado, não
+  o arquivo: receber duas contas do mesmo mês gasta um só.
+- **R17.2** Desfazer um recebimento (R11.11) devolve o mês, se não restar outro
+  confirmado nele.
+- **R17.3** Quando o Pro acaba, nada some nem trava para leitura; só novos
+  recebimentos pedem o Pro.
+- **R17.4** Sem rede, vale o último estado de compra conhecido.
+- **R17.5** O limite é checado antes de ler o arquivo, nunca depois das decisões.
+
+### Critério para seguir
+
+Cortes nossos, não padrão de mercado:
+
+- Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.4, libera P.5).
+- Ao menos **5 pessoas** do beta **pagam de verdade** (mede em P.5, libera P.6).
+
+Abaixo disso, o Vilanance segue como projeto pessoal e a ordem volta para a 2B.
+
+### Em aberto
+
+- Taxa do Google Play para o Brasil e tributação da receita: confirmar antes de
+  fechar o preço.
+- Um arquivo que cobre dois meses gasta um ou dois fechamentos grátis?
+- Nome e disponibilidade da marca.
+
+**Depois da Onda P (não planejado):** modo casal por troca de arquivo cifrado,
+retrospectiva anual e radar de assinaturas.
+
+**Fora do escopo:** servidor, login, sync em nuvem, anúncios e venda no iOS.
 
 ---
 
