@@ -1,6 +1,7 @@
 # Estudo de caso — Vilanance × Kontto
 
-Pesquisa de 2026-12-22. Complementa a Onda P do `MELHORIAS.md`; não muda regra nem plano.
+Pesquisa de 2026-12-22. Os ajustes da seção 5 já foram aplicados à Onda P do `MELHORIAS.md`;
+as citações do plano abaixo são da versão anterior.
 
 **Como ler as evidências.** O site do Kontto e as lojas estavam bloqueados no ambiente da
 pesquisa: tudo sobre ele veio de trechos e resumos de busca dessas páginas, não da leitura
@@ -118,12 +119,12 @@ Quantidade de bancos, casal, sincronização, IA integrada, metas e preço. O te
 R$ 69,90/ano está só R$ 10 abaixo do Kontto e o vitalício é igual: preço não fará ninguém
 trocar.
 
-### Ajustes sugeridos ao plano
+### Ajustes ao plano (aplicados)
 
 1. **Adiantar a P.0 para agora**, antes de escrever qualquer código da Onda P.
 2. **Adiantar o portão técnico da P.6:** se a biblioteca de cobrança do Google acrescentar a
    permissão `INTERNET`, a principal diferença cai. É uma checagem curta no manifest final.
-3. **Corrigir o contexto da Onda P**, que ainda diz que ninguém separa compras de terceiros.
+3. **Corrigir o contexto da Onda P**, que dizia que ninguém separa compras de terceiros.
 4. **Na entrevista da P.2, perguntar também** que app a pessoa já tentou e por que parou.
 5. **Tratar o backup (P.3) como obrigação**, não atrativo: sem ele, perder o celular é
    perder tudo, e o Kontto já resolve isso.

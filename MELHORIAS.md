@@ -409,19 +409,32 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
 "nada sai do aparelho". O que se vende é o **fechamento do mês**: leitores
 atualizados quando o banco muda o formato, bancos novos e backup.
 
-**Aposta principal:** separar, dentro da fatura, o que é seu do que é de outra
-pessoa. Mensagem da loja: *"Sua fatura deu R$ 3.200. Só R$ 1.950 são seus."* O
-offline é o motivo para confiar, não o título.
+**Aposta principal (revista em 2026-12-22):** o app que não tem como enviar seus
+dados, com a fatura separada por pessoa como utilidade do dia a dia. Mensagem da loja,
+se os portões passarem: *"Sua fatura deu R$ 3.200. Só R$ 1.950 são seus. E ninguém além
+de você fica sabendo: este app não tem acesso à internet."*
 
-**Contexto (pesquisa de 2026-12-22, feita por resultados de busca; conferir
-preços nos apps):** o concorrente direto é o **Kontto**, também offline, com cerca
-de 20 mil instalações, que já confere a fatura contra os lançamentos, lê PDF e
-notificações, tem modo casal, simulador de parcelas, metas e IA com chave de API do
-próprio usuário. Disputar por quantidade de funções é perder. Não foi encontrado,
-nele nem em outro app, quem separe compras de terceiros a partir da fatura
-(confirmar na P.0). O hábito é comum: 34% dos consumidores compraram no nome de
-outra pessoa em 12 meses, 21% com cartão (CNDL/SPC Brasil, jan/2025). Preços encontrados: Kontto R$ 79,90/ano ou
-R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
+- A privacidade passou a ser o título porque a R19 deixou de ser exclusiva. Ainda não há
+  prova de que alguém pague por isso.
+- A conciliação que se desfaz (R11.10, R11.11) só entra na mensagem se a P.0 confirmar
+  a vantagem.
+
+**Contexto (pesquisa de 2026-12-22, feita por resultados de busca; estudo completo em
+`docs/estudo-kontto.md`):** o concorrente direto é o **Kontto**, também offline, com
+mais de 10 mil downloads. Já confere a fatura contra os lançamentos, lê PDF e
+notificações, tem modo casal, metas, IA com chave do próprio usuário e a tela **"Quem me
+deve"**. Disputar por quantidade de funções é perder.
+
+- **Separar compras de terceiros não é inédito:** Fattura e Kautela dividem a fatura por
+  pessoa. Não foi encontrado se o Kontto marca a compra na própria fatura e a tira dos
+  gastos (confirmar na P.0).
+- **O que ele não copia sem abrir mão do que vende:** não pedir internet, não ter
+  medição de terceiros e cifrar o banco inteiro.
+- **O hábito é comum:** 34% dos consumidores compraram no nome de outra pessoa em 12
+  meses, 21% com cartão (CNDL/SPC Brasil, jan/2025).
+- **Preços encontrados (conferir nos apps):** Kontto R$ 11,90/mês, R$ 79,90/ano ou
+  R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano. O nosso preço de
+  teste é próximo demais do Kontto para ser argumento.
 
 ### Oferta (hipótese, a validar no beta)
 
@@ -442,17 +455,23 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
 
 ### Fatias
 
-- **P.0 Comparar com o Kontto:** um mês real nos dois apps, com a mesma fatura.
-  Registrar onde o Vilanance ganha (gorjeta, parcelas, compra após o fechamento,
-  desfazer) e onde perde, e confirmar se ele separa compras de terceiros. O texto
-  da loja só promete o que essa comparação mostrar.
+- **P.0 Portões, antes de qualquer código da Onda P** (podem ser feitos já, em paralelo
+  às Ondas 0 e 1):
+  - **Comparar com o Kontto:** a mesma fatura nos dois apps, com os 12 casos do
+    `docs/estudo-kontto.md` (seção 6). No Android só a primeira conferência é grátis:
+    juntar todos os casos nela. O texto da loja só promete o que a comparação mostrar.
+  - **Permissão de internet:** acrescentar a biblioteca do Google Play Billing num
+    branch descartável e conferir o manifest final do release. Se ela trouxer
+    `INTERNET`, parar e decidir: a aposta principal depende disso.
 - **P.1 Arquivos reais:** recalibrar Nubank e BB com arquivos reais anonimizados
   (pendência §11 da spec). Sem isso, nenhuma fatia seguinte vai para o beta.
-- **P.2 De quem é essa compra? (R19), a aposta principal:**
+- **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
   - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
     o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já
     controlam isso por planilha, caderno ou WhatsApp. Abaixo disso, a fatia sai e a
-    aposta é revista.
+    aposta é revista. Perguntar também que app já tentaram e por que pararam.
+  - Só começa se a P.0 mostrar que o Kontto falha em marcar na fatura, tirar dos gastos
+    ou abater com o Pix (casos 9, 10 e 12).
   - **Marcar:** no resultado do recebimento (T05), no detalhe (T04) e no
     `+ Lançar` (dentro de `+ detalhes`, sem atrasar o lançamento de 5 segundos).
     Pessoa inteira em 1 toque; dividir valor é o segundo passo.
@@ -462,7 +481,8 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
   - **Receber:** ligar a entrada (Pix) à pessoa quita ou abate a dívida.
   - **Banco (1ª migration da v0.2 — schema v3):** tabelas de pessoas e de partes
     por lançamento. Regras em `finance_core`, em TDD.
-- **P.3 Backup e restauração (R16):** arquivo cifrado com senha escolhida pela
+- **P.3 Backup e restauração (R16), obrigação e não atrativo** (o Kontto já tem; sem
+  ele, perder o celular é perder tudo): arquivo cifrado com senha escolhida pela
   pessoa, salvo pelo seletor de arquivos do sistema (sem permissão de internet).
   - A chave do banco fica presa ao aparelho: copiar o `.db` não serve de backup.
     O arquivo precisa de chave própria, derivada da senha.
@@ -488,13 +508,13 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
   - Conta pessoal nova no Google Play exige 12 testadores por 14 dias seguidos
     antes da produção: abrir o teste cedo.
 - **P.6 Cobrança (R17):** Google Play Billing, tela do Pro e restauração de compra.
-  - **Portão técnico:** conferir no manifest final do release se a biblioteca de
-    cobrança acrescenta `INTERNET`. Se acrescentar, parar e decidir antes de
-    prometer "sem permissão de internet".
+  - Só começa com o portão de internet da P.0 resolvido; conferir de novo o manifest
+    final do release com a versão da biblioteca que for publicada.
   - A oferta aparece depois de um fechamento confirmado, nunca ao lançar.
 - **P.7 Loja:** ficha, política de privacidade, declarações do Play Console e
   guias "como conferir a fatura do banco X" como canal de aquisição, junto com
-  vídeos curtos sobre cartão emprestado.
+  vídeos curtos sobre cartão emprestado. O Kontto já ocupa os guias por banco em mais de
+  dez bancos e lojas: priorizar o tema cartão emprestado e privacidade.
 
 **Conforme o beta pedir (fora do caminho até a cobrança):**
 - **Bancos novos:** Itaú, Inter, Bradesco e Santander. Cada um só entra com arquivo
@@ -571,6 +591,8 @@ pessoa mandar".
 
 Cortes nossos, não padrão de mercado:
 
+- **P.0:** se o Kontto passar em quase todos os 12 casos, a Onda P para aqui. Se fizer
+  bem os casos 9, 10 e 12, a R19 deixa de ser aposta de venda.
 - Ao menos **6 de 10** entrevistados já controlam compras de terceiros por fora
   (mede e libera a P.2).
 - Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.5, libera P.6).
