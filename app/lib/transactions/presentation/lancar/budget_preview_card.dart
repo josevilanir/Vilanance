@@ -68,8 +68,11 @@ class BudgetPreviewCard extends ConsumerWidget {
           if (limit != null && limit > 0) ...[
             const SizedBox(height: 8),
             BudgetBar(
+              key: ValueKey((categoryId, date.year, date.month)),
               fraction: before.spentCents / limit,
               extraFraction: (after.spentCents - before.spentCents) / limit,
+              band: after.band,
+              vibrateOnExceed: true,
             ),
           ],
           if (preview.changesBand && after.band == BudgetBand.exceeded)
