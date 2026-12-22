@@ -219,13 +219,13 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R3.2** Por padrão são acompanhadas: **Restaurantes e Delivery, Lazer e Compras**.
 - **R3.3** Só categorias acompanhadas podem ter **teto** (R10). Uma categoria acompanhada sem teto é permitida: o usuário só acompanha quanto gastou.
 - **R3.4** Deixar de acompanhar uma categoria **encerra o teto** dela e a tira do "+ Lançar". Lançamentos existentes não mudam.
-- **R3.5** O formulário "+ Lançar" mostra as categorias acompanhadas em destaque. As demais ficam recolhidas em **"Outras categorias"**: não são bloqueadas (um Uber pago em dinheiro precisa poder ser lançado), mas não poluem o fluxo principal.
+- **R3.5** O "+ Lançar" mostra as categorias acompanhadas, em ordem fixa. O botão **"Mais"** abre as outras; a escolhida lá aparece no lugar dele, que continua abrindo a lista. Elas não são bloqueadas (um Uber pago em dinheiro precisa poder ser lançado), mas não poluem o fluxo principal.
 - **R3.6** Categorias de entrada nunca são acompanhadas.
 
 ### 5.4 Lançamento manual
 
 - **R9.1** Criado pelo botão central **"+ Lançar"**, de qualquer tela.
-- **R9.2** Campos: **valor**, **categoria**, **como pagou** (conta) e **data**. Opcionais: descrição, parcelas, observação, transferência própria, tipo entrada.
+- **R9.2** Campos: **valor**, **categoria**, **como pagou** (conta) e **data**. O tipo (**Gasto** ou **Entrada**) se escolhe no topo. Opcionais: descrição, parcelas, observação, transferência própria.
 - **R9.3** Padrões para lançar em 5 segundos: data = hoje; conta = última usada; tipo = gasto; descrição = nome da categoria se ficar vazia.
 - **R9.4** **Como pagou** define se o lançamento será conciliado:
   | Como pagou | statusConciliação inicial | Conciliado com |
@@ -237,9 +237,11 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R9.6** Manual tem a etiqueta "Manual" enquanto não for conciliado.
 - **R9.7** Manual parcelado (ex.: R$ 1.200 em 10x) gera um grupo com 10 parcelas manuais de R$ 120, uma por mês (R1.3), cada uma `aguardando` a sua fatura.
 - **R9.8** Manuais passam pelas regras de categorização: descrição com regra preenche a categoria.
-- **R9.9** Sugestões de descrição a partir dos estabelecimentos conhecidos e botão "Salvar e lançar outro".
+- **R9.9** Sugestões de descrição a partir dos estabelecimentos conhecidos e botão "Salvar e outro".
 - **R9.10** Ao escolher uma categoria com teto, o formulário mostra a prévia do teto (R10.9).
 - **R9.11** Data no futuro não é permitida. Data num mês já **completo** é permitida, com aviso.
+- **R9.12** O valor entra pelos centavos, no teclado próprio do app, até **11 dígitos** (4, 2, 9, 0 = R$ 42,90).
+- **R9.13** Excluir um lançamento acontece na hora, com **"Desfazer"** por 5 s, que devolve o lançamento, o parcelamento e o par que ele tinha. Vale no T03 e no T04. Excluir vários de uma vez e o "Excluir" de Não encontrados no Recebimento (T05) continuam pedindo confirmação.
 
 ### 5.5 Recebimento e lotes
 
@@ -311,10 +313,11 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 ### 5.10 Categorização e regras de memória
 
 - **R7.1** Categoria sugerida: regra do usuário → regra de sistema → sem categoria.
-- **R7.2** Ao mudar categoria (ou renomear), o app pergunta: **Só este / Este e os próximos / Todos**. "Este e os próximos" cria regra; "Todos" cria e atualiza os confirmados com a mesma descrição limpa. Dentro do Recebimento, também aplica aos itens do lote.
+- **R7.2** Ao mudar categoria (ou renomear), se há outros lançamentos com o mesmo nome, o app pergunta: **Só este / Este e os próximos / Todos**. "Este e os próximos" cria regra; "Todos" cria e atualiza os confirmados com a mesma descrição limpa. Sem outros, aplica só neste e oferece **"Criar regra"** num aviso. Dentro do Recebimento, continua perguntando e também aplica aos itens do lote.
 - **R7.3** Regras do usuário vencem as de sistema; excluir regra não altera lançamentos.
 - **R7.4** Lançamento sem categoria ao confirmar o lote vai para "Outros" (com aviso antes).
 - **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa.
+- **R7.6** Só se escolhe categoria da mesma natureza do lançamento: gasto ou entrada. Estorno é da natureza de gasto.
 
 ### 5.11 Parcelas
 
@@ -536,11 +539,11 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 - Lista agrupada por dia, com total do dia.
 - Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
 
-**Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir).
+**Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir). Um só selecionado é excluído na hora, com "Desfazer"; vários pedem confirmação (R9.13). Com gastos e entradas juntos, trocar categoria só avisa "Selecione só gastos ou só entradas" (R7.6).
 
 > Sem FAB: o "+ Lançar" está na barra inferior.
 
-**Regras:** R2.2, R7.2, R9.6, R11.
+**Regras:** R2.2, R7.2, R7.6, R9.6, R9.13, R11.
 
 ---
 
@@ -552,20 +555,20 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 - Descrição limpa, valor, tipo, data, conta, fatura, categoria, parcela (com atalho para as outras).
 - Descrição original (importados).
 - **Bloco de conciliação**, conforme o caso:
-  - Manual aguardando: "Aguardando a fatura do Nubank Cartão".
+  - Manual aguardando: "Aguardando a fatura do Nubank Cartão". É aqui, e não no "+ Lançar", que o app diz onde o lançamento será conferido.
   - Manual não encontrado: "Não apareceu na fatura de outubro" + ações Manter / Mudar conta / Excluir.
   - Importado conciliado: "Lançado por você em 12/10 como R$ 80,00 · Cinema" + ação **"Separar"** (R11.10).
 - Origem: lote e data do recebimento, ou "Lançado por você em DD/MM".
 
-**Ações:** editar descrição e categoria (→ D01); editar valor, data e conta **só em manuais não conciliados**; marcar transferência própria; observação; excluir.
+**Ações:** editar descrição e categoria (→ D01 quando há outros com o mesmo nome, R7.2; categorias só da natureza do lançamento, R7.6); editar valor, data e conta **só em manuais não conciliados**; marcar transferência própria; observação; excluir, sem diálogo: fecha o detalhe e avisa "Lançamento excluído" com "Desfazer" (R9.13).
 
-**Regras:** R7.2, R11.6, R11.8, R11.10.
+**Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10.
 
 ---
 
 ### D01 — Diálogo "Aplicar para outros"
 
-"Aplicar para outros lançamentos de 'Uber'?" com a contagem de afetados e as opções **Só este · Este e os próximos · Todos** (R7.2).
+"Aplicar para outros lançamentos de 'Uber'?" com a contagem de afetados e as opções **Só este · Este e os próximos · Todos**. Fora do Recebimento, só abre quando há outros lançamentos com o mesmo nome (R7.2).
 
 ---
 
@@ -593,7 +596,7 @@ De cima para baixo:
 1. **Uma frase de resumo:** "87 lidos · 12 unidos aos seus lançamentos · 3 novos". Em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
 2. **Pedem decisão** (cada bloco só aparece se tiver itens):
    - **Precisam de confirmação** (pares sugeridos, R11.3/R11.5): lado a lado o que o usuário lançou e o que veio do banco, com a diferença destacada ("Lançado R$ 80,00 em 12/10 · Fatura R$ 82,50 em 12/10 · + R$ 2,50"). Pré-selecionado "Unir"; ação "São gastos diferentes".
-   - **Não encontrados na fatura** (R11.8): manuais dentro do período sem par, com Manter / Mudar conta / Excluir.
+   - **Não encontrados na fatura** (R11.8): manuais dentro do período sem par, com Manter / Mudar conta / Excluir (com confirmação, R9.13).
    - **Novos para conferir:** importados sem par que estão sem categoria ou marcados como possível duplicata / já existente (R5), com checkbox, descrição limpa e original, chip de categoria e valor.
 3. **Recolhidos** (já estão certos; um toque abre):
    - **Novos sem pendência** — o resto dos novos, com a mesma lista (checkbox e categoria editáveis, R5.4).
@@ -615,17 +618,19 @@ De cima para baixo:
 
 **Como se chega:** botão central da barra inferior (de qualquer aba); "+" numa linha do bloco Acompanhados (categoria já preenchida).
 
-**O que mostra (bottom sheet, teclado numérico já aberto):**
-1. **Valor** em destaque.
-2. **Categoria:** chips das **categorias acompanhadas** em uma linha; "Outras categorias" recolhido (R3.5).
-3. **Prévia do teto** da categoria escolhida: "Lazer: R$ 280 → R$ 317 de R$ 450 (70%)".
-4. **Como pagou:** chips das contas, com a última usada selecionada. Abaixo do chip, a consequência: "Será conferido na fatura do Nubank" ou "Dinheiro: não será conferido".
-5. **Data:** "Hoje" por padrão, com "Ontem" e calendário.
-6. **Mais opções** (recolhido): descrição (com sugestões), parcelas, observação, entrada em vez de gasto, transferência própria.
+**O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber):
+1. **Gasto | Entrada** no topo, com o fechar.
+2. **Valor** em destaque (R9.12).
+3. **Categoria:** grade de ícone e nome com as acompanhadas e **"Mais"** (R3.5). Em Entrada, as categorias de entrada, sem "Mais" (R7.6).
+4. **Prévia do teto** da categoria escolhida: "Lazer: R$ 280 → R$ 317 de R$ 450 (70%)".
+5. **Pílulas:** conta (a última usada), data ("Hoje" por padrão; Hoje, Ontem ou "Outro dia") e **"+ detalhes"**.
+6. **Teclado próprio:** 1 a 9, 00, 0 e apagar (segurar limpa tudo); embaixo, "Salvar e outro" e "Salvar".
 
-**Ações:** "Salvar" (fecha e mostra um aviso rápido com "Desfazer") e "Salvar e lançar outro".
+**"+ detalhes"** abre uma segunda folha: descrição (com sugestões), parcelas (só em gasto), observação e transferência própria. Ao reabrir, mostra o que já foi preenchido.
 
-**Regras:** R3.5, R9.1–R9.11, R10.9.
+**Ações:** "Salvar" fecha e mostra um aviso de 5 s com "Desfazer". "Salvar e outro" mantém a folha aberta com conta, data e categoria e confirma dentro dela ("Lazer: R$ 12,50 salvo · Desfazer") até a próxima tecla.
+
+**Regras:** R3.5, R7.6, R9.1–R9.12, R10.9.
 
 **Estados:** valor obrigatório e maior que zero; categoria obrigatória; data futura bloqueada; data em mês completo com aviso.
 
@@ -688,9 +693,9 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 
 ### F01 — Um mês típico ⭐
 1. **1º de outubro:** o Início mostra Acompanhados zerado: Lazer R$ 0 de R$ 450, Restaurantes e Delivery R$ 0 de R$ 600, Compras R$ 0 (sem teto).
-2. **Dia 4:** cinema. "+ Lançar" → R$ 37,50 → Lazer → Nubank Cartão → Salvar. Lazer: R$ 37,50 de R$ 450.
+2. **Dia 4:** cinema. "+ Lançar" → 3, 7, 5, 0 (R$ 37,50) → Lazer → Nubank Cartão → Salvar. Lazer: R$ 37,50 de R$ 450.
 3. **Dias 5 a 24:** a pessoa segue lançando saídas e compras; acompanha Lazer chegando a R$ 280 e Restaurantes a 92% (Atenção).
-4. **Dia 12:** pizza paga em dinheiro → "Como pagou: Dinheiro". Não será conferida.
+4. **Dia 12:** pizza paga em dinheiro → pílula da conta: Dinheiro. Não será conferida.
 5. **Dia 25:** a fatura do Nubank fecha. A pessoa exporta o CSV e compartilha com o app.
 6. **Recebimento:** o resultado abre com "64 lidos · 14 unidos aos seus lançamentos · 50 novos": 12 unidos automaticamente (recolhidos), 2 para confirmar (um com gorjeta), 3 "Não lançados" de delivery (recolhidos). A pessoa categoriza os 4 itens novos que pedem atenção e toca em "Confirmar e fechar período".
 7. **Resultado:** Uber, gasolina e mercado entram como gastos não acompanhados; os 14 lançamentos manuais contam uma vez só; outubro fica **Parcial** ("falta a fatura de novembro para os dias 26 a 31").
@@ -715,7 +720,7 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 ### F05 — Compra cancelada
 1. Lançou uma compra online de R$ 150,00 em 10/10, mas ela foi cancelada.
 2. A fatura (período até 25/10) não a traz: aparece em "Não encontrados".
-3. O usuário toca "Excluir"; o teto de Compras é recalculado.
+3. O usuário toca "Excluir" e confirma; o teto de Compras é recalculado.
 
 ### F06 — Parcelado
 1. Lançou um celular de R$ 1.200,00 em 10x no cartão, em 15/10.

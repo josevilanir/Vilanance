@@ -21,6 +21,7 @@ export 'src/merchants/apply_scope.dart';
 export 'src/merchants/merchant_normalizer.dart';
 export 'src/merchants/merchant_rule.dart';
 export 'src/merchants/system_merchant_rules.dart';
+export 'src/money/amount_digits.dart';
 export 'src/money/brl_format.dart';
 export 'src/reconciliation/pair_outcome.dart';
 export 'src/reconciliation/reconcile.dart';
