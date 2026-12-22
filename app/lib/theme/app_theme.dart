@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 import 'typography.dart';
 
-/// "Finanças Suíço": Material 3 sem sombra nem tinta de elevação, raios
-/// pequenos, Hanken Grotesk com algarismos tabulares.
 ThemeData buildTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? VColors.dark : VColors.light;
   final text = vTextTheme(c.text);

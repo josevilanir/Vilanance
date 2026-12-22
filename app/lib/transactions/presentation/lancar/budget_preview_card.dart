@@ -58,6 +58,7 @@ class BudgetPreviewCard extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: c.surface1,
+        border: Border.all(color: c.divider),
         borderRadius: BorderRadius.circular(VRadius.control),
       ),
       child: Column(

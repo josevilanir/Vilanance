@@ -127,8 +127,8 @@ struct PrivacyCoverTests {
     defer { cover.hide() }
     let background = try #require(cover.window?.backgroundColor)
 
-    #expect(try rgba(background, .dark) == hex(0x0E, 0x0F, 0x11))
-    #expect(try rgba(background, .light) == hex(0xF9, 0xFA, 0xFC))
+    #expect(try rgba(background, .dark) == hex(0x0F, 0x12, 0x11))
+    #expect(try rgba(background, .light) == hex(0xF6, 0xF5, 0xF1))
   }
 
   @Test("R13.3 shows the app name in a color that reads on both backgrounds")
@@ -139,8 +139,8 @@ struct PrivacyCoverTests {
     let label = try #require(root.subviews.compactMap { $0 as? UILabel }.first)
 
     #expect(label.text == "Vilanance")
-    #expect(try rgba(label.textColor, .dark) == hex(0xED, 0xEE, 0xF1))
-    #expect(try rgba(label.textColor, .light) == hex(0x13, 0x16, 0x1B))
+    #expect(try rgba(label.textColor, .dark) == hex(0xED, 0xF1, 0xEF))
+    #expect(try rgba(label.textColor, .light) == hex(0x1B, 0x1F, 0x1D))
   }
 
   @Test("R13.3 is opaque and sits above alerts")

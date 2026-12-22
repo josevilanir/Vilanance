@@ -298,7 +298,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R12.1** A **cobertura** de uma conta importável é a maior data `períodoFim` entre seus lotes confirmados.
 - **R12.2** Um mês está **completo** quando todas as contas importáveis ativas têm cobertura até o último dia do mês. Caso contrário, está **parcial**.
-- **R12.3** No mês parcial, o Dashboard mostra o total com a etiqueta **"Parcial"** e diz o que falta ("Falta a fatura do Nubank de novembro para fechar os dias 26 a 31").
+- **R12.3** No mês parcial, o Dashboard mostra o total com a etiqueta **"Parcial"** e diz o que falta ("Falta a fatura do Nubank de novembro para fechar os dias 26 a 31"). Com lote em staging, o card de ação pendente mostra primeiro o recebimento a continuar; o que falta volta quando ele for confirmado ou descartado.
 - **R12.4** O mês atual é sempre parcial; o Dashboard o mostra como **"Em andamento"**.
 - **R12.5** Contas sem nenhum lote recebido não bloqueiam o status "completo" de meses anteriores à criação da conta.
 
@@ -345,6 +345,16 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R13.4** Dados criptografados no aparelho; nada enviado a servidor.
 - **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado.
 - **R13.6** Apagar todos os dados, com confirmação dupla.
+
+### 5.14 Ritmo do mês
+
+- **R20.1** A curva é o gasto acumulado por dia da compra. Usa as mesmas somas do gasto do mês (R2, R11.6): o último ponto de um mês passado é igual ao total de gastos.
+- **R20.2** Parcela (R1.3) e dia inexistente no mês: vale o dia da compra, limitado ao último dia do mês.
+- **R20.3** Estorno abate no dia dele; a curva pode descer.
+- **R20.4** No mês atual a curva vai até hoje. Lançamento com data futura fica fora da curva até o dia chegar, mas segue no total do mês.
+- **R20.5** Projeção linear em centavos inteiros: gasto até hoje × dias do mês ÷ dia de hoje, arredondada para o centavo mais próximo e nunca menor que o já lançado no mês.
+- **R20.6** Sem projeção em mês passado, sem gasto ou antes do dia 3.
+- **R20.7** `vs mês anterior` sobrepõe a curva do mês anterior ao selecionado. No modo discreto (R13.5) nenhum valor da curva aparece, nem para leitor de tela.
 
 ---
 
@@ -488,26 +498,26 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 **Como se chega:** aba Início; após confirmar um lote ou salvar um lançamento.
 
-**O que mostra (de cima para baixo):**
-1. **Mês** (seletor) + status: **Em andamento** · **Parcial** · **Completo** (R12) + botão de modo discreto.
-2. **Faixa "Continuar recebimento"**, se houver lote em staging.
-3. **Total do mês, todos os bancos:**
-   - Gastos totais, entradas e saldo.
-   - Etiqueta **Parcial** com o que falta (R12.3) e um botão **Receber** ao lado de cada falta (abre T05), ou **Completo**.
-   - Variação vs mês anterior (só entre meses completos).
+**O que mostra (cards, de cima para baixo, nesta ordem em todo status):**
+1. **Cabeçalho:** mês (seletor), pílula de cobertura (`2/4 extratos`), que abre T05, e botão de modo discreto.
+2. **Hero, todos os bancos:**
+   - Gastos totais com o status: **Em andamento** · **Parcial** · **Completo** (R12).
+   - Entradas e saldo.
+   - Curva do ritmo do mês e projeção (R20).
+   - Chip `vs mês anterior`: liga e desliga a curva do mês anterior (R20.7).
+   - Variação do total vs mês anterior, em texto (só entre meses completos).
+3. **Ação pendente**, um card só: o lote em staging ("Continuar recebimento") vem antes da conta por fechar, que mostra o período que falta (R12.3) e o botão **Receber** (abre T05). Faltando mais de uma conta, mostra a primeira e "e mais N", que abre T05 com a cobertura de todas.
 4. **Acompanhados:**
    - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
    - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
    - Contagem discreta: "6 lançamentos aguardando fatura".
-5. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
-6. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). Com mais de 5, "Ver todas" abre T03 no mês.
+5. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). Com mais de 5, "Ver todas" abre T03 no mês.
+6. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
 
-**Mês em andamento:** os blocos 3 e 4 trocam de lugar. O total ainda não tem todos os bancos, então Acompanhados vem primeiro.
+**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Ver todas" → T03 no mês; pílula de cobertura e "Receber" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
 
-**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Ver todas" → T03 no mês; "Receber" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
-
-**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5.
+**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R20.
 
 **Estados:**
 - Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."
@@ -563,9 +573,9 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 **Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão — em **duas telas**: escolher o arquivo e ver o resultado.
 
-**Como se chega:** aba Receber; share sheet; faixa "Continuar recebimento" no Início.
+**Como se chega:** aba Receber; share sheet; card "Continuar recebimento" no Início.
 
-**Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e a faixa "Continuar recebimento" reabre o resultado; menu → "Descartar recebimento".
+**Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e "Continuar recebimento" (card no Início, faixa na aba Receber) reabre o resultado; menu → "Descartar recebimento".
 
 > **Aba Receber sem lote pendente:** mostra "Escolher arquivo" e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10"), cada uma com o seu botão **Receber**, que já chega com a conta sugerida (R4.2), e o atalho para o Histórico (T11). Com lote pendente, a faixa "Continuar recebimento" substitui "Escolher arquivo" e as contas ficam sem o botão (R4.7).
 

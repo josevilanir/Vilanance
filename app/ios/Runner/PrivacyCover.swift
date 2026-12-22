@@ -4,8 +4,8 @@ final class PrivacyCover {
   static let level = UIWindow.Level(rawValue: UIWindow.Level.alert.rawValue + 1)
   static let title = "Vilanance"
 
-  static let background = dynamic(dark: 0x0E0F11, light: 0xF9FAFC)
-  static let foreground = dynamic(dark: 0xEDEEF1, light: 0x13161B)
+  static let background = dynamic(dark: 0x0F1211, light: 0xF6F5F1)
+  static let foreground = dynamic(dark: 0xEDF1EF, light: 0x1B1F1D)
 
   private(set) var window: UIWindow?
 

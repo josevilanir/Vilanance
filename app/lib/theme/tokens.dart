@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Tokens de cor do "Finanças Suíço" (protótipo `design/Uso_Diario.zip`,
-/// convertidos de OKLCH para sRGB). Sem sombra: a elevação vem só da troca de
-/// superfície `page` → `surface1` → `surface2`.
 @immutable
 class VColors extends ThemeExtension<VColors> {
   const VColors({
@@ -18,6 +15,9 @@ class VColors extends ThemeExtension<VColors> {
     required this.positive,
     required this.warning,
     required this.danger,
+    required this.track,
+    required this.warningFill,
+    required this.dangerFill,
   });
 
   /// `--pg`: fundo da tela e da barra inferior.
@@ -56,34 +56,44 @@ class VColors extends ThemeExtension<VColors> {
   /// `--rd`: "Estourado" e erros.
   final Color danger;
 
+  final Color track;
+  final Color warningFill;
+  final Color dangerFill;
+
   static const dark = VColors(
-    page: Color(0xFF0E0F11),
-    surface1: Color(0xFF191B1D),
-    surface2: Color(0xFF252629),
-    divider: Color(0xFF2C2E30),
-    outline: Color(0xFF53555A),
-    text: Color(0xFFEDEEF1),
-    textVariant: Color(0xFFA8ABB0),
-    primary: Color(0xFF87BAFD),
-    onPrimary: Color(0xFF051A36),
-    positive: Color(0xFF68E099),
-    warning: Color(0xFFF7CC4B),
-    danger: Color(0xFFFF7E76),
+    page: Color(0xFF0F1211),
+    surface1: Color(0xFF171B1A),
+    surface2: Color(0xFF1E2322),
+    divider: Color(0xFF242A28),
+    outline: Color(0xFF6B7571),
+    text: Color(0xFFEDF1EF),
+    textVariant: Color(0xFFA4ADA9),
+    primary: Color(0xFF8AB0A7),
+    onPrimary: Color(0xFF04201A),
+    positive: Color(0xFF5FD39C),
+    warning: Color(0xFFEBBB62),
+    danger: Color(0xFFFF8F86),
+    track: Color(0xFF262D2B),
+    warningFill: Color(0xFFE0A63F),
+    dangerFill: Color(0xFFE5675E),
   );
 
   static const light = VColors(
-    page: Color(0xFFF9FAFC),
-    surface1: Color(0xFFEEF0F4),
-    surface2: Color(0xFFE5E8EC),
-    divider: Color(0xFFD5D7DB),
-    outline: Color(0xFF83868C),
-    text: Color(0xFF13161B),
-    textVariant: Color(0xFF51555C),
-    primary: Color(0xFF005BB5),
-    onPrimary: Color(0xFFFCFCFC),
-    positive: Color(0xFF006933),
-    warning: Color(0xFF8A5700),
-    danger: Color(0xFFB7191C),
+    page: Color(0xFFF6F5F1),
+    surface1: Color(0xFFFFFFFF),
+    surface2: Color(0xFFFFFFFF),
+    divider: Color(0xFFE9E7E0),
+    outline: Color(0xFF7F8580),
+    text: Color(0xFF1B1F1D),
+    textVariant: Color(0xFF5E6561),
+    primary: Color(0xFF0F6B5C),
+    onPrimary: Color(0xFFFFFFFF),
+    positive: Color(0xFF0A7048),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFB83A33),
+    track: Color(0xFFECEAE3),
+    warningFill: Color(0xFFD99A2B),
+    dangerFill: Color(0xFFD4524A),
   );
 
   /// Fundo atrás de diálogo e sheet: preto a 60%.
@@ -103,6 +113,9 @@ class VColors extends ThemeExtension<VColors> {
     Color? positive,
     Color? warning,
     Color? danger,
+    Color? track,
+    Color? warningFill,
+    Color? dangerFill,
   }) => VColors(
     page: page ?? this.page,
     surface1: surface1 ?? this.surface1,
@@ -116,6 +129,9 @@ class VColors extends ThemeExtension<VColors> {
     positive: positive ?? this.positive,
     warning: warning ?? this.warning,
     danger: danger ?? this.danger,
+    track: track ?? this.track,
+    warningFill: warningFill ?? this.warningFill,
+    dangerFill: dangerFill ?? this.dangerFill,
   );
 
   @override
@@ -135,6 +151,9 @@ class VColors extends ThemeExtension<VColors> {
       positive: l(positive, other.positive),
       warning: l(warning, other.warning),
       danger: l(danger, other.danger),
+      track: l(track, other.track),
+      warningFill: l(warningFill, other.warningFill),
+      dangerFill: l(dangerFill, other.dangerFill),
     );
   }
 }
@@ -147,6 +166,7 @@ extension VColorsContext on BuildContext {
 /// Raios do protótipo. Barras e quadrados de categoria são retos (0).
 abstract final class VRadius {
   static const control = 8.0;
+  static const card = 24.0;
   static const pill = 16.0;
   static const search = 24.0;
   static const sheet = 28.0;
