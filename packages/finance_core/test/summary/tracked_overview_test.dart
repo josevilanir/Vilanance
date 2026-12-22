@@ -23,6 +23,7 @@ LedgerEntry spend(
   id: id,
   accountId: 'cartao',
   competence: oct,
+  purchaseDate: oct.firstDay,
   amountCents: -cents,
   type: TransactionType.purchase,
   origin: origin,

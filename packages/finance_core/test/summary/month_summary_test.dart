@@ -19,6 +19,7 @@ LedgerEntry e(
   id: 'e${_n++}',
   accountId: account,
   competence: month ?? oct,
+  purchaseDate: (month ?? oct).firstDay,
   amountCents: amountCents,
   type: type,
   origin: origin,

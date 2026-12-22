@@ -10,6 +10,7 @@ class LedgerEntry {
     required this.id,
     required this.accountId,
     required this.competence,
+    required this.purchaseDate,
     required this.amountCents,
     required this.type,
     required this.origin,
@@ -25,6 +26,7 @@ class LedgerEntry {
 
   /// R1: mês de competência já calculado.
   final YearMonth competence;
+  final DateTime purchaseDate;
   final int amountCents;
   final TransactionType type;
   final TransactionOrigin origin;

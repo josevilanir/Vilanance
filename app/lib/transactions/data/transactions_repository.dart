@@ -308,6 +308,7 @@ LedgerEntry toLedgerEntry(TransactionRow r) => LedgerEntry(
   id: r.id,
   accountId: r.accountId,
   competence: r.competence,
+  purchaseDate: r.purchaseDate,
   amountCents: r.amountCents,
   type: r.type,
   origin: r.origin,
