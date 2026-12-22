@@ -12,15 +12,24 @@ class FakeStatementFileSource implements StatementFileSource {
   /// O arquivo que "abriu o app" pelo share sheet.
   StatementFile? initialShare;
 
+  Object? pickError;
+  Object? takeError;
+
   final _shared = StreamController<StatementFile>.broadcast();
 
   void share(StatementFile file) => _shared.add(file);
 
+  void shareError(Object error) => _shared.addError(error);
+
   @override
-  Future<StatementFile?> pick() async => nextPick;
+  Future<StatementFile?> pick() async {
+    if (pickError case final error?) throw error;
+    return nextPick;
+  }
 
   @override
   Future<StatementFile?> takeShared() async {
+    if (takeError case final error?) throw error;
     final file = initialShare;
     initialShare = null;
     return file;

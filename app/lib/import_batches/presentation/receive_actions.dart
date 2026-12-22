@@ -9,6 +9,12 @@ import '../application/receive_service.dart';
 import '../data/statement_file.dart';
 import '../data/statement_file_source.dart';
 
+const openFailedMessage = 'Não consegui abrir o arquivo. Tente de novo.';
+const _receiveFailedMessage = 'Não consegui receber o arquivo. Tente de novo.';
+
+void logReceiveError(Object error, StackTrace stack) =>
+    debugPrint('Falha ao receber arquivo: ${error.runtimeType}\n$stack');
+
 /// T05: do arquivo escolhido ou compartilhado até o lote em
 /// staging, com as mensagens das validações (R4.2, R4.7, R5.1).
 class ReceiveActions {
@@ -28,6 +34,10 @@ class ReceiveActions {
     } on StatementFileException catch (e) {
       _say('Não consegui abrir o arquivo: $e.');
       return false;
+    } catch (error, stack) {
+      logReceiveError(error, stack);
+      _say(openFailedMessage);
+      return false;
     }
     if (file == null) return false;
     return start(file, suggestedAccountId: suggestedAccountId);
@@ -35,6 +45,16 @@ class ReceiveActions {
 
   /// Arquivo escolhido ou vindo do share sheet.
   Future<bool> start(StatementFile file, {String? suggestedAccountId}) async {
+    try {
+      return await _receive(file, suggestedAccountId);
+    } catch (error, stack) {
+      logReceiveError(error, stack);
+      _say(_receiveFailedMessage);
+      return false;
+    }
+  }
+
+  Future<bool> _receive(StatementFile file, String? suggestedAccountId) async {
     final outcome = await _service.start(
       file,
       suggestedAccountId: suggestedAccountId,
@@ -104,9 +124,12 @@ class ReceiveActions {
     return true;
   }
 
-  void _say(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void _say(String message) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
 }
 
 /// "Nubank Cartão", "Banco do Brasil Conta".

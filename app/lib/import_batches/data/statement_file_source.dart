@@ -15,6 +15,16 @@ class StatementFileException implements Exception {
   String toString() => message;
 }
 
+const _unreadableMessage = 'Não foi possível ler o arquivo';
+
+String _messageFor(String? code) => switch (code) {
+  'too_large' => 'Arquivo maior que 5 MB',
+  'unreadable' => _unreadableMessage,
+  'busy' => 'Já há uma escolha de arquivo aberta',
+  'unavailable' => 'Não foi possível abrir o seletor de arquivos',
+  _ => 'Algo deu errado com o arquivo',
+};
+
 /// Fronteira com o Android e o iOS: escolher um arquivo e receber o que
 /// veio do share sheet. Os testes trocam por um falso.
 abstract interface class StatementFileSource {
@@ -48,20 +58,27 @@ class PlatformStatementFileSource implements StatementFileSource {
 
   Future<StatementFile?> _invoke(String method) async {
     try {
-      final file = await _channel.invokeMapMethod<String, Object?>(method);
-      return file == null ? null : _toFile(file);
+      final reply = await _channel.invokeMethod<Object?>(method);
+      return reply == null ? null : _toFile(reply);
     } on PlatformException catch (e) {
-      throw StatementFileException(e.message ?? e.code);
+      throw StatementFileException(_messageFor(e.code));
     }
   }
 
   Future<void> _onCall(MethodCall call) async {
     switch (call.method) {
       case 'shared':
-        _shared.add(_toFile((call.arguments as Map).cast<String, Object?>()));
+        try {
+          _shared.add(_toFile(call.arguments));
+        } on StatementFileException catch (e) {
+          _shared.addError(e);
+        }
       case 'sharedError':
-        final error = (call.arguments as Map).cast<String, Object?>();
-        _shared.addError(StatementFileException(error['message']! as String));
+        final code = switch (call.arguments) {
+          {'code': final String code} => code,
+          _ => null,
+        };
+        _shared.addError(StatementFileException(_messageFor(code)));
     }
   }
 
@@ -71,8 +88,13 @@ class PlatformStatementFileSource implements StatementFileSource {
   }
 }
 
-StatementFile _toFile(Map<String, Object?> map) =>
-    StatementFile(map['name']! as String, map['bytes']! as Uint8List);
+StatementFile _toFile(Object? reply) => switch (reply) {
+  {'name': final String name, 'bytes': final Uint8List bytes} => StatementFile(
+    name,
+    bytes,
+  ),
+  _ => throw const StatementFileException(_unreadableMessage),
+};
 
 final statementFileSourceProvider = Provider<StatementFileSource>((ref) {
   final source = PlatformStatementFileSource();

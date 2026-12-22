@@ -28,6 +28,7 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
   StreamSubscription<StatementFile>? _subscription;
   late final AppLifecycleListener _lifecycle;
   final _waiting = <StatementFile>[];
+  final _failures = <String>[];
   bool _receiving = false;
 
   @override
@@ -43,8 +44,8 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
       try {
         final file = await source.takeShared();
         if (file != null) _enqueue(file);
-      } on StatementFileException catch (e) {
-        _failed(e);
+      } catch (error, stack) {
+        _failed(error, stack);
       }
     });
   }
@@ -72,6 +73,7 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
       mounted && !_inBackground && ref.read(appLockedProvider) == false;
 
   Future<void> _drain() async {
+    _showFailures();
     if (_receiving) return;
     _receiving = true;
     try {
@@ -93,11 +95,22 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
     if (here != Routes.receipt) unawaited(router.push(Routes.receipt));
   }
 
-  void _failed(Object error) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Não consegui abrir o arquivo: $error.')),
+  void _failed(Object error, StackTrace stack) {
+    final isExpected = error is StatementFileException;
+    if (!isExpected) logReceiveError(error, stack);
+    _failures.add(
+      isExpected ? 'Não consegui abrir o arquivo: $error.' : openFailedMessage,
     );
+    _showFailures();
+  }
+
+  void _showFailures() {
+    if (_failures.isEmpty || !_canReceive) return;
+    final messenger = ScaffoldMessenger.of(context);
+    for (final message in _failures) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+    _failures.clear();
   }
 
   @override
