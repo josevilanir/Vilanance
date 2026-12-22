@@ -72,6 +72,9 @@ atacar estes dois pontos:
   dos tetos percentuais (R10.3).
 - **Widget Android:** nativo leve em Kotlin (`AppWidgetProvider` + `SharedPreferences`
   só com resumo/flag discreto), sem dependência `home_widget`.
+- **Modelo de negócio (pausado em 2026-12-22, projeto pessoal):** grátis + **Pro** (anual como oferta principal, com opção
+  vitalícia), sem anúncios e sem servidor. Preço e limites são hipótese até o beta
+  (Onda P).
 - **iOS é a segunda plataforma:** uso só no iPhone do dono, com conta Apple
   gratuita (sem TestFlight nem App Store). A base iOS (Onda 0) vem **antes da
   1A**, para as telas novas já nascerem conferidas nos dois sistemas.
@@ -91,7 +94,7 @@ atacar estes dois pontos:
 
 ---
 
-## Visão geral: Onda 0 + 3 ondas
+## Visão geral: Onda 0 + 3 ondas + Onda P (Pro)
 
 | Onda | Entrega | Mexe em regra/banco? | Porte |
 | --- | --- | --- | --- |
@@ -100,11 +103,13 @@ atacar estes dois pontos:
 | **1B** | Novo `+ Lançar` em 1 tela (teclado próprio, `Gasto \| Entrada`) + menos diálogos (Desfazer + D01) | Não (fix em `detail_actions`) | Médio |
 | **1C** | Navegação em 3 abas (`Início · Extrato · Ajustes`) + FAB + Análise por Categorias (rosca/barras, filtro inline, swipe de mês, arrastar limite) | Pouco (`incomeByCategory`, sem migration) | Médio |
 | **2A** | Recebimento (T05) enxuto em 2 camadas + fila "Para revisar" com swipe | Não (UI sobre R11) | Médio |
-| **2B** | Investimentos como 3º eixo + visão Investimentos (T14) + meta em anel | Sim (R15 + 1ª migration) | Médio |
+| **P** | Lançamento do Pro: "De quem é essa compra?", backup, "Analisar com IA", beta fechado e cobrança | Sim (R16 a R19 + 1ª migration) | Grande |
+| **2B** | Investimentos como 3º eixo + visão Investimentos (T14) + meta em anel | Sim (R15 + 2ª migration) | Médio |
 | **3A** | Widget nativo Android na tela inicial | Não (Kotlin nativo) | Médio |
-| **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 2ª migration + Kotlin) | Grande |
+| **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
-**Ordem de execução:** `0 → 1A → 1B → 1C → 2A → 2B → 3A → 3B`.
+**Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
+Da Onda P, só seguem P.1 a P.4: o lançamento está pausado (ver a decisão no início dela).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
 
@@ -390,7 +395,7 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
 
 ---
 
-## Onda 2 — Fechamento leve e Investimentos (1ª migration)
+## Onda 2 — Fechamento leve e Investimentos (2ª migration, na 2B)
 
 ### 2A — Recebimento (T05) em 2 camadas e fila "Para revisar"
 
@@ -454,7 +459,7 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
   - Aviso discreto fixo: o app enxerga o que entrou e saiu pelos extratos, não o
     rendimento dentro da corretora (opcional depois: ajuste manual de saldo).
 
-**Banco (1ª migration da v0.2 — schema v3):**
+**Banco (2ª migration da v0.2 — schema v4):**
 - Coluna `isInvestment` (default `false`) em `categories`.
 - Tabela `investment_goals` (linha única com `CHECK (id = 1)` e `id: Value(1)`
   explícito — ver `tasks/lessons.md`).
@@ -467,6 +472,232 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
   conciliado não duplica (R11), staging fica fora (R4.3).
 
 **Spec:** nova regra **R15**, atualizar R2.3/R10.3, T02 e nova **T14 — Investimentos**.
+
+---
+
+## Onda P — Lançamento do Pro
+
+> **Decisão de 2026-12-22: o Vilanance segue como projeto pessoal, sem lançamento por
+> ora.** O plano continua valendo, menos a parte comercial:
+>
+> - **Seguem:** P.1 (arquivos reais), P.2 (de quem é essa compra), P.3 (backup) e P.4
+>   (analisar com IA), sem limite de uso nem versão paga.
+> - **Pausadas:** P.0 (comparação com o Kontto), P.5 (beta), P.6 (cobrança, R17) e P.7
+>   (loja), com a oferta, os preços e o "Critério para seguir".
+> - Os portões de mercado (entrevistas e Kontto) deixam de travar a P.2. O portão técnico
+>   da P.4 continua.
+> - Se a ideia de lançar voltar: `docs/estudo-kontto.md` e `docs/reposicionamento.md`.
+
+**Objetivo:** vender o Vilanance como serviço, sem servidor e sem quebrar o
+"nada sai do aparelho". O que se vende é o **fechamento do mês**: leitores
+atualizados quando o banco muda o formato, bancos novos e backup.
+
+**Aposta principal (revista em 2026-12-22):** o app que não tem como enviar seus
+dados, com a fatura separada por pessoa como utilidade do dia a dia. Mensagem da loja,
+se os portões passarem: *"Sua fatura deu R$ 3.200. Só R$ 1.950 são seus. E ninguém além
+de você fica sabendo: este app não tem acesso à internet."*
+
+- A privacidade passou a ser o título porque a R19 deixou de ser exclusiva. Ainda não há
+  prova de que alguém pague por isso.
+- A conciliação que se desfaz (R11.10, R11.11) só entra na mensagem se a P.0 confirmar
+  a vantagem.
+
+**Contexto (pesquisa de 2026-12-22, feita por resultados de busca; estudo completo em
+`docs/estudo-kontto.md`):** o concorrente direto é o **Kontto**, também offline, com
+mais de 10 mil downloads. Já confere a fatura contra os lançamentos, lê PDF e
+notificações, tem modo casal, metas, IA com chave do próprio usuário e a tela **"Quem me
+deve"**. Disputar por quantidade de funções é perder.
+
+- **Separar compras de terceiros não é inédito:** Fattura e Kautela dividem a fatura por
+  pessoa. Não foi encontrado se o Kontto marca a compra na própria fatura e a tira dos
+  gastos (confirmar na P.0).
+- **O que ele não copia sem abrir mão do que vende:** não pedir internet, não ter
+  medição de terceiros e cifrar o banco inteiro.
+- **O hábito é comum:** 34% dos consumidores compraram no nome de outra pessoa em 12
+  meses, 21% com cartão (CNDL/SPC Brasil, jan/2025).
+- **Preços encontrados (conferir nos apps):** Kontto R$ 11,90/mês, R$ 79,90/ano ou
+  R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano. O nosso preço de
+  teste é próximo demais do Kontto para ser argumento.
+
+### Oferta (hipótese, a validar no beta)
+
+| | Grátis | Pro |
+| --- | --- | --- |
+| Lançar, tetos, Início, Extrato, Análise (T13) | Sim | Sim |
+| Biometria, modo discreto, backup e restauração | Sim | Sim |
+| Recebimento com conciliação (T05) | 2 meses distintos | Ilimitado |
+| De quem é essa compra? | 1 pessoa | Ilimitado |
+| Leitura de PDF (quando existir) | Dentro dos 2 meses | Sim |
+| Analisar com IA: mês atual × anterior | Sim | Sim |
+| Analisar com IA: vários meses | Não | Sim |
+| Investimentos (2B), widget (3A), notificações (3B) | Não | Sim |
+
+- **Preço de teste:** R$ 9,90/mês, R$ 69,90/ano (oferta principal) e R$ 149,90
+  vitalício.
+- **Sem anúncios.** Segurança, backup e acesso aos próprios dados nunca são pagos.
+
+### Fatias
+
+- **P.0 Portões, antes de qualquer código da Onda P** (podem ser feitos já, em paralelo
+  às Ondas 0 e 1):
+  - **Comparar com o Kontto:** a mesma fatura nos dois apps, com os 12 casos do
+    `docs/estudo-kontto.md` (seção 6). No Android só a primeira conferência é grátis:
+    juntar todos os casos nela. O texto da loja só promete o que a comparação mostrar.
+  - **Permissão de internet:** acrescentar a biblioteca do Google Play Billing num
+    branch descartável e conferir o manifest final do release. Se ela trouxer
+    `INTERNET`, parar e decidir: a aposta principal depende disso.
+- **P.1 Arquivos reais:** recalibrar Nubank e BB com arquivos reais anonimizados
+  (pendência §11 da spec). Sem isso, nenhuma fatia seguinte vai para o beta.
+- **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
+  - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
+    o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já
+    controlam isso por planilha, caderno ou WhatsApp. Abaixo disso, a fatia sai e a
+    aposta é revista. Perguntar também que app já tentaram e por que pararam.
+  - Só começa se a P.0 mostrar que o Kontto falha em marcar na fatura, tirar dos gastos
+    ou abater com o Pix (casos 9, 10 e 12).
+  - **Marcar:** no resultado do recebimento (T05), no detalhe (T04) e no
+    `+ Lançar` (dentro de `+ detalhes`, sem atrasar o lançamento de 5 segundos).
+    Pessoa inteira em 1 toque; dividir valor é o segundo passo.
+  - **Ver:** o mês mostra "seu" em destaque e o total da fatura ao lado; uma lista
+    por pessoa diz quanto cada uma deve.
+  - **Cobrar:** botão que compartilha o resumo daquela pessoa (WhatsApp ou outro).
+  - **Receber:** ligar a entrada (Pix) à pessoa quita ou abate a dívida.
+  - **Banco (1ª migration da v0.2 — schema v3):** tabelas de pessoas e de partes
+    por lançamento. Regras em `finance_core`, em TDD.
+- **P.3 Backup e restauração (R16), obrigação e não atrativo** (o Kontto já tem; sem
+  ele, perder o celular é perder tudo): arquivo cifrado com senha escolhida pela
+  pessoa, salvo pelo seletor de arquivos do sistema (sem permissão de internet).
+  - A chave do banco fica presa ao aparelho: copiar o `.db` não serve de backup.
+    O arquivo precisa de chave própria, derivada da senha.
+  - Restaurar valida o arquivo inteiro antes de trocar o banco atual, e aceita
+    backup de schema anterior.
+- **P.4 Analisar com IA (R18):** botão no mês que gera um arquivo e o entrega ao
+  Claude, ChatGPT ou outro app pelo compartilhar do Android. O Vilanance não
+  chama nenhuma IA.
+  - **Portão, antes do código:** compartilhar um arquivo fictício com Claude e
+    ChatGPT num celular real e anotar o que cada um recebe (arquivo, texto, os
+    dois) e quais formatos aceita. Isso ainda não foi confirmado.
+  - **Prompt dentro do arquivo**, no topo, além do texto do compartilhamento: se
+    o app de destino descartar o texto, basta a pessoa escrever "analise".
+  - Perguntas prontas: *onde posso cortar?*, *o que mudou desde o mês passado?*,
+    *meus tetos fazem sentido?*
+  - Montagem do conteúdo é função pura no `finance_core`; o Kotlin só entrega o
+    arquivo, e a cópia temporária é apagada depois.
+  - **Não é MCP:** o Claude acessa MCP pela nuvem, o que exigiria um servidor
+    nosso com os dados das pessoas.
+- **P.5 Beta fechado (portão):** 30 a 50 pessoas **fora do círculo do dono**, pelo
+  teste fechado do Google Play, com tudo liberado. Sem analytics no app: a
+  medição é por formulário e conversa.
+  - Conta pessoal nova no Google Play exige 12 testadores por 14 dias seguidos
+    antes da produção: abrir o teste cedo.
+- **P.6 Cobrança (R17):** Google Play Billing, tela do Pro e restauração de compra.
+  - Só começa com o portão de internet da P.0 resolvido; conferir de novo o manifest
+    final do release com a versão da biblioteca que for publicada.
+  - A oferta aparece depois de um fechamento confirmado, nunca ao lançar.
+- **P.7 Loja:** ficha, política de privacidade, declarações do Play Console e
+  guias "como conferir a fatura do banco X" como canal de aquisição, junto com
+  vídeos curtos sobre cartão emprestado. O Kontto já ocupa os guias por banco em mais de
+  dez bancos e lojas: priorizar o tema cartão emprestado e privacidade.
+
+**Conforme o beta pedir (fora do caminho até a cobrança):**
+- **Bancos novos:** Itaú, Inter, Bradesco e Santander. Cada um só entra com arquivo
+  real.
+- **PDF:** fatura do Nubank e do BB, inclusive com senha (já no roadmap da spec). A
+  conferência do total é obrigatória: se não bater, a tela avisa.
+- **Vigia da fatura:** avisar de assinatura que subiu de preço, cobrança repetida
+  ou estabelecimento novo.
+
+### Spec — regras novas
+
+**R16 — Backup**
+- **R16.1** O arquivo é sempre cifrado com a senha da pessoa; o app avisa que,
+  sem ela, não há recuperação.
+- **R16.2** O app não envia o arquivo: a pessoa escolhe onde salvar.
+- **R16.3** Restaurar substitui tudo, com confirmação dupla; arquivo inválido ou
+  senha errada não altera nada.
+- **R16.4** Restaurar preserva os pares conciliados, sem contar nada duas vezes (R11).
+
+**R17 — Pro**
+- **R17.1** Conta como fechamento grátis o **mês** com recebimento confirmado, não
+  o arquivo: receber duas contas do mesmo mês gasta um só. O mês é o do **fim do
+  período** do arquivo (`períodoFim`): fatura que atravessa dois meses gasta um
+  só, o do mês em que fecha.
+- **R17.2** Desfazer um recebimento (R11.11) devolve o mês, se não restar outro
+  confirmado nele.
+- **R17.3** Quando o Pro acaba, nada some nem trava para leitura; só novos
+  recebimentos pedem o Pro.
+- **R17.4** Sem rede, vale o último estado de compra conhecido.
+- **R17.5** O limite é checado antes de ler o arquivo, nunca depois das decisões.
+
+**R18 — Analisar com IA**
+- **R18.1** Nada sai sem ação da pessoa: antes de compartilhar, a tela mostra
+  exatamente o que vai no arquivo e avisa que, a partir dali, vale a política de
+  privacidade do app escolhido.
+- **R18.2** O padrão envia só totais por categoria, tetos e comparação com o mês
+  anterior. Incluir os lançamentos é opcional e começa desligado.
+- **R18.3** Nunca vão número de conta, nome da pessoa nem observações. Com os
+  lançamentos incluídos, a prévia avisa que a descrição pode citar terceiros
+  (ex.: Pix).
+- **R18.4** Os totais vão prontos do app, com as mesmas somas das telas: sem
+  conciliado em dobro (R11) e sem staging (R4.3). O prompt pede para interpretar,
+  não recalcular.
+- **R18.5** O arquivo diz se o mês está em andamento, parcial ou completo (R12).
+- **R18.6** No modo discreto (R13.5), a prévia esconde os valores e o envio pede
+  para desligá-lo antes.
+
+**R19 — De quem é essa compra?**
+- **R19.1** Todo gasto é da pessoa dona do app, salvo marcação. Pode ser de outra
+  pessoa por inteiro ou em parte; as partes somam exatamente o total em centavos, e
+  a sobra do arredondamento fica com a dona.
+- **R19.2** Só a parte da dona entra em gastos, categorias, tetos (R10), gráficos e
+  saldo (R2.3). A conferência com o banco usa sempre o valor cheio.
+- **R19.3** A parte dos outros vira **a receber**, fora de Entradas.
+- **R19.4** Entrada ligada a uma pessoa abate a dívida dela: não conta como renda
+  nem na base dos tetos percentuais (R10.3). Pagamento parcial deixa saldo;
+  pagamento a mais vira crédito dela.
+- **R19.5** Parcelas seguintes herdam a marcação. Ao mudar, o app pergunta se vale
+  só para esta ou para esta e as próximas.
+- **R19.6** Ao conciliar (R11), a marcação do manual passa para o importado. Se o
+  valor mudou (gorjeta), as partes são refeitas na mesma proporção. Desfazer
+  restaura o manual com as partes originais.
+- **R19.7** Estorno abate cada parte na mesma proporção.
+- **R19.8** "Não vou receber" devolve o valor ao gasto da dona, no mês da compra (R1).
+- **R19.9** O resumo compartilhado traz só as compras daquela pessoa, nunca o total
+  da fatura nem compras de outros, com prévia antes de enviar.
+- **R19.10** Nomes ficam só no aparelho e no backup cifrado; o arquivo da IA (R18)
+  mostra "outra pessoa".
+
+A **R13.4** e o princípio 5 da spec passam a dizer: "nada sai do aparelho sem a
+pessoa mandar".
+
+### Critério para seguir
+
+Cortes nossos, não padrão de mercado:
+
+- **P.0:** se o Kontto passar em quase todos os 12 casos, a Onda P para aqui, menos o
+  backup (P.3), que segue de qualquer jeito. Se fizer bem os casos 9, 10 e 12, a R19 deixa de ser aposta de venda.
+- Ao menos **6 de 10** entrevistados já controlam compras de terceiros por fora
+  (mede e libera a P.2).
+- Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.5, libera P.6).
+- Ao menos **5 pessoas** do beta **pagam de verdade** (mede em P.6, libera P.7).
+
+Abaixo disso, o Vilanance segue como projeto pessoal: faz-se o backup (P.3), se ainda
+não existir, e a ordem volta para a 2B.
+
+### Em aberto
+
+- Taxa do Google Play para o Brasil e tributação da receita: confirmar antes de
+  fechar o preço.
+- Nome e disponibilidade da marca.
+- R19: a sugestão automática de "de quem é" por estabelecimento (como em R7) vale a
+  pena já na primeira versão?
+
+**Depois da Onda P (não planejado):** modo casal por troca de arquivo cifrado,
+retrospectiva anual e **Nota do mês** (Pro, pede migration):
+a pessoa cola a conclusão da IA e ela pode ir no arquivo do mês seguinte, para dar
+continuidade. Até lá, a análise fica no histórico do app de IA.
+
+**Fora do escopo:** servidor, login, sync em nuvem, anúncios e venda no iOS.
 
 ---
 
@@ -516,7 +747,7 @@ opção não aparece, e o extrato segue como entrada.
 - **R14.6** Desligado por padrão; ativar mostra tela explicativa clara antes de
   pedir a permissão do Android.
 
-**Código e banco (2ª migration da v0.2 — schema v4):**
+**Código e banco (3ª migration da v0.2 — schema v5):**
 - Nativo Android (Kotlin): `NotificationListenerService` + fila local quando o
   app está fechado + `MethodChannel`/`EventChannel`.
 - Parser de notificações em `packages/statement_parser` (Dart puro), primeiro
