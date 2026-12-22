@@ -9,6 +9,8 @@ class VCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(20),
   });
 
+  static const _borderWidth = 1.0;
+
   final Widget child;
   final EdgeInsetsGeometry padding;
 
@@ -17,10 +19,9 @@ class VCard extends StatelessWidget {
     final c = context.colors;
     final light = Theme.of(context).brightness == Brightness.light;
     return Container(
-      padding: padding,
       decoration: BoxDecoration(
         color: c.surface1,
-        border: Border.all(color: c.divider),
+        border: Border.all(color: c.divider, width: _borderWidth),
         borderRadius: BorderRadius.circular(VRadius.card),
         boxShadow: light
             ? [
@@ -37,7 +38,12 @@ class VCard extends StatelessWidget {
               ]
             : null,
       ),
-      child: child,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(VRadius.card - _borderWidth),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }

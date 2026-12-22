@@ -112,6 +112,7 @@ class _Body extends ConsumerWidget {
           ),
         for (final line in data.tracked)
           TrackedBudgetTile(
+            key: ValueKey(line.category.id),
             line: line,
             discreet: discreet,
             onEdit: () => showBudgetEditor(context, line: line, data: data),

@@ -81,4 +81,23 @@ void main() {
       expect(textRect.top - cardRect.top, 9);
     },
   );
+
+  testWidgets('toque num filho pinta o efeito dentro do card, sem vazar', (
+    tester,
+  ) async {
+    await _pumpCard(
+      tester,
+      VCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(onTap: () {}, child: const Text('linha')),
+      ),
+    );
+
+    final ink = tester.widget<Material>(
+      find.descendant(of: find.byType(VCard), matching: find.byType(Material)),
+    );
+    expect(ink.type, MaterialType.transparency);
+    expect(ink.clipBehavior, Clip.antiAlias);
+    expect(ink.borderRadius, BorderRadius.circular(VRadius.card - 1));
+  });
 }
