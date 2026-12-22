@@ -95,3 +95,10 @@ Formato:
 **Causa raiz**: o pedido ao worker já diz para não escrever comentário novo, mas ele só descobre o deslize no fim, depois das suítes inteiras. Mais texto não resolve.
 **Regra**: antes de rodar o `--conferir`, o worker confere no próprio diff se acrescentou comentário e corrige.
 **Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.
+
+## [2026-12-22] — Widget que passa a guardar estado perde ou troca o estado na tela real
+**Contexto**: Onda 1A, `BudgetBar` com animação e vibração (fatia `componentes-visuais`).
+**Erro**: os testes da barra isolada passavam, mas no app a vibração nunca aconteceria e, ao mudar a ordem das linhas, uma barra animava a partir do valor da vizinha. Com erro na consulta, a prévia antiga ficava na tela.
+**Causa raiz**: (1) família de provider por valor nasce sem valor a cada dígito, e o card devolvia `SizedBox.shrink()`, desmontando a barra; (2) lista reordenável sem chave reaproveita o `State` pela posição; (3) o Riverpod 3 repete a leitura que falhou, e nesse intervalo o estado é `AsyncLoading` com erro, não `AsyncError`.
+**Regra**: ao tornar um widget `Stateful`, conferir todos os usos: lista que muda de ordem leva `ValueKey` da entidade, e quem o monta não pode sumir enquanto carrega. Para erro de provider, testar `hasError`, não só `AsyncError`. Pelo menos um teste passa pela tela real, não só pelo widget isolado.
+**Corrigido**: `budget_preview_card.dart`, `tracked_block.dart`, `spend_by_account.dart`, `budgets_screen.dart`; testes em `budget_bar_test.dart` e `budget_bar_identity_test.dart`. Os quatro são todos os usos de `BudgetBar`.
