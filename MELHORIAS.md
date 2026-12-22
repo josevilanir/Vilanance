@@ -591,14 +591,15 @@ pessoa mandar".
 
 Cortes nossos, não padrão de mercado:
 
-- **P.0:** se o Kontto passar em quase todos os 12 casos, a Onda P para aqui. Se fizer
-  bem os casos 9, 10 e 12, a R19 deixa de ser aposta de venda.
+- **P.0:** se o Kontto passar em quase todos os 12 casos, a Onda P para aqui, menos o
+  backup (P.3), que segue de qualquer jeito. Se fizer bem os casos 9, 10 e 12, a R19 deixa de ser aposta de venda.
 - Ao menos **6 de 10** entrevistados já controlam compras de terceiros por fora
   (mede e libera a P.2).
 - Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.5, libera P.6).
 - Ao menos **5 pessoas** do beta **pagam de verdade** (mede em P.6, libera P.7).
 
-Abaixo disso, o Vilanance segue como projeto pessoal e a ordem volta para a 2B.
+Abaixo disso, o Vilanance segue como projeto pessoal: faz-se o backup (P.3), se ainda
+não existir, e a ordem volta para a 2B.
 
 ### Em aberto
 

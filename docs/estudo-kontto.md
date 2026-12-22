@@ -159,7 +159,7 @@ ou assinar um mês. Usar a mesma fatura nos dois apps.
 - **Kontto falha em algum desses três:** a R19 segue para as entrevistas da P.2.
 - **Kontto falha em 3 ou mais dos casos 1 a 8:** a conciliação entra na mensagem da loja.
 - **Kontto passa em quase tudo:** assumir o Vilanance como projeto pessoal e de portfólio,
-  e seguir para a 2B. É um resultado legítimo e poupa a onda mais cara do plano.
+  fazer só o backup (P.3) e seguir para a 2B. É um resultado legítimo e poupa a onda mais cara do plano.
 
 ---
 
