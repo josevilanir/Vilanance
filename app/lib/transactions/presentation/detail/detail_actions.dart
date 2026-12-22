@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../database/database_provider.dart';
 import '../../../theme/choice_sheet.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/input_dialogs.dart';
 import '../../application/detail_providers.dart';
 import '../../application/transactions_service.dart';
@@ -46,7 +46,7 @@ class DetailActions {
           (
             value: c.id,
             label: c.name,
-            leading: CategorySquare(hue: c.colorHue),
+            leading: CategoryBadge(icon: c.icon, hue: c.colorHue, size: 32),
           ),
       ],
     );

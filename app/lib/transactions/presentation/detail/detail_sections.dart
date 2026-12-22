@@ -2,6 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../l10n/dates.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/components.dart';
 import '../../../theme/tokens.dart';
 import '../../application/detail_providers.dart';
@@ -22,7 +23,11 @@ List<Widget> editableSection(TransactionDetail d, DetailActions actions) {
     DetailRow(
       label: 'Categoria',
       value: d.category?.name ?? 'Sem categoria',
-      leading: CategorySquare(hue: d.category?.colorHue),
+      leading: CategoryBadge(
+        icon: d.category?.icon,
+        hue: d.category?.colorHue,
+        size: 32,
+      ),
       trailing: const Icon(Icons.expand_more_rounded),
       onTap: actions.editCategory,
     ),

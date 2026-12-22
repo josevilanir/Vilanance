@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Uma opção da [showChoiceSheet]; [leading] é opcional (quadrado da
-/// categoria, por exemplo).
+const _leadingSize = 32.0;
+
 typedef Choice<T> = ({T value, String label, Widget? leading});
 
 /// Lista de opções numa bottom sheet. Devolve `(value: escolhido)`, ou nulo se
@@ -21,6 +21,7 @@ Future<({T value})?> showChoiceSheet<T>(
   builder: (context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
+    final hasLeading = options.any((o) => o.leading != null);
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.7,
@@ -39,7 +40,11 @@ Future<({T value})?> showChoiceSheet<T>(
               children: [
                 for (final option in options)
                   ListTile(
-                    leading: option.leading,
+                    leading:
+                        option.leading ??
+                        (hasLeading
+                            ? const SizedBox.square(dimension: _leadingSize)
+                            : null),
                     title: Text(
                       option.label,
                       style: option.value == current

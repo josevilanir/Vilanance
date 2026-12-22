@@ -7,7 +7,7 @@ import '../../database/app_database.dart';
 import '../../l10n/dates.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/choice_sheet.dart';
-import '../../theme/components.dart';
+import '../../theme/category_badge.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/application/transactions_service.dart';
 import '../../transactions/presentation/detail/apply_scope_dialog.dart';
@@ -64,7 +64,11 @@ class ReviewTile extends ConsumerWidget {
                 ActionChip(
                   avatar: category == null
                       ? null
-                      : CategorySquare(hue: category.colorHue),
+                      : CategoryBadge(
+                          icon: category.icon,
+                          hue: category.colorHue,
+                          size: 24,
+                        ),
                   label: Text(category?.name ?? 'Sem categoria'),
                   onPressed: () => _pickCategory(context, ref, category),
                 ),
@@ -121,7 +125,7 @@ class ReviewTile extends ConsumerWidget {
           (
             value: c.id,
             label: c.name,
-            leading: CategorySquare(hue: c.colorHue),
+            leading: CategoryBadge(icon: c.icon, hue: c.colorHue, size: 32),
           ),
       ],
     );

@@ -1,25 +1,10 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
-import 'category_color.dart';
 import 'tokens.dart';
 import 'typography.dart';
 
 export 'budget_bar.dart';
-
-/// Quadrado reto de 10×10 que identifica a categoria nas listas.
-class CategorySquare extends StatelessWidget {
-  const CategorySquare({required this.hue, super.key, this.size = 10});
-
-  final int? hue;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: ColoredBox(color: categoryColor(hue, Theme.of(context).brightness)),
-  );
-}
 
 /// Valor grande com o "R$" menor e em `textVariant` na frente, alinhado pela
 /// linha de base. No modo discreto (R13.5) mostra `R$ ••••`.

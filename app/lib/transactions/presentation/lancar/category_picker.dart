@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../database/app_database.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/tokens.dart';
 
 /// T06 item 2: acompanhadas numa linha; "Outras categorias" recolhidas, mas
@@ -32,7 +32,11 @@ class _CategoryPickerState extends State<CategoryPicker> {
   Widget _chip(CategoryRow category) => ChoiceChip(
     key: Key('category-${category.name}'),
     label: Text(category.name),
-    avatar: CategorySquare(hue: category.colorHue),
+    avatar: CategoryBadge(
+      icon: category.icon,
+      hue: category.colorHue,
+      size: 24,
+    ),
     selected: category.id == widget.selectedId,
     onSelected: (_) => widget.onSelected(category.id),
   );

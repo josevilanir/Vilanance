@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
-import '../../theme/components.dart';
+import '../../theme/category_color.dart';
 import '../../theme/tokens.dart';
 import '../application/categories_service.dart';
 
@@ -122,7 +122,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                     tooltip: hue == null ? 'Cinza' : 'Cor $hue',
                     isSelected: hue == _hue,
                     onPressed: () => setState(() => _hue = hue),
-                    icon: CategorySquare(hue: hue),
+                    icon: _ColorSwatch(hue: hue),
                     selectedIcon: Container(
                       decoration: BoxDecoration(
                         border: Border.all(
@@ -132,7 +132,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       padding: const EdgeInsets.all(2),
-                      child: CategorySquare(hue: hue),
+                      child: _ColorSwatch(hue: hue),
                     ),
                   ),
               ],
@@ -154,4 +154,18 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
       ),
     );
   }
+}
+
+class _ColorSwatch extends StatelessWidget {
+  const _ColorSwatch({required this.hue});
+
+  static const _size = 10.0;
+
+  final int? hue;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: _size,
+    child: ColoredBox(color: categoryColor(hue, Theme.of(context).brightness)),
+  );
 }

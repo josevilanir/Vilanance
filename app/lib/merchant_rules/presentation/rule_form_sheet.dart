@@ -6,7 +6,7 @@ import '../../accounts/presentation/account_fields.dart';
 import '../../categories/application/categories_provider.dart';
 import '../../database/app_database.dart';
 import '../../theme/choice_sheet.dart';
-import '../../theme/components.dart';
+import '../../theme/category_badge.dart';
 import '../../theme/tokens.dart';
 import '../application/merchant_rules_service.dart';
 import 'rule_texts.dart';
@@ -65,7 +65,7 @@ class _RuleFormSheetState extends ConsumerState<RuleFormSheet> {
           (
             value: c.id,
             label: c.name,
-            leading: CategorySquare(hue: c.colorHue),
+            leading: CategoryBadge(icon: c.icon, hue: c.colorHue, size: 32),
           ),
       ],
     );
@@ -119,7 +119,10 @@ class _RuleFormSheetState extends ConsumerState<RuleFormSheet> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: CategorySquare(hue: category?.colorHue),
+              leading: CategoryBadge(
+                icon: category?.icon,
+                hue: category?.colorHue,
+              ),
               title: const Text('Categoria'),
               subtitle: Text(category?.name ?? 'Nenhuma'),
               onTap: () => _pickCategory(active),

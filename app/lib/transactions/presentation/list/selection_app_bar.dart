@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../categories/application/categories_provider.dart';
 import '../../../theme/choice_sheet.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transactions_list_providers.dart';
 import '../../application/transactions_service.dart';
@@ -36,7 +36,7 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
             (
               value: x.id,
               label: x.name,
-              leading: CategorySquare(hue: x.colorHue),
+              leading: CategoryBadge(icon: x.icon, hue: x.colorHue, size: 32),
             ),
         ],
       );

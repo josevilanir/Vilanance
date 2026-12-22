@@ -301,6 +301,47 @@ aparelhos.
 **Spec:** atualizar T02 (estrutura em cards, hero com curva de ritmo, card único
 de fechamento).
 
+**Fechada em 2026-12-22**, em sete fatias: `arquivo-compartilhado` (0fb865f),
+`spec-e-tokens` (832701b), `ritmo-do-mes` (a038f56), `componentes-visuais` (b6b2049),
+`inicio-hero` (f48f875), `inicio-cards` (ec7d44d) e `badges-nas-listas`. As regras da
+curva e da projeção são a R20 da spec.
+
+Diferenças para o texto acima:
+- O `VCard` leva sombra difusa mínima no tema claro, como no mock.
+- A fila "Para revisar" entra no card de ação na 2A; o toque em Por categoria abre o
+  T03 até o T13 existir (1C).
+- Com fonte grande, o valor da linha do Extrato desce para baixo do nome; o
+  "Acompanhar" dos Tetos também, e já com fonte normal em tela de 320 dp.
+- Em 320 dp o ícone maior corta mais cedo as etiquetas do Extrato ("Aguardando
+  fatura", "Não encontrado"): ver na conferência final.
+
+Pendências achadas no caminho:
+- Barra inferior, para a 1C: com recebimento pendente, o ícone "Receber" sai do centro
+  e o selo fica longe dele; em 320 dp com fonte a 200% a barra estoura.
+- Cinco telas (Início, Extrato e Tetos entre elas) mostram o carregamento por até
+  ~38 s antes da mensagem de erro, por causa das novas tentativas do Riverpod 3.
+- Se o app passa da meia-noite em segundo plano, o gráfico segue dizendo "hoje" com o
+  dia anterior até os dados do mês mudarem.
+- A curva pode terminar abaixo de "Gastos" (parcela cujo dia de compra ainda não
+  chegou) e a projeção infla no começo do mês com gasto fixo. Decidir pelo uso.
+
+### Conferência final em tela
+
+Decisão de 2026-12-22: nenhuma fatia abre mais o simulador. A conferência em tela é
+uma só, quando todas as ondas terminarem, até a 3B. Cada fatia acrescenta aqui o que
+só a tela prova. Em claro e escuro:
+
+- [ ] Início em cards: pílula de cobertura (texto inteiro e curto), card de ação com
+  lote e com conta por fechar, Acompanhados, Por categoria e Por conta.
+- [ ] Ícones de categoria no Extrato, Detalhe, `+ Lançar`, Categorias, Tetos, Regras,
+  recebimento e folhas de escolha.
+- [ ] Início, Extrato e Tetos em tela estreita e com fonte grande.
+- [ ] Vibração da barra ao passar de 100% (só no aparelho).
+- [ ] Capa de privacidade com as cores novas (os testes Swift passaram).
+
+Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
+comparação, arrasto e modo discreto.
+
 ---
 
 ### 1B — `+ Lançar` em 1 tela sem scroll e menos diálogos

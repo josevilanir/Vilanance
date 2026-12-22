@@ -8,7 +8,7 @@ import '../../budgets/presentation/budget_texts.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../settings/application/settings_providers.dart';
-import '../../theme/components.dart';
+import '../../theme/category_badge.dart';
 import '../application/categories_provider.dart';
 import 'category_form_sheet.dart';
 
@@ -107,7 +107,7 @@ class _CategoryTile extends ConsumerWidget {
       _ => null,
     };
     return ListTile(
-      leading: CategorySquare(hue: category.colorHue),
+      leading: CategoryBadge(icon: category.icon, hue: category.colorHue),
       title: Text(category.name),
       subtitle: subtitle == null ? null : Text(subtitle),
       onTap: () => showCategoryForm(context, category: category),

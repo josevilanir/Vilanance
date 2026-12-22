@@ -2,7 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../database/app_database.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transaction_filter.dart';
 
@@ -33,48 +33,47 @@ List<TextSpan> transactionTags(
   ];
 }
 
-/// À esquerda da linha: caixa de seleção, quadrado vazado (transferência) ou
-/// o quadrado da categoria.
 class TileMarker extends StatelessWidget {
   const TileMarker({
     required this.selectionMode,
     required this.selected,
     required this.transfer,
-    required this.hue,
+    required this.category,
     super.key,
   });
+
+  static const _size = 40.0;
 
   final bool selectionMode;
   final bool selected;
   final bool transfer;
-  final int? hue;
+  final CategoryRow? category;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 12),
+    child: SizedBox.square(dimension: _size, child: _mark(context.colors)),
+  );
+
+  Widget _mark(VColors c) {
     if (selectionMode) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 12),
-        child: Icon(
-          selected
-              ? Icons.check_box_rounded
-              : Icons.check_box_outline_blank_rounded,
-          color: selected ? c.primary : c.outline,
-          size: 20,
-        ),
+      return Icon(
+        selected
+            ? Icons.check_box_rounded
+            : Icons.check_box_outline_blank_rounded,
+        color: selected ? c.primary : c.outline,
+        size: 24,
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: transfer
-          ? Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                border: Border.all(color: c.textVariant, width: 1.5),
-              ),
-            )
-          : CategorySquare(hue: hue),
-    );
+    if (transfer) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: c.outline),
+          borderRadius: BorderRadius.circular(_size * 0.35),
+        ),
+        child: Icon(Icons.swap_horiz_rounded, size: 20, color: c.textVariant),
+      );
+    }
+    return CategoryBadge(icon: category?.icon, hue: category?.colorHue);
   }
 }

@@ -6,8 +6,6 @@ import '../../../theme/tokens.dart';
 import '../../application/transaction_filter.dart';
 import 'transaction_tile_parts.dart';
 
-/// Uma linha da T03: quadrado da categoria, nome, meta com as etiquetas
-/// (parcela, Manual, Aguardando fatura, Não encontrado, Entre contas) e valor.
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
     required this.row,
@@ -21,6 +19,8 @@ class TransactionTile extends StatelessWidget {
     super.key,
     this.selectionMode = false,
   });
+
+  static const _maxInlineScale = 1.3;
 
   final TransactionRow row;
   final CategoryRow? category;
@@ -44,6 +44,22 @@ class TransactionTile extends StatelessWidget {
       ?account?.name,
     ].join(' · ');
 
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > _maxInlineScale;
+    final amount = Text(
+      formatBrl(
+        row.amountCents,
+        signed: row.amountCents > 0,
+        discreet: discreet,
+      ),
+      style: text.titleSmall!.copyWith(
+        color: switch (kind) {
+          KindFilter.income => c.positive,
+          KindFilter.transfer => c.textVariant,
+          KindFilter.expense => c.text,
+        },
+      ),
+    );
+
     return Material(
       color: selected ? c.surface1 : Colors.transparent,
       child: InkWell(
@@ -61,7 +77,7 @@ class TransactionTile extends StatelessWidget {
                 selectionMode: selectionMode,
                 selected: selected,
                 transfer: kind == KindFilter.transfer,
-                hue: category?.colorHue,
+                category: category,
               ),
               Expanded(
                 child: Column(
@@ -87,6 +103,7 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (stacked) amount,
                   ],
                 ),
               ),
@@ -100,21 +117,7 @@ class TransactionTile extends StatelessWidget {
                     semanticLabel: 'Conciliado',
                   ),
                 ),
-              const SizedBox(width: 8),
-              Text(
-                formatBrl(
-                  row.amountCents,
-                  signed: row.amountCents > 0,
-                  discreet: discreet,
-                ),
-                style: text.titleSmall!.copyWith(
-                  color: switch (kind) {
-                    KindFilter.income => c.positive,
-                    KindFilter.transfer => c.textVariant,
-                    KindFilter.expense => c.text,
-                  },
-                ),
-              ),
+              if (!stacked) ...[const SizedBox(width: 8), amount],
             ],
           ),
         ),

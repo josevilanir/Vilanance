@@ -2,7 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../database/app_database.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../../theme/tokens.dart';
 
 /// D01 (R7.2): "Aplicar para outros lançamentos de 'Uber'?". [affected] é
@@ -69,15 +69,14 @@ class _ApplyScopeDialogState extends State<_ApplyScopeDialog> {
           if (widget.to != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  CategorySquare(hue: widget.from?.colorHue),
-                  const SizedBox(width: 8),
-                  Text(widget.from?.name ?? 'Sem categoria'),
+                  _CategoryName(widget.from),
                   const Icon(Icons.arrow_forward_rounded, size: 18),
-                  CategorySquare(hue: widget.to!.colorHue),
-                  const SizedBox(width: 8),
-                  Flexible(child: Text(widget.to!.name)),
+                  _CategoryName(widget.to),
                 ],
               ),
             ),
@@ -121,4 +120,20 @@ class _ApplyScopeDialogState extends State<_ApplyScopeDialog> {
       ],
     );
   }
+}
+
+class _CategoryName extends StatelessWidget {
+  const _CategoryName(this.category);
+
+  final CategoryRow? category;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      CategoryBadge(icon: category?.icon, hue: category?.colorHue, size: 24),
+      const SizedBox(width: 8),
+      Flexible(child: Text(category?.name ?? 'Sem categoria')),
+    ],
+  );
 }

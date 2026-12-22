@@ -8,7 +8,7 @@ import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../l10n/dates.dart';
 import '../../../theme/choice_sheet.dart';
-import '../../../theme/components.dart';
+import '../../../theme/category_badge.dart';
 import '../../application/transactions_list_providers.dart';
 import 'more_filters_chip.dart';
 
@@ -93,7 +93,7 @@ class FilterChips extends ConsumerWidget {
               (
                 value: x.id,
                 label: x.name,
-                leading: CategorySquare(hue: x.colorHue),
+                leading: CategoryBadge(icon: x.icon, hue: x.colorHue, size: 32),
               ),
           ], set.setCategory),
           const MoreFiltersChip(),

@@ -1,6 +1,7 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../theme/category_badge.dart';
 import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/budgets_screen_providers.dart';
@@ -39,7 +40,10 @@ class TrackedBudgetTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                CategorySquare(hue: line.category.colorHue),
+                CategoryBadge(
+                  icon: line.category.icon,
+                  hue: line.category.colorHue,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -84,14 +88,14 @@ class TrackedBudgetTile extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  // Valor na linha da faixa: o nome nunca é espremido.
-                  Row(
+                  Wrap(
+                    alignment: evaluation == null
+                        ? WrapAlignment.end
+                        : WrapAlignment.spaceBetween,
+                    spacing: 8,
                     children: [
-                      Expanded(
-                        child: evaluation == null
-                            ? const SizedBox.shrink()
-                            : BudgetBandLabel(evaluation),
-                      ),
+                      if (evaluation != null)
+                        IntrinsicWidth(child: BudgetBandLabel(evaluation)),
                       Text(
                         limit == null
                             ? spent
@@ -123,19 +127,36 @@ class UntrackedBudgetTile extends StatelessWidget {
   final bool discreet;
   final VoidCallback onTrack;
 
+  static const _minInlineWidth = 340.0;
+
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: CategorySquare(hue: line.category.colorHue),
-    title: Text(line.category.name),
-    subtitle: Text(
+  Widget build(BuildContext context) {
+    final stacked =
+        MediaQuery.sizeOf(context).width <
+        _minInlineWidth * MediaQuery.textScalerOf(context).scale(1);
+    final spent = Text(
       'Neste mês: ${formatBrl(line.spentCents, discreet: discreet)}',
-    ),
-    trailing: TextButton(
+    );
+    final track = TextButton(
       onPressed: onTrack,
       child: Text(
         'Acompanhar',
         semanticsLabel: 'Acompanhar ${line.category.name}',
       ),
-    ),
-  );
+    );
+    return ListTile(
+      leading: CategoryBadge(
+        icon: line.category.icon,
+        hue: line.category.colorHue,
+      ),
+      title: Text(line.category.name),
+      subtitle: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [spent, track],
+            )
+          : spent,
+      trailing: stacked ? null : track,
+    );
+  }
 }
