@@ -163,7 +163,6 @@ extension VColorsContext on BuildContext {
   VColors get colors => Theme.of(this).extension<VColors>()!;
 }
 
-/// Raios do protótipo. Barras e quadrados de categoria são retos (0).
 abstract final class VRadius {
   static const control = 8.0;
   static const card = 24.0;

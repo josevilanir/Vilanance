@@ -57,6 +57,8 @@ class _BudgetPreviewCardState extends ConsumerState<BudgetPreviewCard> {
       )),
     );
     switch (asyncPreview) {
+      case AsyncValue(hasError: true):
+        _last = null;
       case AsyncData(:final value):
         _last = value == null
             ? null
@@ -66,8 +68,6 @@ class _BudgetPreviewCardState extends ConsumerState<BudgetPreviewCard> {
                 preview: value,
                 cents: widget.cents,
               );
-      case AsyncError():
-        _last = null;
       case _:
         if (_last?.scope != scope) _last = null;
     }

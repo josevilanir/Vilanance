@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
@@ -13,6 +14,7 @@ import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/components.dart';
 import 'package:vilanance/theme/tokens.dart';
+import 'package:vilanance/transactions/application/lancar_controller.dart';
 import 'package:vilanance/transactions/presentation/lancar/budget_preview_card.dart';
 
 import '../support/pump_app.dart';
@@ -228,20 +230,55 @@ void main() {
     );
   }
 
-  testWidgets('mudança de fraction anima em 300 ms e primeira exibição não anima', (
+  testWidgets(
+    'mudança de fraction anima em 300 ms e primeira exibição não anima',
+    (tester) async {
+      await _pumpBar(tester, const BudgetBar(fraction: 0.2));
+      expect(_baseWidth(tester), closeTo(40, 0.01));
+
+      await _pumpBar(tester, const BudgetBar(fraction: 0.8));
+      expect(_baseWidth(tester), closeTo(40, 0.01));
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_baseWidth(tester), closeTo(100, 1.0));
+
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_baseWidth(tester), closeTo(160, 0.01));
+    },
+  );
+
+  testWidgets('animação interrompida segue do ponto em que estava', (
     tester,
   ) async {
     await _pumpBar(tester, const BudgetBar(fraction: 0.2));
-    expect(_baseWidth(tester), closeTo(40, 0.01));
-
     await _pumpBar(tester, const BudgetBar(fraction: 0.8));
-    expect(_baseWidth(tester), closeTo(40, 0.01));
-
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
-    expect(_baseWidth(tester), closeTo(100, 1.0));
+    final halfway = _baseWidth(tester);
+    expect(halfway, closeTo(100, 1));
 
+    await _pumpBar(tester, const BudgetBar(fraction: 0.4));
+    expect(_baseWidth(tester), closeTo(halfway, 0.01));
+
+    await tester.pumpAndSettle();
+    expect(_baseWidth(tester), closeTo(80, 0.01));
+  });
+
+  testWidgets('reduzir movimento no meio da animação vai direto ao fim', (
+    tester,
+  ) async {
+    await _pumpBar(tester, const BudgetBar(fraction: 0.2));
+    await _pumpBar(tester, const BudgetBar(fraction: 0.8));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
+
+    await _pumpBar(
+      tester,
+      const BudgetBar(fraction: 0.8),
+      disableAnimations: true,
+    );
+
     expect(_baseWidth(tester), closeTo(160, 0.01));
   });
 
@@ -268,14 +305,8 @@ void main() {
   ) async {
     final haptics = _captureHaptics(tester);
 
-    await _pumpBar(
-      tester,
-      BudgetBar(fraction: 0.8, band: bandFor(80, 100)),
-    );
-    await _pumpBar(
-      tester,
-      BudgetBar(fraction: 1.01, band: bandFor(101, 100)),
-    );
+    await _pumpBar(tester, BudgetBar(fraction: 0.8, band: bandFor(80, 100)));
+    await _pumpBar(tester, BudgetBar(fraction: 1.01, band: bandFor(101, 100)));
     await tester.pumpAndSettle();
 
     expect(haptics, isEmpty);
@@ -589,4 +620,53 @@ void main() {
       await unmountApp(tester);
     },
   );
+
+  testWidgets('R10.9 prévia que falha não deixa o valor anterior na tela', (
+    tester,
+  ) async {
+    const failingCents = 6000;
+    final budget = Budget(
+      id: 'teto-lazer',
+      categoryId: 'lazer',
+      kind: BudgetKind.fixedAmount,
+      amountCents: 45000,
+      validFrom: YearMonth(2026, 1),
+    );
+    Widget cardWith(int cents) => ProviderScope(
+      overrides: [
+        budgetPreviewProvider.overrideWith((ref, args) async {
+          if (args.cents == failingCents) throw Exception('falha de leitura');
+          return previewBudget(
+            budget,
+            spentCents: 40000,
+            spentDeltaCents: args.cents,
+            monthIncomeCents: 0,
+          );
+        }),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: BudgetPreviewCard(
+            categoryId: 'lazer',
+            categoryName: 'Lazer',
+            date: testToday,
+            cents: cents,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(cardWith(4000));
+    await tester.pump();
+    expect(find.textContaining('Lazer:'), findsOneWidget);
+
+    await tester.pumpWidget(cardWith(failingCents));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Lazer:'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }
