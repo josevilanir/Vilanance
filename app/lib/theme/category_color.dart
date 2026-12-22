@@ -15,6 +15,26 @@ Color categoryColor(int? hue, Brightness brightness) {
       : oklch(0.6, 0.14, hue.toDouble());
 }
 
+({Color background, Color foreground}) categoryBadgeColors(
+  int? hue,
+  Brightness brightness,
+) {
+  final dark = brightness == Brightness.dark;
+  final h = (hue ?? 0).toDouble();
+  return (
+    background: oklch(
+      dark ? 0.32 : 0.95,
+      hue == null ? 0 : (dark ? 0.06 : 0.045),
+      h,
+    ),
+    foreground: oklch(
+      dark ? 0.86 : 0.42,
+      hue == null ? 0 : (dark ? 0.10 : 0.12),
+      h,
+    ),
+  );
+}
+
 /// OKLCH → sRGB (Björn Ottosson). Canal fora da gama é cortado em 0..1, como o
 /// navegador faz ao desenhar o protótipo.
 Color oklch(double lightness, double chroma, double hueDegrees) {

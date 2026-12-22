@@ -68,6 +68,7 @@ class TrackedBlock extends StatelessWidget {
       ..addAll([
         for (final line in tracked.lines)
           TrackedRow(
+            key: ValueKey((line.categoryId, data.month)),
             line: line,
             category: data.categories[line.categoryId]!,
             month: data.month,

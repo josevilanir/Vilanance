@@ -80,6 +80,7 @@ class TrackedBudgetTile extends StatelessWidget {
                       fraction: limit == null || limit == 0
                           ? 0
                           : line.spentCents / limit,
+                      band: evaluation.band,
                     ),
                   ],
                   const SizedBox(height: 6),

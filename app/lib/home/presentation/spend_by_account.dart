@@ -28,6 +28,7 @@ class SpendByAccount extends StatelessWidget {
         const SectionHeader('Por conta'),
         for (final e in rows)
           Padding(
+            key: ValueKey((e.key, data.month)),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
