@@ -102,3 +102,10 @@ Formato:
 **Causa raiz**: (1) família de provider por valor nasce sem valor a cada dígito, e o card devolvia `SizedBox.shrink()`, desmontando a barra; (2) lista reordenável sem chave reaproveita o `State` pela posição; (3) o Riverpod 3 repete a leitura que falhou, e nesse intervalo o estado é `AsyncLoading` com erro, não `AsyncError`.
 **Regra**: ao tornar um widget `Stateful`, conferir todos os usos: lista que muda de ordem leva `ValueKey` da entidade, e quem o monta não pode sumir enquanto carrega. Para erro de provider, testar `hasError`, não só `AsyncError`. Pelo menos um teste passa pela tela real, não só pelo widget isolado.
 **Corrigido**: `budget_preview_card.dart`, `tracked_block.dart`, `spend_by_account.dart`, `budgets_screen.dart`; testes em `budget_bar_test.dart` e `budget_bar_identity_test.dart`. Os quatro são todos os usos de `BudgetBar`.
+
+## [2026-12-22] — Teste de fonte grande que só confere "não estourou" passa com o texto ilegível
+**Contexto**: Onda 1A, cards do Início e ícones de categoria (fatias `inicio-cards` e `badges-nas-listas`).
+**Erro**: os testes em 320 dp a 200% passavam, mas o nome da categoria ficava com ~43 dp ("M…"), porque reticências e `FittedBox` nunca estouram. Só a revisão pegou, nas duas fatias.
+**Causa raiz**: `takeException` prova que nada passou da borda, não que o texto se lê. O ícone maior tirou espaço do nome sem nenhum teste reclamar.
+**Regra**: teste de tela estreita ou fonte grande mede também a largura (ou a altura, para nome partido) do texto principal, em 320 dp a 100% e a 200%. Quando não couber, o texto secundário desce de linha (`Wrap` ou limite por largura ÷ escala); não encolher nem cortar o principal.
+**Corrigido**: `tracked_row.dart`, `category_spend_row.dart`, `coverage_pill.dart`, `transaction_tile.dart`, `budget_tiles.dart`, `apply_scope_dialog.dart`; testes em `home_cards_test.dart` e `category_badge_lists_test.dart`. Barra inferior em 320 dp a 200% fica para a 1C (`MELHORIAS.md`).
