@@ -206,7 +206,7 @@ void main() {
           ],
           completeness: MonthCompleteness(MonthStatus.partial, [
             MissingCoverage('nu', october.firstDay, october.lastDay),
-          ]),
+          ], accountCount: 1),
           changePercent: 1234,
         ),
         discreet: false,
@@ -217,7 +217,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final chip = tester.getRect(find.text('vs mês anterior'));
     expect(chip.right, inInclusiveRange(255, 280));
-    expect(find.text('Receber'), findsOneWidget);
+    expect(find.textContaining('Falta'), findsNothing);
+    expect(find.text('Receber'), findsNothing);
     await tester.tap(find.text('vs mês anterior'));
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -232,7 +233,11 @@ void main() {
         data: data(
           october,
           pace(previous: [200]),
-          completeness: const MonthCompleteness(MonthStatus.complete, []),
+          completeness: const MonthCompleteness(
+            MonthStatus.complete,
+            [],
+            accountCount: 1,
+          ),
         ),
         discreet: false,
       ),

@@ -60,10 +60,15 @@ class MissingCoverage {
 
 @immutable
 class MonthCompleteness {
-  const MonthCompleteness(this.status, this.missing);
+  const MonthCompleteness(
+    this.status,
+    this.missing, {
+    required this.accountCount,
+  });
 
   final MonthStatus status;
   final List<MissingCoverage> missing;
+  final int accountCount;
 }
 
 /// R12.2–R12.5.
@@ -73,15 +78,18 @@ MonthCompleteness monthCompleteness(
   required Iterable<CoverageAccount> accounts,
 }) {
   final missing = <MissingCoverage>[];
+  var accountCount = 0;
   for (final account in accounts) {
     if (!account.importable || account.archived) continue;
     final covered = account.coveredUntil;
     if (covered == null) {
       // R12.5: sem nenhum lote, não bloqueia meses anteriores à criação.
       if (month.lastDay.isBefore(account.createdAt.dateOnly)) continue;
+      accountCount++;
       missing.add(MissingCoverage(account.id, month.firstDay, month.lastDay));
       continue;
     }
+    accountCount++;
     if (month.isCoveredBy(covered)) continue;
     final nextDay = covered.dateOnly.add(const Duration(days: 1));
     final from = nextDay.isAfter(month.firstDay) ? nextDay : month.firstDay;
@@ -95,5 +103,5 @@ MonthCompleteness monthCompleteness(
       : missing.isEmpty
       ? MonthStatus.complete
       : MonthStatus.partial;
-  return MonthCompleteness(status, missing);
+  return MonthCompleteness(status, missing, accountCount: accountCount);
 }

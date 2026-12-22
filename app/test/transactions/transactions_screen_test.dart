@@ -212,6 +212,8 @@ void main() {
   testWidgets('tocar categoria no Início abre T03 filtrada', (tester) async {
     await pumpApp(tester, db);
 
+    await tester.ensureVisible(find.text('Restaurantes e Delivery').first);
+    await settle(tester);
     await tester.tap(find.text('Restaurantes e Delivery').first);
     await settle(tester);
 

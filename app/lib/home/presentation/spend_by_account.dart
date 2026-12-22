@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
+import 'home_card.dart';
 
-/// T02 item 5: quanto saiu por conta, os vários bancos num lugar só.
 class SpendByAccount extends StatelessWidget {
   const SpendByAccount({required this.data, required this.discreet, super.key});
 
@@ -22,54 +22,62 @@ class SpendByAccount extends StatelessWidget {
           ..sort((a, b) => b.value.compareTo(a.value));
     if (rows.isEmpty || total <= 0) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionHeader('Por conta'),
-        for (final e in rows)
-          Padding(
-            key: ValueKey((e.key, data.month)),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+    return HomeCard(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const HomeCardTitle('Por conta'),
+          for (final e in rows)
+            Padding(
+              key: ValueKey((e.key, data.month)),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    children: [
+                      Text(
                         data.accounts[e.key]?.name ?? 'Conta arquivada',
                         style: text.bodyMedium,
                       ),
-                    ),
-                    Text(
-                      formatBrl(e.value, discreet: discreet),
-                      style: text.bodyMedium,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: BudgetBar(
-                        fraction: e.value / total,
-                        color: c.textVariant,
+                      Text(
+                        formatBrl(e.value, discreet: discreet),
+                        style: text.bodyMedium,
                       ),
-                    ),
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        '${(e.value * 100 / total).round()}%',
-                        textAlign: TextAlign.end,
-                        style: text.bodySmall!.copyWith(color: c.textVariant),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: BudgetBar(
+                          fraction: e.value / total,
+                          color: c.textVariant,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      SizedBox(
+                        width: 48,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${(e.value * 100 / total).round()}%',
+                            style: text.bodySmall!.copyWith(
+                              color: c.textVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

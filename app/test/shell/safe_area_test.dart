@@ -196,8 +196,15 @@ void main() {
     find.text('Transações').last,
   ).then((_) => tapAndSettle(tester, find.text(installmentLabel)));
 
-  Future<void> openBudgets(WidgetTester tester) =>
-      tapAndSettle(tester, find.text('Gerenciar'));
+  Future<void> openBudgets(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('Gerenciar'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await settle(tester);
+    await tapAndSettle(tester, find.text('Gerenciar'));
+  }
 
   Future<void> openReadingDetails(WidgetTester tester) async {
     unawaited(

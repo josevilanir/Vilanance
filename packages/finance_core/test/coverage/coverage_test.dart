@@ -97,4 +97,37 @@ void main() {
     );
     expect(result.status, MonthStatus.complete);
   });
+
+  test('R12.2 conta só as importáveis não arquivadas, cobertas ou não', () {
+    final result = monthCompleteness(
+      oct,
+      today: today,
+      accounts: [
+        account('nu', coveredUntil: DateTime.utc(2026, 11, 25)),
+        account('bb', coveredUntil: DateTime.utc(2026, 10, 18)),
+        account('inter'),
+        account('carteira', importable: false),
+        account('velha', archived: true),
+      ],
+    );
+    expect(result.accountCount, 3);
+    expect(result.accountCount - result.missing.length, 1);
+  });
+
+  test('R12.5 conta criada depois do mês e sem lote fica fora do total', () {
+    final result = monthCompleteness(
+      oct,
+      today: today,
+      accounts: [
+        account('nova', createdAt: DateTime.utc(2026, 11, 10)),
+        account(
+          'antiga-coberta',
+          createdAt: DateTime.utc(2026, 11, 10),
+          coveredUntil: DateTime.utc(2026, 10, 31),
+        ),
+      ],
+    );
+    expect(result.accountCount, 1);
+    expect(result.missing, isEmpty);
+  });
 }

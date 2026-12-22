@@ -6,6 +6,7 @@ import '../../l10n/dates.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
+import 'coverage_pill.dart';
 
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const HomeAppBar({super.key});
@@ -49,6 +50,7 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        const CoveragePill(),
         IconButton(
           tooltip: discreet ? 'Mostrar valores' : 'Ocultar valores',
           icon: Icon(

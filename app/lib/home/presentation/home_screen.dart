@@ -1,21 +1,18 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../import_batches/presentation/staging_strip.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/presentation/lancar/lancar_sheet.dart';
 import '../application/home_providers.dart';
 import 'category_breakdown.dart';
+import 'home_card.dart';
 import 'month_header.dart';
 import 'month_summary_section.dart';
+import 'pending_action_card.dart';
 import 'spend_by_account.dart';
 import 'tracked_block.dart';
 
-/// T02 Início: "quanto já gastei do que eu quero controlar?" durante o mês e
-/// "quanto gastei no total e com o quê?" depois do fechamento. Em andamento, o
-/// total ainda não tem todos os bancos: Acompanhados vem antes dele.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -31,20 +28,17 @@ class HomeScreen extends ConsumerWidget {
         AsyncValue(:final value?) => ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            const StagingStrip(),
-            if (value.isEmpty) ...[
-              TrackedBlock(data: value, discreet: discreet),
-              const _FirstEntry(),
-            ] else ...[
-              if (value.completeness.status == MonthStatus.inProgress) ...[
-                TrackedBlock(data: value, discreet: discreet),
-                MonthSummarySection(data: value, discreet: discreet),
-              ] else ...[
-                MonthSummarySection(data: value, discreet: discreet),
-                TrackedBlock(data: value, discreet: discreet),
-              ],
-              SpendByAccount(data: value, discreet: discreet),
+            if (value.isEmpty)
+              const SizedBox.shrink()
+            else
+              MonthSummarySection(data: value, discreet: discreet),
+            PendingActionCard(data: value),
+            TrackedBlock(data: value, discreet: discreet),
+            if (value.isEmpty)
+              const _FirstEntry()
+            else ...[
               CategoryBreakdown(data: value, discreet: discreet),
+              SpendByAccount(data: value, discreet: discreet),
             ],
           ],
         ),
@@ -65,8 +59,7 @@ class _FirstEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 48, 16, 0),
+    return HomeCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

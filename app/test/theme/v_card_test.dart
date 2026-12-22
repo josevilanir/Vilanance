@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/theme/app_theme.dart';
@@ -85,19 +86,41 @@ void main() {
   testWidgets('toque num filho pinta o efeito dentro do card, sem vazar', (
     tester,
   ) async {
+    const highlight = Color(0xFF00FF00);
+    var taps = 0;
     await _pumpCard(
       tester,
       VCard(
         padding: EdgeInsets.zero,
-        child: InkWell(onTap: () {}, child: const Text('linha')),
+        child: InkWell(
+          onTap: () => taps++,
+          highlightColor: highlight,
+          splashFactory: NoSplash.splashFactory,
+          child: const SizedBox(width: 200, height: 80),
+        ),
       ),
     );
 
-    final ink = tester.widget<Material>(
-      find.descendant(of: find.byType(VCard), matching: find.byType(Material)),
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(InkWell)),
     );
-    expect(ink.type, MaterialType.transparency);
-    expect(ink.clipBehavior, Clip.antiAlias);
-    expect(ink.borderRadius, BorderRadius.circular(VRadius.card - 1));
+    await tester.pump(kPressTimeout);
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(
+      tester.renderObject(find.byType(VCard)),
+      paints
+        ..clipPath(
+          pathMatcher: isPathThat(
+            includes: const [Offset(100, 40)],
+            excludes: const [Offset(1, 1), Offset(199, 79)],
+          ),
+        )
+        ..rect(color: highlight),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(taps, 1);
   });
 }

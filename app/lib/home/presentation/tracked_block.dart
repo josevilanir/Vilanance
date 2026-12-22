@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../shell/routes.dart';
-import '../../theme/components.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
+import 'home_card.dart';
 import 'tracked_row.dart';
 
 /// T02 item 4: o bloco principal durante o mês (R10.4).
@@ -23,7 +23,7 @@ class TrackedBlock extends StatelessWidget {
     final muted = text.bodyMedium!.copyWith(color: c.textVariant);
 
     final children = <Widget>[
-      SectionHeader(
+      HomeCardTitle(
         'Acompanhados',
         action: TextButton(
           onPressed: () => context.push(Routes.budgets),
@@ -35,7 +35,7 @@ class TrackedBlock extends StatelessWidget {
     if (!data.hasTracked) {
       children.add(
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -51,7 +51,7 @@ class TrackedBlock extends StatelessWidget {
           ),
         ),
       );
-      return Column(children: children);
+      return _card(children);
     }
 
     final total = tracked.limitCents > 0
@@ -61,8 +61,8 @@ class TrackedBlock extends StatelessWidget {
     children
       ..add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(total, style: text.headlineSmall),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(total, style: muted),
         ),
       )
       ..addAll([
@@ -79,7 +79,7 @@ class TrackedBlock extends StatelessWidget {
     if (tracked.spentCents == 0) {
       children.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
             'Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar.',
             style: muted,
@@ -91,7 +91,7 @@ class TrackedBlock extends StatelessWidget {
       final n = tracked.awaitingCount;
       children.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Text(
             n == 1
                 ? '1 lançamento aguardando fatura'
@@ -101,9 +101,14 @@ class TrackedBlock extends StatelessWidget {
         ),
       );
     }
-    return Column(
+    return _card(children);
+  }
+
+  Widget _card(List<Widget> children) => HomeCard(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
-    );
-  }
+    ),
+  );
 }

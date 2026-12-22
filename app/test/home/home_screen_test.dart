@@ -13,6 +13,7 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/home/presentation/month_header.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
+import 'package:vilanance/months/application/month_status_service.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/application/settings_providers.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
@@ -215,7 +216,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T02 mês em andamento: Acompanhados antes do total', (
+  testWidgets('T02 mês em andamento: total antes dos Acompanhados', (
     tester,
   ) async {
     await seedF01();
@@ -224,14 +225,14 @@ void main() {
     await growView(tester);
 
     expect(
-      topOf(tester, 'Acompanhados'),
-      lessThan(topOf(tester, 'Gastos em outubro · em andamento')),
+      topOf(tester, 'Gastos em outubro · em andamento'),
+      lessThan(topOf(tester, 'Acompanhados')),
     );
     await unmountApp(tester);
   });
 
   testWidgets(
-    'T02 mês parcial: total, Acompanhados, Por conta, Por categoria',
+    'T02 mês parcial: total, Acompanhados, Por categoria, Por conta',
     (tester) async {
       await seedF01();
       await spend('Cinema', SystemCategory.leisure, 5000, september);
@@ -244,8 +245,8 @@ void main() {
         for (final label in [
           'Gastos em setembro · parcial',
           'Acompanhados',
-          'Por conta',
           'Por categoria',
+          'Por conta',
         ])
           topOf(tester, label),
       ];
@@ -416,6 +417,15 @@ void main() {
               clockProvider.overrideWithValue(() => testToday),
               discreetModeProvider.overrideWithValue(false),
               toggleDiscreetModeProvider.overrideWithValue(() async {}),
+              monthCompletenessProvider.overrideWith(
+                (ref, month) => Stream.value(
+                  const MonthCompleteness(
+                    MonthStatus.partial,
+                    [],
+                    accountCount: 4,
+                  ),
+                ),
+              ),
             ],
             child: MaterialApp(
               theme: buildTheme(Brightness.light),
@@ -430,13 +440,23 @@ void main() {
           await tester.tap(previous);
           await tester.pump();
         }
+        await tester.pump();
         expect(find.text('Setembro 2025'), findsOneWidget);
         expect(tester.takeException(), isNull);
+        final pill = tester.getRect(
+          find.ancestor(
+            of: find.text('4/4'),
+            matching: find.byType(InkWell),
+          ),
+        );
+        final eye = tester.getRect(find.byTooltip('Ocultar valores'));
+        expect(pill.height, greaterThanOrEqualTo(44));
+        expect(pill.width, greaterThanOrEqualTo(44));
+        expect(pill.right, lessThanOrEqualTo(eye.left));
+        expect(eye.right, lessThanOrEqualTo(320));
         expect(
           tester.getRect(find.byTooltip('Próximo mês')).right,
-          lessThanOrEqualTo(
-            tester.getRect(find.byTooltip('Ocultar valores')).left,
-          ),
+          lessThanOrEqualTo(pill.left),
         );
       },
       variant: const TargetPlatformVariant({
