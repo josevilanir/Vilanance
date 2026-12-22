@@ -64,7 +64,7 @@ atacar estes dois pontos:
   dos tetos percentuais (R10.3).
 - **Widget Android:** nativo leve em Kotlin (`AppWidgetProvider` + `SharedPreferences`
   só com resumo/flag discreto), sem dependência `home_widget`.
-- **Modelo de negócio:** grátis + **Pro** (anual como oferta principal, com opção
+- **Modelo de negócio (pausado em 2026-12-22, projeto pessoal):** grátis + **Pro** (anual como oferta principal, com opção
   vitalícia), sem anúncios e sem servidor. Preço e limites são hipótese até o beta
   (Onda P).
 - **iOS é a segunda plataforma:** uso só no iPhone do dono, com conta Apple
@@ -101,7 +101,7 @@ atacar estes dois pontos:
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
-A Onda P vem antes da 2B porque valida se alguém paga antes de construir o resto.
+Da Onda P, só seguem P.1 a P.4: o lançamento está pausado (ver a decisão no início dela).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
 
@@ -404,6 +404,17 @@ T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), cria
 ---
 
 ## Onda P — Lançamento do Pro
+
+> **Decisão de 2026-12-22: o Vilanance segue como projeto pessoal, sem lançamento por
+> ora.** O plano continua valendo, menos a parte comercial:
+>
+> - **Seguem:** P.1 (arquivos reais), P.2 (de quem é essa compra), P.3 (backup) e P.4
+>   (analisar com IA), sem limite de uso nem versão paga.
+> - **Pausadas:** P.0 (comparação com o Kontto), P.5 (beta), P.6 (cobrança, R17) e P.7
+>   (loja), com a oferta, os preços e o "Critério para seguir".
+> - Os portões de mercado (entrevistas e Kontto) deixam de travar a P.2. O portão técnico
+>   da P.4 continua.
+> - Se a ideia de lançar voltar: `docs/estudo-kontto.md` e `docs/reposicionamento.md`.
 
 **Objetivo:** vender o Vilanance como serviço, sem servidor e sem quebrar o
 "nada sai do aparelho". O que se vende é o **fechamento do mês**: leitores

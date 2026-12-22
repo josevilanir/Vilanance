@@ -1,7 +1,8 @@
 # Proposta de reposicionamento — "De quem é esse dinheiro?"
 
-Pesquisa de 2026-12-22, feita por resultados de busca. **Proposta em discussão:** não muda a
-spec nem o `MELHORIAS.md` até ser aprovada. Parte do `docs/estudo-kontto.md`.
+Pesquisa de 2026-12-22, feita por resultados de busca. **Proposta arquivada em
+2026-12-22:** o Vilanance segue como projeto pessoal. Fica como referência, sem efeito na
+spec nem no `MELHORIAS.md`. Parte do `docs/estudo-kontto.md`.
 
 ---
 
