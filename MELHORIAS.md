@@ -95,7 +95,7 @@ atacar estes dois pontos:
 | **1B** | Novo `+ Lançar` em 1 tela (teclado próprio, `Gasto \| Entrada`) + menos diálogos (Desfazer + D01) | Não (fix em `detail_actions`) | Médio |
 | **1C** | Navegação em 3 abas (`Início · Extrato · Ajustes`) + FAB + Análise por Categorias (rosca/barras, filtro inline, swipe de mês, arrastar limite) | Pouco (`incomeByCategory`, sem migration) | Médio |
 | **2A** | Recebimento (T05) enxuto em 2 camadas + fila "Para revisar" com swipe | Não (UI sobre R11) | Médio |
-| **P** | Lançamento do Pro: backup, mais bancos e PDF, beta fechado e cobrança | Sim (R16 e R17, sem migration prevista) | Grande |
+| **P** | Lançamento do Pro: backup, mais bancos e PDF, "Analisar com IA", beta fechado e cobrança | Sim (R16 a R18, sem migration prevista) | Grande |
 | **2B** | Investimentos como 3º eixo + visão Investimentos (T14) + meta em anel | Sim (R15 + 1ª migration) | Médio |
 | **3A** | Widget nativo Android na tela inicial | Não (Kotlin nativo) | Médio |
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 2ª migration + Kotlin) | Grande |
@@ -423,6 +423,8 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
 | Biometria, modo discreto, backup e restauração | Sim | Sim |
 | Recebimento com conciliação (T05) | 2 meses distintos | Ilimitado |
 | Leitura de PDF | Dentro dos 2 meses | Sim |
+| Analisar com IA: mês atual × anterior | Sim | Sim |
+| Analisar com IA: vários meses | Não | Sim |
 | Investimentos (2B), widget (3A), notificações (3B) | Não | Sim |
 
 - **Preço de teste:** R$ 9,90/mês, R$ 69,90/ano (oferta principal) e R$ 149,90
@@ -446,15 +448,29 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
   um só entra com arquivo real.
 - **P.3 PDF:** fatura do Nubank e do BB, inclusive com senha (já no roadmap da
   spec). A conferência do total é obrigatória: se não bater, a tela avisa.
-- **P.4 Beta fechado (portão):** 30 a 50 pessoas **fora do círculo do dono**, pelo
+- **P.4 Analisar com IA (R18):** botão no mês que gera um arquivo e o entrega ao
+  Claude, ChatGPT ou outro app pelo compartilhar do Android. O Vilanance não
+  chama nenhuma IA.
+  - **Portão, antes do código:** compartilhar um arquivo fictício com Claude e
+    ChatGPT num celular real e anotar o que cada um recebe (arquivo, texto, os
+    dois) e quais formatos aceita. Isso ainda não foi confirmado.
+  - **Prompt dentro do arquivo**, no topo, além do texto do compartilhamento: se
+    o app de destino descartar o texto, basta a pessoa escrever "analise".
+  - Perguntas prontas: *onde posso cortar?*, *o que mudou desde o mês passado?*,
+    *meus tetos fazem sentido?*
+  - Montagem do conteúdo é função pura no `finance_core`; o Kotlin só entrega o
+    arquivo, e a cópia temporária é apagada depois.
+  - **Não é MCP:** o Claude acessa MCP pela nuvem, o que exigiria um servidor
+    nosso com os dados das pessoas.
+- **P.5 Beta fechado (portão):** 30 a 50 pessoas **fora do círculo do dono**, pelo
   teste fechado do Google Play, com tudo liberado. Sem analytics no app: a
   medição é por formulário e conversa.
-- **P.5 Cobrança (R17):** Google Play Billing, tela do Pro e restauração de compra.
+- **P.6 Cobrança (R17):** Google Play Billing, tela do Pro e restauração de compra.
   - **Portão técnico:** conferir no manifest final do release se a biblioteca de
     cobrança acrescenta `INTERNET`. Se acrescentar, parar e decidir antes de
     prometer "sem permissão de internet".
   - A oferta aparece depois de um fechamento confirmado, nunca ao lançar.
-- **P.6 Loja:** ficha, política de privacidade, declarações do Play Console e
+- **P.7 Loja:** ficha, política de privacidade, declarações do Play Console e
   guias "como conferir a fatura do banco X" como canal de aquisição.
 
 ### Spec — regras novas
@@ -479,12 +495,31 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
 - **R17.4** Sem rede, vale o último estado de compra conhecido.
 - **R17.5** O limite é checado antes de ler o arquivo, nunca depois das decisões.
 
+**R18 — Analisar com IA**
+- **R18.1** Nada sai sem ação da pessoa: antes de compartilhar, a tela mostra
+  exatamente o que vai no arquivo e avisa que, a partir dali, vale a política de
+  privacidade do app escolhido.
+- **R18.2** O padrão envia só totais por categoria, tetos e comparação com o mês
+  anterior. Incluir os lançamentos é opcional e começa desligado.
+- **R18.3** Nunca vão número de conta, nome da pessoa nem observações. Com os
+  lançamentos incluídos, a prévia avisa que a descrição pode citar terceiros
+  (ex.: Pix).
+- **R18.4** Os totais vão prontos do app, com as mesmas somas das telas: sem
+  conciliado em dobro (R11) e sem staging (R4.3). O prompt pede para interpretar,
+  não recalcular.
+- **R18.5** O arquivo diz se o mês está em andamento, parcial ou completo (R12).
+- **R18.6** No modo discreto (R13.5), a prévia esconde os valores e o envio pede
+  para desligá-lo antes.
+
+A **R13.4** e o princípio 5 da spec passam a dizer: "nada sai do aparelho sem a
+pessoa mandar".
+
 ### Critério para seguir
 
 Cortes nossos, não padrão de mercado:
 
-- Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.4, libera P.5).
-- Ao menos **5 pessoas** do beta **pagam de verdade** (mede em P.5, libera P.6).
+- Ao menos **40%** do beta faz o **segundo fechamento** (mede em P.5, libera P.6).
+- Ao menos **5 pessoas** do beta **pagam de verdade** (mede em P.6, libera P.7).
 
 Abaixo disso, o Vilanance segue como projeto pessoal e a ordem volta para a 2B.
 
@@ -495,7 +530,9 @@ Abaixo disso, o Vilanance segue como projeto pessoal e a ordem volta para a 2B.
 - Nome e disponibilidade da marca.
 
 **Depois da Onda P (não planejado):** modo casal por troca de arquivo cifrado,
-retrospectiva anual e radar de assinaturas.
+retrospectiva anual, radar de assinaturas e **Nota do mês** (Pro, pede migration):
+a pessoa cola a conclusão da IA e ela pode ir no arquivo do mês seguinte, para dar
+continuidade. Até lá, a análise fica no histórico do app de IA.
 
 **Fora do escopo:** servidor, login, sync em nuvem, anúncios e venda no iOS.
 
