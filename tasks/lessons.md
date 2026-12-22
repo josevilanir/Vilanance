@@ -88,3 +88,10 @@ Formato:
 **Causa raiz**: sem `.claude/kit-gates.json` o kit deduz `flutter test` na raiz, que é só o workspace e não tem `test/`. O PATH do Flutter está só no `~/.zshrc`, que processo não interativo não lê.
 **Regra**: em monorepo, versionar `.claude/kit-gates.json` com as três suítes e o PATH dentro do comando. O kit lê a versão do HEAD, então a mudança só vale commitada; quem edita o arquivo é a pessoa. Falha com "Xcode license" é ambiente, não código: aceitar a licença ou usar `DEVELOPER_DIR=/Library/Developer/CommandLineTools`.
 **Corrigido**: `.claude/kit-gates.json` criado e liberado no `.gitignore`. Nenhum outro gate configurado no projeto.
+
+## [2026-12-22] — Worker reprovado seis vezes pelo gate do diff, com a regra já escrita no pedido
+**Contexto**: Onda 0; seis fatias entregues pelo worker sonnet voltaram do `kit fatia --conferir`.
+**Erro**: as seis tiveram achado do gate `diff` ("conclusão falsa ou comentário novo"). Em cinco, esse foi o único gate vermelho: as suítes passavam.
+**Causa raiz**: o pedido ao worker já diz para não escrever comentário novo, mas ele só descobre o deslize no fim, depois das suítes inteiras. Mais texto não resolve.
+**Regra**: antes de rodar o `--conferir`, o worker confere no próprio diff se acrescentou comentário e corrige.
+**Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.

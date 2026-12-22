@@ -228,12 +228,15 @@ compilado para iOS ainda.
   estouro nas capturas de 402 pt, mas não se mediu nas larguras menores); o tamanho
   de fonte do sistema acima do padrão. O banco do simulador tinha dados de
   desenvolvimento e o roteiro acrescentou lançamentos de R$ 12,34.
-- Sem dono: um erro inesperado ao abrir o arquivo recebido em `SharedFileListener`
-  perde o arquivo em silêncio. `takeShared` só trata `StatementFileException`; outro
-  erro sai sem captura do callback, e em `_drain` o arquivo já saiu da fila quando
-  `_receive` lança. E `_failed` imprime o erro bruto (`$error`) na mensagem: no
-  Android ele pode ser o texto da exceção nativa (`MainActivity.kt`), em vez de uma
-  frase própria.
+- Resolvido em 2026-12-22: erro inesperado ao abrir ou receber um arquivo não se
+  perde mais em silêncio nem mostra texto técnico, e o aviso espera o desbloqueio.
+  No simulador só foi visto o arquivo acima de 5 MB com o app bloqueado; os erros
+  inesperados estão só em teste automático.
+- Achados na revisão desse conserto, sem dono: criar a conta do arquivo não é
+  transacional com o lote (`startWithNewAccount`: se a gravação falha, a conta fica
+  sem recebimento); `receipt_screen.dart` ainda mostra o erro bruto quando o
+  recebimento não abre; no Android, se o seletor de arquivos não abrir, `pick`
+  responde "já há uma escolha aberta" até o app ser reaberto (`MainActivity.kt`).
 - Se a conta gratuita aceita App Groups, necessário à fatia 3A-iOS.
 
 ### Pronto quando
