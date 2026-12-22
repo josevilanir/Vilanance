@@ -469,7 +469,9 @@ R$ 149,90 vitalício; Mobills R$ 99,90/ano; Organizze R$ 199,90/ano.
 
 **R17 — Pro**
 - **R17.1** Conta como fechamento grátis o **mês** com recebimento confirmado, não
-  o arquivo: receber duas contas do mesmo mês gasta um só.
+  o arquivo: receber duas contas do mesmo mês gasta um só. O mês é o do **fim do
+  período** do arquivo (`períodoFim`): fatura que atravessa dois meses gasta um
+  só, o do mês em que fecha.
 - **R17.2** Desfazer um recebimento (R11.11) devolve o mês, se não restar outro
   confirmado nele.
 - **R17.3** Quando o Pro acaba, nada some nem trava para leitura; só novos
@@ -490,7 +492,6 @@ Abaixo disso, o Vilanance segue como projeto pessoal e a ordem volta para a 2B.
 
 - Taxa do Google Play para o Brasil e tributação da receita: confirmar antes de
   fechar o preço.
-- Um arquivo que cobre dois meses gasta um ou dois fechamentos grátis?
 - Nome e disponibilidade da marca.
 
 **Depois da Onda P (não planejado):** modo casal por troca de arquivo cifrado,
