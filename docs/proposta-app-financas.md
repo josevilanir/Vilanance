@@ -556,13 +556,14 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 - Descrição original (importados).
 - **Bloco de conciliação**, conforme o caso:
   - Manual aguardando: "Aguardando a fatura do Nubank Cartão". É aqui, e não no "+ Lançar", que o app diz onde o lançamento será conferido.
+  - Manual na Carteira: "Dinheiro: não será conferido", sem ação (R11.12).
   - Manual não encontrado: "Não apareceu na fatura de outubro" + ações Manter / Mudar conta / Excluir.
   - Importado conciliado: "Lançado por você em 12/10 como R$ 80,00 · Cinema" + ação **"Separar"** (R11.10).
 - Origem: lote e data do recebimento, ou "Lançado por você em DD/MM".
 
 **Ações:** editar descrição e categoria (→ D01 quando há outros com o mesmo nome, R7.2; categorias só da natureza do lançamento, R7.6); editar valor, data e conta **só em manuais não conciliados**; marcar transferência própria; observação; excluir, sem diálogo: fecha o detalhe e avisa "Lançamento excluído" com "Desfazer" (R9.13).
 
-**Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10.
+**Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10, R11.12.
 
 ---
 

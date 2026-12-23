@@ -109,9 +109,10 @@ class ReviewTile extends ConsumerWidget {
     WidgetRef ref,
     CategoryRow? current,
   ) async {
-    final nature = row.amountCents > 0 && row.type != TransactionType.refund
-        ? CategoryNature.income
-        : CategoryNature.expense;
+    final nature = categoryNatureOf(
+      amountCents: row.amountCents,
+      type: row.type,
+    );
     final categories = [
       for (final c in ref.read(categoriesProvider).value ?? <CategoryRow>[])
         if (c.nature == nature) c,
