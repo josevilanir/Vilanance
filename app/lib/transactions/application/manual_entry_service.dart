@@ -182,18 +182,19 @@ class ManualEntryService {
       rows = [row(signed)];
     }
 
-    await _transactions.insertManual(rows, group: group);
-    await _settings.update(
-      AppSettingsCompanion(lastManualAccountId: Value(account.id)),
-    );
-
-    final month = await _monthStatus.completeness(
-      YearMonth.of(purchase),
-      today: now,
-    );
-    return ManualEntrySaved({
-      for (final r in rows) r.id.value,
-    }, inCompleteMonth: month.status == MonthStatus.complete);
+    return _transactions.atomically(() async {
+      await _transactions.insertManual(rows, group: group);
+      await _settings.update(
+        AppSettingsCompanion(lastManualAccountId: Value(account.id)),
+      );
+      final month = await _monthStatus.completeness(
+        YearMonth.of(purchase),
+        today: now,
+      );
+      return ManualEntrySaved({
+        for (final r in rows) r.id.value,
+      }, inCompleteMonth: month.status == MonthStatus.complete);
+    });
   }
 
   /// "Desfazer" do aviso depois de salvar.
@@ -208,7 +209,14 @@ class ManualEntryService {
       ...await _merchantRules.userRules(),
       ...toMerchantRules(systemMerchantRules, (c) => systemIds[c]!),
     ];
-    return resolveMerchant(description, rules).categoryId;
+    final suggested = resolveMerchant(description, rules).categoryId;
+    final isUsable = (await _categories.all()).any(
+      (c) =>
+          c.id == suggested &&
+          !c.archived &&
+          c.nature == CategoryNature.expense,
+    );
+    return isUsable ? suggested : null;
   }
 
   /// R9.9: descrições já usadas.

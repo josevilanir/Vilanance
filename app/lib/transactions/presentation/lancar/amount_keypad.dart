@@ -17,9 +17,9 @@ class AmountKeypad extends StatefulWidget {
 
   static const _keyHeight = 48.0;
   static const _maxKeyTextScale = 1.3;
-  static const _gap = 8.0;
+  static const _gap = 4.0;
   static const _horizontalPadding = 16.0;
-  static const _verticalPadding = 12.0;
+  static const _verticalPadding = 8.0;
   static const _stackThreshold = 240.0;
   static const _keyRadius = BorderRadius.all(Radius.circular(VRadius.control));
 

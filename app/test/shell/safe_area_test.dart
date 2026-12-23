@@ -263,10 +263,20 @@ void main() {
       name: 'T06 lançar',
       open: (tester) =>
           tapAndSettle(tester, find.byKey(const Key('bottom-bar-launch'))),
-      last: () => find.widgetWithText(TextButton, 'Salvar e lançar outro'),
+      last: () => find.byKey(const Key('lancar-save-and-new')),
       shortScreen: false,
     ),
   ];
+
+  final SafeAreaCase detailsSheet = (
+    name: 'T06 detalhes',
+    open: (tester) async {
+      await tapAndSettle(tester, find.byKey(const Key('bottom-bar-launch')));
+      await tapAndSettle(tester, find.byKey(const Key('context-pill-details')));
+    },
+    last: () => find.widgetWithText(FilledButton, 'Pronto'),
+    shortScreen: false,
+  );
 
   final others = <SafeAreaCase>[
     (
@@ -318,7 +328,7 @@ void main() {
     ),
   ];
 
-  for (final c in [...sheets, ...others]) {
+  for (final c in [...sheets, detailsSheet, ...others]) {
     testWidgets(
       '${c.name}: o último item termina acima do indicador de início',
       (tester) async {
@@ -334,7 +344,12 @@ void main() {
     );
   }
 
-  for (final c in sheets) {
+  final keyboardSheets = [
+    ...sheets.where((c) => saveButtons.containsKey(c.name)),
+    detailsSheet,
+  ];
+
+  for (final c in keyboardSheets) {
     testWidgets(
       '${c.name}: com o teclado aberto o recuo não é somado duas vezes',
       (tester) async {

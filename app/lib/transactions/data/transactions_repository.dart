@@ -9,6 +9,8 @@ class TransactionsRepository {
 
   final AppDatabase _db;
 
+  Future<T> atomically<T>(Future<T> Function() work) => _db.transaction(work);
+
   Future<void> insertAll(List<TransactionsCompanion> rows) =>
       _db.batch((b) => b.insertAll(_db.transactions, rows));
 

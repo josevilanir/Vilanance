@@ -161,7 +161,7 @@ void main() {
     await advance(tester, 2);
     await tapVisible(tester, find.text('Lançar um gasto'));
     expect(find.byKey(const Key('lancar-amount')), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
+    await tester.tap(find.byTooltip('Fechar'));
     await settle(tester);
     expect(find.text('Acompanhados'), findsOneWidget);
     await unmountApp(tester);

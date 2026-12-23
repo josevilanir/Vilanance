@@ -94,20 +94,14 @@ class _BudgetPreviewCardState extends ConsumerState<BudgetPreviewCard> {
           '(${after.percentUsed}%)';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: c.surface1,
-        border: Border.all(color: c.divider),
-        borderRadius: BorderRadius.circular(VRadius.control),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(line, style: text.bodyMedium),
           if (limit != null && limit > 0) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             BudgetBar(
               key: ValueKey(shown.scope),
               fraction: before.spentCents / limit,
@@ -118,7 +112,7 @@ class _BudgetPreviewCardState extends ConsumerState<BudgetPreviewCard> {
           ],
           if (preview.changesBand && after.band == BudgetBand.exceeded)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 4),
               child: Text(
                 'Este gasto estoura o teto.',
                 style: text.labelMedium!.copyWith(

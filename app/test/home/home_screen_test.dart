@@ -21,6 +21,7 @@ import 'package:vilanance/theme/app_theme.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
+import '../support/type_amount.dart';
 
 void main() {
   setUpAll(initDateFormats);
@@ -126,8 +127,11 @@ void main() {
 
     await tester.tap(find.byTooltip('Lançar em Lazer'));
     await settle(tester);
-    await tester.enterText(find.byKey(const Key('lancar-amount')), '8000');
-    await tester.tap(find.text('Nubank Cartão'));
+    await typeAmount(tester, '8000');
+    await tester.tap(find.byKey(const Key('context-pill-account')));
+    await settle(tester);
+    await tester.tap(find.text('Nubank Cartão').last);
+    await settle(tester);
     await tester.tap(find.byKey(const Key('lancar-save')));
     await settle(tester);
 

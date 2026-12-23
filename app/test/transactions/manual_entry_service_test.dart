@@ -7,6 +7,7 @@ import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/merchant_rules/data/merchant_rules_repository.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/transactions/application/manual_entry_service.dart';
 
@@ -67,6 +68,18 @@ void main() {
   );
 
   Future<List<TransactionRow>> rows() => db.select(db.transactions).get();
+
+  test('R9.5 falha depois de inserir não deixa o lançamento gravado', () async {
+    await db.customStatement(
+      'CREATE TRIGGER falha BEFORE UPDATE ON ${db.appSettings.actualTableName} '
+      "BEGIN SELECT RAISE(ABORT, 'falha'); END",
+    );
+
+    await expectLater(service.save(draft(installments: 3)), throwsA(anything));
+
+    expect(await rows(), isEmpty);
+    expect(await db.select(db.installmentGroups).get(), isEmpty);
+  });
 
   group('R9.2 validação', () {
     test('valor, categoria e data futura são recusados sem gravar', () async {
@@ -152,6 +165,33 @@ void main() {
       cat[SystemCategory.transport],
     );
     expect(await service.suggestCategory('padaria do zé'), isNull);
+  });
+
+  test('R7.6 sugestão só vale categoria de gasto e ativa', () async {
+    final rules = MerchantRulesRepository(db);
+    Future<void> learn(String pattern, SystemCategory category) => rules.insert(
+      RuleProposal(
+        pattern: pattern,
+        matchType: RuleMatchType.contains,
+        cleanName: pattern,
+        categoryId: cat[category],
+        origin: RuleOrigin.learned,
+      ),
+      now: today,
+    );
+    await learn('EMPRESA X', SystemCategory.salary);
+    await learn('CINE Y', SystemCategory.leisure);
+
+    expect(await service.suggestCategory('Empresa X'), isNull);
+    expect(
+      await service.suggestCategory('Cine Y'),
+      cat[SystemCategory.leisure],
+    );
+
+    await (db.update(db.categories)
+          ..where((c) => c.id.equals(cat[SystemCategory.leisure]!)))
+        .write(const CategoriesCompanion(archived: Value(true)));
+    expect(await service.suggestCategory('Cine Y'), isNull);
   });
 
   test('R9.9 sugere descrições já usadas pelo começo', () async {

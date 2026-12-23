@@ -1,119 +1,12 @@
 import 'package:finance_core/finance_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import 'lancar_form.dart';
 import 'manual_entry_service.dart';
 
-/// O que o + Lançar oferece para escolher.
-@immutable
-class LancarOptions {
-  const LancarOptions({
-    required this.tracked,
-    required this.others,
-    required this.income,
-    required this.accounts,
-    required this.defaultAccountId,
-  });
-
-  /// R3.5: acompanhadas numa linha; as outras de gasto recolhidas.
-  final List<CategoryRow> tracked;
-  final List<CategoryRow> others;
-  final List<CategoryRow> income;
-  final List<AccountRow> accounts;
-
-  /// R9.3: a última conta usada, se ainda ativa.
-  final String defaultAccountId;
-
-  List<CategoryRow> get all => [...tracked, ...others, ...income];
-}
-
-final lancarOptionsProvider = FutureProvider.autoDispose<LancarOptions>((
-  ref,
-) async {
-  final categories = await ref.watch(categoriesRepositoryProvider).all();
-  final accounts = await ref.watch(accountsRepositoryProvider).active();
-  final settings = await ref.watch(settingsRepositoryProvider).get();
-  final active = categories.where((c) => !c.archived);
-  final expense = active.where((c) => c.nature == CategoryNature.expense);
-  final wallet = accounts.firstWhere((a) => a.kind == AccountKind.wallet);
-  final last = settings.lastManualAccountId;
-  return LancarOptions(
-    tracked: expense.where((c) => c.tracked).toList(),
-    others: expense.where((c) => !c.tracked).toList(),
-    income: active.where((c) => c.nature == CategoryNature.income).toList(),
-    accounts: accounts,
-    defaultAccountId: accounts.any((a) => a.id == last) ? last! : wallet.id,
-  );
-});
-
-/// Estado do formulário do T06.
-@immutable
-class LancarForm {
-  const LancarForm({
-    required this.date,
-    this.amountCents = 0,
-    this.categoryId,
-    this.categoryTouched = false,
-    this.accountId,
-    this.description = '',
-    this.installments = 1,
-    this.note = '',
-    this.income = false,
-    this.ownTransfer = false,
-    this.errors = const [],
-    this.generation = 0,
-  });
-
-  final int amountCents;
-  final String? categoryId;
-
-  /// A pessoa escolheu a categoria: a sugestão por descrição (R9.8) não
-  /// sobrescreve.
-  final bool categoryTouched;
-
-  /// Nulo = a conta padrão de [LancarOptions.defaultAccountId].
-  final String? accountId;
-  final DateTime date;
-  final String description;
-  final int installments;
-  final String note;
-  final bool income;
-  final bool ownTransfer;
-  final List<ManualEntryError> errors;
-
-  /// Muda a cada "Salvar e lançar outro": a tela recria os campos de texto.
-  final int generation;
-
-  LancarForm copyWith({
-    int? amountCents,
-    String? categoryId,
-    bool clearCategory = false,
-    bool? categoryTouched,
-    String? accountId,
-    DateTime? date,
-    String? description,
-    int? installments,
-    String? note,
-    bool? income,
-    bool? ownTransfer,
-    List<ManualEntryError>? errors,
-  }) => LancarForm(
-    amountCents: amountCents ?? this.amountCents,
-    categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
-    categoryTouched: categoryTouched ?? this.categoryTouched,
-    accountId: accountId ?? this.accountId,
-    date: date ?? this.date,
-    description: description ?? this.description,
-    installments: installments ?? this.installments,
-    note: note ?? this.note,
-    income: income ?? this.income,
-    ownTransfer: ownTransfer ?? this.ownTransfer,
-    errors: errors ?? this.errors,
-    generation: generation,
-  );
-}
+export 'lancar_form.dart';
+export 'lancar_options.dart';
 
 /// Com o que a sheet abre: a categoria do "+" de uma linha do Início e, no
 /// "Esqueceu algo?" do recebimento (R4.10), o lote em staging.
@@ -205,14 +98,12 @@ class LancarController extends Notifier<LancarForm> {
     return result;
   }
 
-  /// "Salvar e lançar outro": mantém conta, data e categoria.
   void resetForNext() => state = LancarForm(
     date: state.date,
     accountId: state.accountId,
     categoryId: state.categoryId,
     categoryTouched: state.categoryTouched,
     income: state.income,
-    generation: state.generation + 1,
   );
 }
 

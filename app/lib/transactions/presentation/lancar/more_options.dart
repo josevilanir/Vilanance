@@ -1,12 +1,10 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/tokens.dart';
 import '../../application/lancar_controller.dart';
+import 'installments_row.dart';
 
-/// T06 item 6, recolhido: descrição com sugestões (R9.9), parcelas (R9.7),
-/// observação, entrada em vez de gasto e transferência própria.
 class MoreOptions extends ConsumerStatefulWidget {
   const MoreOptions({required this.args, super.key});
 
@@ -17,12 +15,17 @@ class MoreOptions extends ConsumerStatefulWidget {
 }
 
 class _MoreOptionsState extends ConsumerState<MoreOptions> {
-  bool _open = false;
-  final _description = TextEditingController();
+  late final _description = TextEditingController(
+    text: ref.read(lancarControllerProvider(widget.args)).description,
+  );
+  late final _note = TextEditingController(
+    text: ref.read(lancarControllerProvider(widget.args)).note,
+  );
 
   @override
   void dispose() {
     _description.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -44,108 +47,46 @@ class _MoreOptionsState extends ConsumerState<MoreOptions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
-        InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Mais opções',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                Icon(_open ? Icons.expand_less : Icons.expand_more),
-              ],
-            ),
-          ),
+        TextField(
+          key: const Key('lancar-description'),
+          controller: _description,
+          decoration: const InputDecoration(labelText: 'Descrição'),
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: controller.setDescription,
         ),
-        const Divider(),
-        if (_open) ...[
-          TextField(
-            key: const Key('lancar-description'),
-            controller: _description,
-            decoration: const InputDecoration(labelText: 'Descrição'),
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: controller.setDescription,
+        Wrap(
+          spacing: 4,
+          children: [
+            for (final s in suggestions.where((s) => s != form.description))
+              TextButton(
+                onPressed: () => _useSuggestion(s, controller),
+                child: Text(s),
+              ),
+          ],
+        ),
+        if (!form.income)
+          InstallmentsRow(
+            cents: form.amountCents,
+            value: form.installments,
+            onChanged: controller.setInstallments,
           ),
-          Wrap(
-            spacing: 4,
-            children: [
-              for (final s in suggestions.where((s) => s != form.description))
-                TextButton(
-                  onPressed: () => _useSuggestion(s, controller),
-                  child: Text(s),
-                ),
-            ],
+        TextField(
+          key: const Key('lancar-note'),
+          controller: _note,
+          decoration: const InputDecoration(labelText: 'Observação'),
+          onChanged: controller.setNote,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Transferência entre minhas contas'),
+          subtitle: Text(
+            'Não conta como gasto nem como entrada',
+            style: TextStyle(color: c.textVariant),
           ),
-          if (!form.income)
-            _InstallmentsRow(
-              cents: form.amountCents,
-              value: form.installments,
-              onChanged: controller.setInstallments,
-            ),
-          TextField(
-            decoration: const InputDecoration(labelText: 'Observação'),
-            onChanged: controller.setNote,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('É uma entrada'),
-            value: form.income,
-            onChanged: controller.setIncome,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Transferência entre minhas contas'),
-            subtitle: Text(
-              'Não conta como gasto nem como entrada',
-              style: TextStyle(color: c.textVariant),
-            ),
-            value: form.ownTransfer,
-            onChanged: controller.setOwnTransfer,
-          ),
-        ],
+          value: form.ownTransfer,
+          onChanged: controller.setOwnTransfer,
+        ),
       ],
     );
   }
-}
-
-class _InstallmentsRow extends StatelessWidget {
-  const _InstallmentsRow({
-    required this.cents,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final int cents;
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  String _label(int n) {
-    if (n == 1) return 'À vista';
-    if (cents <= 0) return '${n}x';
-    return '${n}x de ${formatBrl(splitIntoInstallments(cents, n).last.amountCents)}';
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Row(
-      children: [
-        const Expanded(child: Text('Parcelas')),
-        DropdownButton<int>(
-          value: value,
-          underline: const SizedBox.shrink(),
-          items: [
-            for (var n = 1; n <= 24; n++)
-              DropdownMenuItem(value: n, child: Text(_label(n))),
-          ],
-          onChanged: (n) => onChanged(n ?? 1),
-        ),
-      ],
-    ),
-  );
 }

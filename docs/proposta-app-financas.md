@@ -240,7 +240,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R9.9** Sugestões de descrição a partir dos estabelecimentos conhecidos e botão "Salvar e outro".
 - **R9.10** Ao escolher uma categoria com teto, o formulário mostra a prévia do teto (R10.9).
 - **R9.11** Data no futuro não é permitida. Data num mês já **completo** é permitida, com aviso.
-- **R9.12** O valor entra pelos centavos, no teclado próprio do app, até **11 dígitos** (4, 2, 9, 0 = R$ 42,90).
+- **R9.12** O valor entra pelos centavos, no teclado próprio do "+ Lançar" (T06), até **11 dígitos** (4, 2, 9, 0 = R$ 42,90).
 - **R9.13** Excluir um lançamento acontece na hora, com **"Desfazer"** por 5 s, que devolve o lançamento, o parcelamento e o par que ele tinha. Vale no T03 e no T04. Excluir vários de uma vez e o "Excluir" de Não encontrados no Recebimento (T05) continuam pedindo confirmação.
 
 ### 5.5 Recebimento e lotes
@@ -336,7 +336,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
 - **R10.7** Tetos percentuais somando mais de 100% geram aviso, mas podem ser salvos.
 - **R10.8** **Prévia no Recebimento** (resultado, "Impacto nos tetos"): como cada teto fica se o lote for confirmado, já considerando a conciliação (manuais unidos não somam de novo) e os "Não lançados".
-- **R10.9** **Prévia no "+ Lançar"**: consumo atual → depois de salvar.
+- **R10.9** **Prévia no "+ Lançar"**: consumo atual → depois de salvar. Conta só o que pesa no mês: em compra parcelada, a primeira parcela; em transferência própria, nada.
 - **R10.10** Avisos visuais dentro do app na v0.1; notificações ficam para depois.
 - **R10.11** Sem acúmulo de sobra entre meses.
 
@@ -619,7 +619,7 @@ De cima para baixo:
 
 **Como se chega:** botão central da barra inferior (de qualquer aba); "+" numa linha do bloco Acompanhados (categoria já preenchida).
 
-**O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber):
+**O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber; com o celular deitado ou fonte muito grande, rola a folha inteira):
 1. **Gasto | Entrada** no topo, com o fechar.
 2. **Valor** em destaque (R9.12).
 3. **Categoria:** grade de ícone e nome com as acompanhadas e **"Mais"** (R3.5). Em Entrada, as categorias de entrada, sem "Mais" (R7.6).

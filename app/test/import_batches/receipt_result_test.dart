@@ -16,6 +16,7 @@ import 'package:vilanance/shell/router.dart';
 import '../support/fake_statement_files.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
+import '../support/type_amount.dart';
 
 final today = DateTime.utc(2026, 10, 30, 12);
 
@@ -291,7 +292,7 @@ void main() {
       await see(tester, 'Esqueceu algo? Adicionar lançamento');
       await tester.tap(find.text('Esqueceu algo? Adicionar lançamento'));
       await settle(tester);
-      await tester.enterText(find.byKey(const Key('lancar-amount')), '4500');
+      await typeAmount(tester, '4500');
       await tester.tap(find.byKey(const Key('category-Lazer')));
       await tester.tap(find.byKey(const Key('lancar-save')));
       await settle(tester);

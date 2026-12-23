@@ -5,16 +5,13 @@ import 'package:flutter/services.dart';
 
 /// Os dígitos entram pelos centavos: "3", "37", "370", "3700" → 37,00.
 class CentsInputFormatter extends TextInputFormatter {
-  /// Até R$ 999.999.999,99.
-  static const maxDigits = 11;
-
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
     final cents = parseCents(newValue.text);
-    if (cents.toString().length > maxDigits) return oldValue;
+    if (cents.toString().length > maxAmountDigits) return oldValue;
     final text = cents == 0 ? '' : formatCents(cents);
     return TextEditingValue(
       text: text,

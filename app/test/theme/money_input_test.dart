@@ -10,7 +10,6 @@ import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/money_input.dart';
-import 'package:vilanance/transactions/presentation/lancar/amount_field.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -38,11 +37,6 @@ void main() {
       );
 
   final cases = <FieldCase>[
-    (
-      name: 'T06 valor',
-      field: AmountField(cents: 0, onChanged: (_) {}),
-      finder: find.byType(TextField),
-    ),
     (
       name: 'T12 dinheiro',
       field: MoneyField(cents: null, onChanged: (_) {}),

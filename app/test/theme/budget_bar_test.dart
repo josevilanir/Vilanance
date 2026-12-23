@@ -19,6 +19,7 @@ import 'package:vilanance/transactions/presentation/lancar/budget_preview_card.d
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
+import '../support/type_amount.dart';
 
 const _barWidth = 200.0;
 
@@ -61,7 +62,8 @@ List<Object?> _captureHaptics(WidgetTester tester) {
   final calls = <Object?>[];
   final messenger = tester.binding.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-    if (call.method == 'HapticFeedback.vibrate') {
+    if (call.method == 'HapticFeedback.vibrate' &&
+        call.arguments == 'HapticFeedbackType.lightImpact') {
       calls.add(call.arguments);
     }
     return null;
@@ -463,7 +465,7 @@ void main() {
       await tester.tap(find.byKey(const Key('bottom-bar-launch')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('category-Lazer')));
-      await tester.enterText(find.byKey(const Key('lancar-amount')), '10000');
+      await typeAmount(tester, '10000');
       await settle(tester);
 
       final previewBar = tester.widget<BudgetBar>(
@@ -557,24 +559,31 @@ void main() {
       expect(find.text(r'Lazer: R$ 400,00 de R$ 450,00 (88%)'), findsOneWidget);
       expect(haptics, isEmpty);
 
-      final amountField = find.byKey(const Key('lancar-amount'));
       final previewBar = find.descendant(
         of: find.byType(BudgetPreviewCard),
         matching: find.byType(BudgetBar),
       );
 
-      await tester.enterText(amountField, '4000');
+      await typeAmount(tester, '400');
+      await settle(tester);
+      final before = find.text(
+        r'Lazer: R$ 400,00 → R$ 404,00 de R$ 450,00 (89%)',
+      );
+      expect(before, findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('amount-key-0')));
       await tester.pump();
       expect(previewBar, findsOneWidget);
-      expect(find.text(r'Lazer: R$ 400,00 de R$ 450,00 (88%)'), findsOneWidget);
+      expect(before, findsOneWidget);
       await settle(tester);
+      expect(before, findsNothing);
       expect(
         find.text(r'Lazer: R$ 400,00 → R$ 440,00 de R$ 450,00 (97%)'),
         findsOneWidget,
       );
       expect(haptics, isEmpty);
 
-      await tester.enterText(amountField, '6000');
+      await typeAmount(tester, '6000');
       await settle(tester);
       expect(
         find.text(r'Lazer: R$ 400,00 → R$ 460,00 de R$ 450,00 (102%)'),
@@ -582,13 +591,13 @@ void main() {
       );
       expect(haptics, ['HapticFeedbackType.lightImpact']);
 
-      await tester.enterText(amountField, '10000');
+      await typeAmount(tester, '10000');
       await settle(tester);
       expect(
         find.text(r'Lazer: R$ 400,00 → R$ 500,00 de R$ 450,00 (111%)'),
         findsOneWidget,
       );
-      expect(haptics, hasLength(1));
+      expect(haptics, hasLength(2));
 
       await tester.tap(
         find.byKey(const Key('category-Restaurantes e Delivery')),
@@ -608,14 +617,14 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(haptics, hasLength(1));
+      expect(haptics, hasLength(2));
 
       await budgets.applyClosing(removedId: 'teto-restaurantes');
-      await tester.enterText(amountField, '12000');
+      await typeAmount(tester, '12000');
       await settle(tester);
       expect(previewBar, findsNothing);
       expect(find.textContaining('Restaurantes e Delivery:'), findsNothing);
-      expect(haptics, hasLength(1));
+      expect(haptics, hasLength(2));
 
       await unmountApp(tester);
     },
