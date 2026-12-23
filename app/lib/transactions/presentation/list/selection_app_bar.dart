@@ -35,9 +35,7 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
         messenger
           ..clearSnackBars()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('Selecione só gastos ou só entradas'),
-            ),
+            const SnackBar(content: Text('Selecione só gastos ou só entradas')),
           );
         return;
       }

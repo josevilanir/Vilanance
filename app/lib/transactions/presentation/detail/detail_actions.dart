@@ -12,7 +12,7 @@ import '../../application/transactions_service.dart';
 import '../undo_snack_bar.dart';
 import 'apply_scope_dialog.dart';
 
-/// Fluxos do T04: cada um abre o diálogo certo e chama o serviço, que é quem
+/// Fluxos do T04: cada um pergunta o que faltar e chama o serviço, que é quem
 /// valida (R7.2, R11.8, R11.10, edição só de manual aberto).
 class DetailActions {
   DetailActions(this.context, this.ref, this.detail);
@@ -176,11 +176,10 @@ class DetailActions {
     final service = _service;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final deleted = await service.delete({id});
     if (deleted.rows.isEmpty) return;
-    if (navigator.mounted && navigator.canPop()) {
-      navigator.pop();
-    }
+    if (route?.isCurrent ?? false) navigator.pop();
     if (!messenger.mounted) return;
     showUndoSnackBar(
       messenger,

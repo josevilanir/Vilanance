@@ -76,7 +76,7 @@ void main() {
     expect(find.text(undoFailedMessage), findsOneWidget);
     expect(find.textContaining('segredo'), findsNothing);
     expect(tester.takeException(), isNull);
-    expect(logs.single, startsWith('Falha ao desfazer: StateError\n'));
+    expect(logs.single, startsWith('Falha na ação do aviso: StateError\n'));
     expect(logs.single, isNot(contains('segredo')));
   });
 }

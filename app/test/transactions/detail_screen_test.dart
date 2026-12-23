@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
@@ -169,10 +171,7 @@ void main() {
       await settle(tester);
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(
-        (await rowById('m')).categoryId,
-        cat[SystemCategory.restaurants],
-      );
+      expect((await rowById('m')).categoryId, cat[SystemCategory.restaurants]);
       expect((await rowById('o')).categoryId, cat[SystemCategory.leisure]);
       expect(await db.select(db.merchantRules).get(), isEmpty);
       expect(find.text('Criar regra'), findsOneWidget);
@@ -364,6 +363,27 @@ void main() {
       await unmountApp(tester);
     },
   );
+
+  testWidgets('R9.13 excluir não fecha a tela aberta depois do detalhe', (
+    tester,
+  ) async {
+    await insert('m', 'Pizza', -4500);
+    await openDetail(tester, 'Pizza');
+    final navigator = Navigator.of(tester.element(find.byTooltip('Excluir')));
+
+    await tester.tap(find.byTooltip('Excluir'));
+    navigator.pop();
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const Text('outra tela')),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('outra tela'), findsOneWidget);
+    expect(await db.select(db.transactions).get(), isEmpty);
+    await unmountApp(tester);
+  });
 
   testWidgets(
     'R9.13 e R11.8 "Excluir" do bloco de não encontrado fecha e desfaz',

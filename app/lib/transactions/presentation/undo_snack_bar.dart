@@ -14,7 +14,7 @@ void showUndoSnackBar(
     try {
       await action();
     } catch (error, stack) {
-      debugPrint('Falha ao desfazer: ${error.runtimeType}\n$stack');
+      debugPrint('Falha na ação do aviso: ${error.runtimeType}\n$stack');
       if (!messenger.mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
     }
