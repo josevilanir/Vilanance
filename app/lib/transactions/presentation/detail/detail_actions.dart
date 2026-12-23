@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../database/database_provider.dart';
-import '../../../theme/choice_sheet.dart';
 import '../../../theme/category_badge.dart';
+import '../../../theme/choice_sheet.dart';
 import '../../../theme/input_dialogs.dart';
+import '../../../theme/money_input.dart';
 import '../../application/detail_providers.dart';
 import '../../application/transactions_service.dart';
-import '../../../theme/money_input.dart';
+import '../undo_snack_bar.dart';
 import 'apply_scope_dialog.dart';
 
 /// Fluxos do T04: cada um abre o diálogo certo e chama o serviço, que é quem
@@ -37,17 +38,22 @@ class DetailActions {
 
   /// Categoria: lista e depois D01 (R7.2).
   Future<void> editCategory() async {
+    final nature = categoryNatureOf(
+      amountCents: detail.row.amountCents,
+      type: detail.row.type,
+    );
     final picked = await showChoiceSheet<String?>(
       context,
       title: 'Categoria',
       current: detail.row.categoryId,
       options: [
-        for (final c in detail.categories.where((c) => !c.archived))
-          (
-            value: c.id,
-            label: c.name,
-            leading: CategoryBadge(icon: c.icon, hue: c.colorHue, size: 32),
-          ),
+        for (final c in detail.categories)
+          if (!c.archived && c.nature == nature)
+            (
+              value: c.id,
+              label: c.name,
+              leading: CategoryBadge(icon: c.icon, hue: c.colorHue, size: 32),
+            ),
       ],
     );
     final id = picked?.value;
@@ -59,7 +65,35 @@ class DetailActions {
     String? newDescription,
     String? newCategoryId,
   }) async {
-    final affected = await _service.countSameMerchant(_id);
+    if (!context.mounted) return;
+    final id = _id;
+    final service = _service;
+    final messenger = ScaffoldMessenger.of(context);
+    final affected = await service.countSameMerchant(id);
+    if (affected == 1) {
+      final proposal = await service.proposeRule(
+        id,
+        newDescription: newDescription,
+        newCategoryId: newCategoryId,
+      );
+      await service.recategorize(
+        id,
+        scope: ApplyScope.onlyThis,
+        newDescription: newDescription,
+        newCategoryId: newCategoryId,
+      );
+      if (!messenger.mounted) return;
+      showUndoSnackBar(
+        messenger,
+        message: newDescription != null
+            ? 'Descrição atualizada'
+            : 'Categoria atualizada',
+        actionLabel: 'Criar regra',
+        failureMessage: 'Não consegui criar a regra.',
+        action: () => service.addRule(proposal),
+      );
+      return;
+    }
     if (!context.mounted) return;
     final scope = await showApplyScopeDialog(
       context,
@@ -69,8 +103,8 @@ class DetailActions {
       to: detail.categories.where((c) => c.id == newCategoryId).firstOrNull,
     );
     if (scope == null) return;
-    await _service.recategorize(
-      _id,
+    await service.recategorize(
+      id,
       scope: scope,
       newDescription: newDescription,
       newCategoryId: newCategoryId,
@@ -138,30 +172,20 @@ class DetailActions {
   Future<void> separate() => _service.separate(_id);
 
   Future<void> delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir lançamento?'),
-        content: Text(
-          detail.pairedManual == null
-              ? 'Ele deixa de contar nos números do mês.'
-              : 'O lançamento que você fez volta a contar no lugar dele.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
+    final id = _id;
+    final service = _service;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    final deleted = await service.delete({id});
+    if (deleted.rows.isEmpty) return;
+    if (route?.isCurrent ?? false) navigator.pop();
+    if (!messenger.mounted) return;
+    showUndoSnackBar(
+      messenger,
+      message: 'Lançamento excluído',
+      actionLabel: 'Desfazer',
+      action: () => service.restore(deleted),
     );
-    if (confirmed != true) return;
-    await _service.delete({_id});
-    if (context.mounted) Navigator.pop(context);
   }
 }

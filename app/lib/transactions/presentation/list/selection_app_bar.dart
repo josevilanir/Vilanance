@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../categories/application/categories_provider.dart';
-import '../../../theme/choice_sheet.dart';
 import '../../../theme/category_badge.dart';
+import '../../../theme/choice_sheet.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transactions_list_providers.dart';
 import '../../application/transactions_service.dart';
+import '../undo_snack_bar.dart';
 
 /// T03 em seleção múltipla: trocar categoria, marcar entre contas, excluir.
 class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -27,21 +28,35 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final categories = ref.watch(categoriesProvider).value ?? const [];
 
     Future<void> changeCategory() async {
+      final targetIds = Set<String>.of(ids);
+      final nature = await service.sharedNature(targetIds);
+      if (nature == null) {
+        if (!messenger.mounted) return;
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            const SnackBar(content: Text('Selecione só gastos ou só entradas')),
+          );
+        return;
+      }
+      if (!context.mounted) return;
       final picked = await showChoiceSheet<String?>(
         context,
         title: 'Trocar categoria',
         current: null,
         options: [
           for (final x in categories)
-            (
-              value: x.id,
-              label: x.name,
-              leading: CategoryBadge(icon: x.icon, hue: x.colorHue, size: 32),
-            ),
+            if (x.nature == nature)
+              (
+                value: x.id,
+                label: x.name,
+                leading: CategoryBadge(icon: x.icon, hue: x.colorHue, size: 32),
+              ),
         ],
       );
-      if (picked?.value == null) return;
-      await service.changeCategory(ids, picked!.value!);
+      final categoryId = picked?.value;
+      if (categoryId == null) return;
+      await service.changeCategory(targetIds, categoryId);
       selection.clear();
     }
 
@@ -54,32 +69,24 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     }
 
     Future<void> delete() async {
-      final n = ids.length;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            n == 1 ? 'Excluir 1 lançamento?' : 'Excluir $n lançamentos?',
-          ),
-          content: const Text(
-            'Se algum veio do banco e tinha um lançamento seu unido a ele, o '
-            'seu volta a contar.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Excluir'),
-            ),
-          ],
-        ),
-      );
+      final targetIds = Set<String>.of(ids);
+      final n = targetIds.length;
+      if (n == 0) return;
+      if (n == 1) {
+        final deleted = await service.delete(targetIds);
+        selection.clear();
+        if (deleted.rows.isEmpty || !messenger.mounted) return;
+        showUndoSnackBar(
+          messenger,
+          message: 'Lançamento excluído',
+          actionLabel: 'Desfazer',
+          action: () => service.restore(deleted),
+        );
+        return;
+      }
+      final confirmed = await _confirmBulkDelete(context, n);
       if (confirmed != true) return;
-      await service.delete(ids);
+      await service.delete(targetIds);
       selection.clear();
     }
 
@@ -115,3 +122,26 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     );
   }
 }
+
+Future<bool?> _confirmBulkDelete(BuildContext context, int count) =>
+    showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Excluir $count lançamentos?'),
+        content: const Text(
+          'Se algum veio do banco e tinha um lançamento seu unido a ele, o '
+          'seu volta a contar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );

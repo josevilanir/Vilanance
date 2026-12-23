@@ -6,8 +6,6 @@ import '../../../theme/tokens.dart';
 import '../../application/detail_providers.dart';
 import 'detail_actions.dart';
 
-/// Bloco de conciliação do T04 (R11.6, R11.8, R11.10). Some quando não há o
-/// que dizer (Carteira, importado sem par).
 class ReconciliationBlock extends StatelessWidget {
   const ReconciliationBlock({
     required this.detail,
@@ -25,6 +23,8 @@ class ReconciliationBlock extends StatelessWidget {
     final manual = detail.pairedManual;
     final imported = detail.pairedImported;
     final card = detail.account?.kind == AccountKind.creditCard;
+    final wallet =
+        detail.isManual && detail.account?.kind == AccountKind.wallet;
 
     final (
       String message,
@@ -42,6 +42,11 @@ class ReconciliationBlock extends StatelessWidget {
             '${dayMonth(imported.purchaseDate)}',
         null,
         [('Separar', actions.separate)],
+      ),
+      _ when wallet => (
+        'Dinheiro: não será conferido',
+        null,
+        const <(String, VoidCallback)>[],
       ),
       ReconciliationStatus.awaiting => (
         card

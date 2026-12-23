@@ -23,6 +23,7 @@ void main() {
     int cents, {
     int day = 12,
     TransactionOrigin origin = TransactionOrigin.manual,
+    TransactionType type = TransactionType.purchase,
     ReconciliationStatus? status = ReconciliationStatus.awaiting,
     String? reconciledWith,
     SystemCategory category = SystemCategory.leisure,
@@ -38,7 +39,7 @@ void main() {
           competence: YearMonth(2026, 10),
           cleanDescription: description,
           amountCents: cents,
-          type: TransactionType.purchase,
+          type: type,
           categoryId: Value(cat[category]),
           recordStatus: record,
           reconciliationStatus: Value(
@@ -223,27 +224,147 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('seleção múltipla: excluir pede confirmação e apaga', (
+  testWidgets(
+    'R9.13 um selecionado exclui sem diálogo e "Desfazer" devolve após fechar a seleção',
+    (tester) async {
+      await openTransactions(tester);
+
+      await tester.longPress(find.text('Pizza'));
+      await settle(tester);
+      expect(find.text('1 selecionado'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Excluir'));
+      await settle(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('1 selecionado'), findsNothing);
+      expect(find.text('Pizza'), findsNothing);
+      expect(
+        (await db.select(db.transactions).get()).map((r) => r.id),
+        isNot(contains('m2')),
+      );
+      expect(find.text('Lançamento excluído'), findsOneWidget);
+
+      await tester.tap(find.text('Desfazer'));
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('1 selecionado'), findsNothing);
+      expect(find.text('Pizza'), findsOneWidget);
+      expect(
+        (await db.select(db.transactions).get()).map((r) => r.id),
+        contains('m2'),
+      );
+      await unmountApp(tester);
+    },
+  );
+
+  testWidgets('R9.13 vários selecionados mantêm o diálogo ao excluir', (
     tester,
   ) async {
     await openTransactions(tester);
 
     await tester.longPress(find.text('Pizza'));
     await settle(tester);
-    expect(find.text('1 selecionado'), findsOneWidget);
+    await tester.tap(find.text('Livro'));
+    await settle(tester);
+    expect(find.text('2 selecionados'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Excluir'));
     await settle(tester);
-    expect(find.text('Excluir 1 lançamento?'), findsOneWidget);
+    expect(find.text('Excluir 2 lançamentos?'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
     await settle(tester);
 
     expect(find.text('Pizza'), findsNothing);
-    expect(find.text('1 selecionado'), findsNothing);
-    final left = await db.select(db.transactions).get();
-    expect(left.map((r) => r.id), isNot(contains('m2')));
+    expect(find.text('Livro'), findsNothing);
+    expect(find.text('2 selecionados'), findsNothing);
+    final left = (await db.select(db.transactions).get()).map((r) => r.id);
+    expect(left, isNot(contains('m2')));
+    expect(left, isNot(contains('m3')));
     await unmountApp(tester);
   });
+
+  testWidgets(
+    'R7.6 seleção filtra categorias pela natureza comum e avisa na mistura',
+    (tester) async {
+      await insert(
+        'e1',
+        'Freela',
+        50000,
+        day: 10,
+        type: TransactionType.income,
+        category: SystemCategory.freelance,
+      );
+      await openTransactions(tester);
+
+      await tester.longPress(find.text('Pizza'));
+      await settle(tester);
+      await tester.tap(find.text('Freela'));
+      await settle(tester);
+      expect(find.text('2 selecionados'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Trocar categoria'));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(
+        find.text('Selecione só gastos ou só entradas'),
+        findsOneWidget,
+      );
+      expect(find.text('2 selecionados'), findsOneWidget);
+
+      await tester.tap(find.text('Freela'));
+      await settle(tester);
+      await tester.tap(find.text('Livro'));
+      await settle(tester);
+      expect(find.text('2 selecionados'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Trocar categoria'));
+      await settle(tester);
+      final sheet = find.byType(BottomSheet);
+      await tester.drag(
+        find.descendant(of: sheet, matching: find.byType(ListView)),
+        const Offset(0, -1500),
+      );
+      await settle(tester);
+      expect(
+        find.descendant(of: sheet, matching: find.text('Salário')),
+        findsNothing,
+      );
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.text('Outros')),
+      );
+      await settle(tester);
+
+      expect(find.text('2 selecionados'), findsNothing);
+      await tester.longPress(find.text('Freela'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Trocar categoria'));
+      await settle(tester);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Restaurantes e Delivery'),
+        ),
+        findsNothing,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Salário'),
+        ),
+      );
+      await settle(tester);
+
+      final rows = {
+        for (final r in await db.select(db.transactions).get()) r.id: r,
+      };
+      expect(rows['m2']!.categoryId, cat[SystemCategory.other]);
+      expect(rows['m3']!.categoryId, cat[SystemCategory.other]);
+      expect(rows['e1']!.categoryId, cat[SystemCategory.salary]);
+      await unmountApp(tester);
+    },
+  );
 
   testWidgets('tocar numa linha abre o detalhe', (tester) async {
     await openTransactions(tester);
