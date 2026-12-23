@@ -1,5 +1,14 @@
+import '../transactions/transaction_enums.dart';
+
 /// Natureza da categoria (§4 Category.natureza).
 enum CategoryNature { expense, income }
+
+CategoryNature categoryNatureOf({
+  required int amountCents,
+  required TransactionType type,
+}) => amountCents > 0 && type != TransactionType.refund
+    ? CategoryNature.income
+    : CategoryNature.expense;
 
 /// Categorias iniciais da §6. Não podem ser excluídas, só renomeadas,
 /// recoloridas, arquivadas ou ter o acompanhamento alterado.

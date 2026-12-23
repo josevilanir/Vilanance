@@ -16,6 +16,49 @@ class TransactionsRepository {
     _db.transactions,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
 
+  Future<List<TransactionRow>> byIds(Set<String> ids) =>
+      (_db.select(_db.transactions)..where((t) => t.id.isIn(ids))).get();
+
+  Future<void> insertRows(List<TransactionRow> rows) =>
+      _db.batch((b) => b.insertAll(_db.transactions, rows));
+
+  Future<List<InstallmentGroupRow>> installmentGroupsByIds(Set<String> ids) =>
+      (_db.select(_db.installmentGroups)..where((g) => g.id.isIn(ids))).get();
+
+  Future<void> insertMissingInstallmentGroups(
+    List<InstallmentGroupRow> groups,
+  ) => _db.batch(
+    (b) => b.insertAll(
+      _db.installmentGroups,
+      groups,
+      mode: InsertMode.insertOrIgnore,
+    ),
+  );
+
+  Future<bool> pairIfUnpaired(
+    String id, {
+    required String accountId,
+    required ReconciliationStatus? status,
+    required String? reconciledWithId,
+    required PairKind? pairKind,
+  }) async {
+    final changed =
+        await (_db.update(_db.transactions)..where(
+              (t) =>
+                  t.id.equals(id) &
+                  t.accountId.equals(accountId) &
+                  t.reconciledWithId.isNull(),
+            ))
+            .write(
+              TransactionsCompanion(
+                reconciliationStatus: Value(status),
+                reconciledWithId: Value(reconciledWithId),
+                pairKind: Value(pairKind),
+              ),
+            );
+    return changed > 0;
+  }
+
   /// Tudo que tem competência em [month], já como o domínio enxerga.
   /// Staging e conciliados vêm junto: quem decide o que conta é
   /// `summarizeMonth` (§5.2), nunca a consulta.

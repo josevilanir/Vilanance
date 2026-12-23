@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:finance_core/finance_core.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../accounts/data/accounts_repository.dart';
@@ -11,6 +12,21 @@ import '../data/transactions_repository.dart';
 
 /// Roda [body] numa transação do banco: ou tudo, ou nada.
 typedef InTransaction = Future<void> Function(Future<void> Function() body);
+
+@immutable
+class DeletedTransactions {
+  DeletedTransactions({
+    required List<TransactionRow> rows,
+    required List<InstallmentGroupRow> groups,
+    required List<TransactionRow> releasedManuals,
+  }) : rows = List.unmodifiable(rows),
+       groups = List.unmodifiable(groups),
+       releasedManuals = List.unmodifiable(releasedManuals);
+
+  final List<TransactionRow> rows;
+  final List<InstallmentGroupRow> groups;
+  final List<TransactionRow> releasedManuals;
+}
 
 /// Edições de lançamentos confirmados (T03, T04). Toda regra de integridade
 /// fica aqui, não na tela: R11 (nada conta duas vezes, manual nunca é
@@ -77,8 +93,7 @@ class TransactionsService {
     String? newCategoryId,
   }) => _inTransaction(() async {
     final (target, others) = await _sameMerchant(id);
-    final trimmed = newDescription?.trim() ?? '';
-    final newName = trimmed.isEmpty ? null : trimmed;
+    final newName = _newName(newDescription);
     final plan = planRecategorization(
       target: target,
       scope: scope,
@@ -93,9 +108,7 @@ class TransactionsService {
         categoryId: Value.absentIfNull(newCategoryId),
       ),
     );
-    if (plan.rule case final rule?) {
-      await _merchantRules.insert(rule, now: _clock());
-    }
+    if (plan.rule case final rule?) await addRule(rule);
   });
 
   /// T04: valor, data e conta só mudam em manual não conciliado. O bloqueio
@@ -163,15 +176,116 @@ class TransactionsService {
   /// Exclui [ids]. Um importado que tinha absorvido um manual devolve o
   /// manual (R11.10): ele volta a contar e a esperar conciliação, nunca some
   /// junto (invariante 2).
-  Future<void> delete(Set<String> ids) => _inTransaction(() async {
-    final importedIds = <String>{};
-    for (final id in ids) {
-      final row = await _transactions.byId(id);
-      if (row?.origin == TransactionOrigin.imported) importedIds.add(id);
-    }
-    if (importedIds.isNotEmpty) await _releaseManualsOf(importedIds);
-    await _transactions.deleteWithEmptyGroups(ids);
+  Future<DeletedTransactions> delete(Set<String> ids) async {
+    late final DeletedTransactions deleted;
+    await _inTransaction(() async {
+      final rows = await _transactions.byIds(ids);
+      final groups = await _transactions.installmentGroupsByIds({
+        for (final row in rows) ?row.installmentGroupId,
+      });
+      final importedIds = {
+        for (final row in rows)
+          if (row.origin == TransactionOrigin.imported) row.id,
+      };
+      final absorbed = await _transactions.manualsAbsorbedBy(importedIds);
+      deleted = DeletedTransactions(
+        rows: rows,
+        groups: groups,
+        releasedManuals: [
+          for (final manual in absorbed)
+            if (!ids.contains(manual.id)) manual,
+        ],
+      );
+      if (importedIds.isNotEmpty) await _releaseManualsOf(importedIds);
+      await _transactions.deleteWithEmptyGroups(ids);
+    });
+    return deleted;
+  }
+
+  Future<void> restore(DeletedTransactions deleted) => _inTransaction(() async {
+    await _requireConfirmedBatches(deleted.rows);
+    await _transactions.insertMissingInstallmentGroups(deleted.groups);
+    await _transactions.insertRows(deleted.rows);
+    await _awaitAgainWithoutImported(deleted.rows);
+    await _pairAgain(deleted);
   });
+
+  Future<void> _requireConfirmedBatches(List<TransactionRow> rows) async {
+    final batchIds = {
+      for (final row in rows)
+        if (row.origin == TransactionOrigin.imported) row.batchId,
+    };
+    for (final id in batchIds) {
+      final batch = id == null ? null : await _batches.byId(id);
+      if (batch?.status != BatchStatus.confirmed) {
+        throw StateError('Lote $id não está confirmado');
+      }
+    }
+  }
+
+  Future<void> _awaitAgainWithoutImported(List<TransactionRow> rows) async {
+    for (final row in rows) {
+      final importedId = row.reconciledWithId;
+      if (row.origin != TransactionOrigin.manual || importedId == null) {
+        continue;
+      }
+      if (await _transactions.byId(importedId) == null) {
+        await _transactions.updateReconciliation(
+          row.id,
+          status: ReconciliationStatus.awaiting,
+        );
+      }
+    }
+  }
+
+  Future<void> _pairAgain(DeletedTransactions deleted) async {
+    for (final manual in deleted.releasedManuals) {
+      final paired = await _transactions.pairIfUnpaired(
+        manual.id,
+        accountId: manual.accountId,
+        status: manual.reconciliationStatus,
+        reconciledWithId: manual.reconciledWithId,
+        pairKind: manual.pairKind,
+      );
+      if (paired) continue;
+      for (final row in deleted.rows) {
+        if (row.reconciledWithId != manual.id) continue;
+        await _transactions.update(
+          row.id,
+          const TransactionsCompanion(
+            reconciledWithId: Value(null),
+            pairKind: Value(null),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<RuleProposal> proposeRule(
+    String id, {
+    String? newDescription,
+    String? newCategoryId,
+  }) async {
+    final (target, others) = await _sameMerchant(id);
+    return planRecategorization(
+      target: target,
+      scope: ApplyScope.thisAndFuture,
+      others: others,
+      newCleanName: _newName(newDescription),
+      newCategoryId: newCategoryId,
+    ).rule!;
+  }
+
+  Future<void> addRule(RuleProposal proposal) =>
+      _merchantRules.insert(proposal, now: _clock());
+
+  Future<CategoryNature?> sharedNature(Set<String> ids) async {
+    final natures = {
+      for (final row in await _transactions.byIds(ids))
+        categoryNatureOf(amountCents: row.amountCents, type: row.type),
+    };
+    return natures.length == 1 ? natures.single : null;
+  }
 
   /// R11.10: devolve os manuais absorvidos por [importedIds] ao estado que a
   /// data deles pede no período do lote do importado.
@@ -207,6 +321,11 @@ class TransactionsService {
     ];
     return (_target(row), others);
   }
+}
+
+String? _newName(String? description) {
+  final trimmed = description?.trim() ?? '';
+  return trimmed.isEmpty ? null : trimmed;
 }
 
 RecategorizationTarget _target(TransactionRow r) => RecategorizationTarget(
