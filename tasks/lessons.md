@@ -109,3 +109,24 @@ Formato:
 **Causa raiz**: `takeException` prova que nada passou da borda, não que o texto se lê. O ícone maior tirou espaço do nome sem nenhum teste reclamar.
 **Regra**: teste de tela estreita ou fonte grande mede também a largura (ou a altura, para nome partido) do texto principal, em 320 dp a 100% e a 200%. Quando não couber, o texto secundário desce de linha (`Wrap` ou limite por largura ÷ escala); não encolher nem cortar o principal.
 **Corrigido**: `tracked_row.dart`, `category_spend_row.dart`, `coverage_pill.dart`, `transaction_tile.dart`, `budget_tiles.dart`, `apply_scope_dialog.dart`; testes em `home_cards_test.dart` e `category_badge_lists_test.dart`. Barra inferior em 320 dp a 200% fica para a 1C (`MELHORIAS.md`).
+
+## [2026-12-22] — Toque rápido calcula a partir de um valor que já ficou velho
+**Contexto**: Onda 1B, teclado próprio do `+ Lançar` (fatia `teclado-tela`).
+**Erro**: dois toques antes do próximo quadro perdiam um dígito: 4 e 2 viravam R$ 0,02. Os testes passavam porque chamavam `pump` entre os toques.
+**Causa raiz**: o callback calculava o novo valor a partir do `cents` recebido no `build`, que só muda no quadro seguinte.
+**Regra**: controle que calcula o próximo valor a partir do atual guarda o último emitido no `State` (e o ressincroniza em `didUpdateWidget`) ou manda a operação, não o resultado. O teste toca duas vezes sem `pump` no meio.
+**Corrigido**: `amount_keypad.dart`; teste "dois toques antes do próximo quadro". Busca por `on…(valor ± n)` em `app/lib` não achou outro caso.
+
+## [2026-12-22] — Teste de legibilidade com a fonte de teste não prova nada
+**Contexto**: Onda 1B, grade de categorias (fatia `seletores`), mesmo com a lição de fonte grande no pedido.
+**Erro**: o teste media largura e altura do nome e passava, mas "Restaurantes" sairia partido em 320 dp no app.
+**Causa raiz**: `flutter test` usa uma fonte própria, bem mais larga que a do app; com reticências, largura e altura mínimas são sempre atendidas.
+**Regra**: teste que mede texto carrega a fonte real (`loadAppFonts`, em `test/support/app_fonts.dart`) e confere `didExceedMaxLines` falso e a palavra numa linha só (`getBoxesForSelection`). Provar que ele falha com a medida errada.
+**Corrigido**: `category_grid_test.dart`, `context_pills_test.dart` e `lancar_sheet_test.dart`. Os testes de largura da 1A (`home_cards_test.dart`, `category_badge_lists_test.dart`) ainda não carregam a fonte real.
+
+## [2026-12-22] — Aviso de falha com o dado já gravado leva a pessoa a duplicar
+**Contexto**: Onda 1B, "Não consegui salvar." no `+ Lançar`.
+**Erro**: `ManualEntryService.save` inseria as linhas e só depois mexia nos ajustes e calculava o mês. Uma falha nessas etapas mostraria o aviso com o lançamento já no banco, e tocar de novo o gravaria duas vezes (invariante 2).
+**Causa raiz**: o aviso foi acrescentado sem conferir se a operação era atômica.
+**Regra**: antes de mostrar "não consegui" com opção de repetir, a operação inteira fica numa transação. O teste provoca a falha depois da inserção (gatilho SQL) e confere o banco vazio.
+**Corrigido**: `manual_entry_service.dart`, com teste. `delete` e `restore` já rodavam em transação.

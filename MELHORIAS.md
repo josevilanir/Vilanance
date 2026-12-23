@@ -338,6 +338,13 @@ só a tela prova. Em claro e escuro:
 - [ ] Início, Extrato e Tetos em tela estreita e com fonte grande.
 - [ ] Vibração da barra ao passar de 100% (só no aparelho).
 - [ ] Capa de privacidade com as cores novas (os testes Swift passaram).
+- [ ] `+ Lançar` em aparelho pequeno: em 360 x 640 com indicador de 48 dp a folga é zero,
+  sem contar a barra de status; conferir se o miolo rola.
+- [ ] `+ Lançar` deitado e com fonte grande: chegar até "Salvar".
+- [ ] Toque das teclas, segurar apagar e vibração por tecla (vibração só no aparelho).
+- [ ] "Desfazer" depois de salvar, de excluir no detalhe e de excluir no Extrato: some em
+  5 s e não cobre nada importante.
+- [ ] `+ detalhes` com o teclado do sistema aberto.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
 comparação, arrasto e modo discreto.
@@ -383,6 +390,30 @@ comparação, arrasto e modo discreto.
 
 **Spec:** atualizar T06 (layout em 1 tela, teclado próprio, `Gasto | Entrada` no
 topo), T04/D01 (desfazer + D01 condicional).
+
+**Fechada em 2026-12-22**, em seis fatias de código: `spec-e-nucleo` (65f7100),
+`servico-desfazer` (9965b62), `teclado-tela` (996c719), `seletores` (d5cc653),
+`detalhe-sem-dialogo` (eedaa08) e `lancar-uma-tela` (35eaa51). Regras novas na spec: R7.6,
+R9.12 e R9.13.
+
+Diferenças para o texto acima:
+- "Sem outros" é `countSameMerchant` igual a 1, porque ele conta o próprio lançamento.
+- O filtro por natureza vale também na troca de categoria em lote do Extrato e na
+  sugestão pela descrição.
+- O atalho `Mais` abre a lista das outras; as mais usadas recentemente ficaram de fora.
+- "Excluir" dos não encontrados no recebimento (T05) continua pedindo confirmação.
+- Deitado, em tela dividida ou com fonte muito grande, a folha do `+ Lançar` rola inteira.
+- "Dinheiro: não será conferido" passou para o detalhe do lançamento.
+
+Consertado no caminho: salvar um manual agora grava tudo ou nada e avisa se falhar; a
+prévia do teto conta só a primeira parcela, e nada em transferência própria.
+
+Pendências achadas no caminho:
+- Editar o valor no detalhe ainda usa o teclado do sistema.
+- Excluir ou trocar categoria pelo Extrato e pelo detalhe não avisa se o banco falhar.
+- Manual sem descrição leva o nome da categoria; D01 e "Criar regra" passam a valer para
+  todos os que se chamam, por exemplo, "Lazer".
+- `not_found_section.dart` diz num comentário que "Excluir" é imediato, mas abre diálogo.
 
 ---
 
