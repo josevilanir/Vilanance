@@ -17,10 +17,10 @@ class CategoryGrid extends StatelessWidget {
 
   static const _badgeSize = 48.0;
   static const _choiceLeadingSize = 32.0;
-  static const _columnSpacing = 8.0;
   static const _rowSpacing = 8.0;
-  static const _twoColumnBreakpoint = 200.0;
-  static const _threeColumnBreakpoint = 260.0;
+  static const _minTileWidth = 72.0;
+  static const _minColumns = 2;
+  static const _maxColumns = 4;
 
   final List<CategoryRow> primary;
   final List<CategoryRow> others;
@@ -28,12 +28,11 @@ class CategoryGrid extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final String? errorText;
 
-  int _columnCount(double maxWidth, double scale) {
-    final effectiveWidth = scale > 0 ? maxWidth / scale : maxWidth;
-    if (effectiveWidth < _twoColumnBreakpoint) return 2;
-    if (effectiveWidth < _threeColumnBreakpoint) return 3;
-    return 4;
-  }
+  int _columnCount(double maxWidth, TextScaler scaler) =>
+      (maxWidth / scaler.scale(_minTileWidth)).floor().clamp(
+        _minColumns,
+        _maxColumns,
+      );
 
   Future<void> _openOthers(BuildContext context) async {
     final picked = await showChoiceSheet<String?>(
@@ -63,7 +62,7 @@ class CategoryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final scaler = MediaQuery.textScalerOf(context);
     final selectedOther = others
         .where((category) => category.id == selectedId)
         .firstOrNull;
@@ -82,6 +81,9 @@ class CategoryGrid extends StatelessWidget {
         _CategoryTile(
           key: const Key('category-more'),
           label: selectedOther?.name ?? 'Mais',
+          semanticLabel: selectedOther == null
+              ? 'Mais categorias'
+              : '${selectedOther.name}, mais categorias',
           icon: selectedOther?.icon ?? 'more_horiz',
           hue: selectedOther?.colorHue,
           badgeSize: _badgeSize,
@@ -98,7 +100,7 @@ class CategoryGrid extends StatelessWidget {
         if (items.isNotEmpty)
           LayoutBuilder(
             builder: (context, constraints) {
-              final columns = _columnCount(constraints.maxWidth, scale);
+              final columns = _columnCount(constraints.maxWidth, scaler);
               final rows = <Widget>[];
               for (var i = 0; i < items.length; i += columns) {
                 final end = i + columns;
@@ -113,14 +115,12 @@ class CategoryGrid extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var col = 0; col < columns; col++) ...[
-                        if (col > 0) const SizedBox(width: _columnSpacing),
+                      for (var col = 0; col < columns; col++)
                         Expanded(
                           child: col < rowItems.length
                               ? rowItems[col]
                               : const SizedBox.shrink(),
                         ),
-                      ],
                     ],
                   ),
                 );
@@ -134,9 +134,12 @@ class CategoryGrid extends StatelessWidget {
         if (errorText != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              errorText!,
-              style: text.labelMedium!.copyWith(color: c.danger),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                errorText!,
+                style: text.labelMedium!.copyWith(color: c.danger),
+              ),
             ),
           ),
       ],
@@ -153,12 +156,14 @@ class _CategoryTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     super.key,
+    this.semanticLabel,
   });
 
   static const _minTarget = 44.0;
   static const _labelGap = 6.0;
 
   final String label;
+  final String? semanticLabel;
   final String icon;
   final int? hue;
   final double badgeSize;
@@ -173,7 +178,7 @@ class _CategoryTile extends StatelessWidget {
       container: true,
       button: true,
       selected: selected,
-      label: label,
+      label: semanticLabel ?? label,
       child: InkWell(
         borderRadius: BorderRadius.circular(VRadius.pill),
         onTap: onTap,
@@ -184,7 +189,7 @@ class _CategoryTile extends StatelessWidget {
               minHeight: _minTarget,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

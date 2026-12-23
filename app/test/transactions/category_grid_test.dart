@@ -2,12 +2,15 @@ import 'dart:ui' show Tristate;
 
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/category_badge.dart';
 import 'package:vilanance/theme/tokens.dart';
 import 'package:vilanance/transactions/presentation/lancar/category_grid.dart';
+
+import '../support/app_fonts.dart';
 
 CategoryRow _category(
   String id,
@@ -70,6 +73,8 @@ Future<void> _pumpGrid(
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   final tracked = <CategoryRow>[
     _category('lazer', 'Lazer', icon: 'local_activity', hue: 300),
     _category('compras', 'Compras', icon: 'shopping_bag', hue: 350),
@@ -131,7 +136,9 @@ void main() {
         find.byKey(const Key('category-more')),
       ];
 
-      final rectsBefore = <Rect>[for (final tile in tiles) tester.getRect(tile)];
+      final rectsBefore = <Rect>[
+        for (final tile in tiles) tester.getRect(tile),
+      ];
       for (var i = 0; i < 4; i++) {
         expect(rectsBefore[i].top, closeTo(rectsBefore[0].top, 0.1));
         if (i > 0) {
@@ -246,10 +253,13 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.descendant(of: sheet, matching: find.text('Saúde')));
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.text('Saúde')),
+      );
       await tester.pumpAndSettle();
 
       expect(selectedId, 'saude');
+      expect(tester.getSemantics(moreTile).label, 'Saúde, mais categorias');
       expect(
         find.descendant(of: moreTile, matching: find.text('Saúde')),
         findsOneWidget,
@@ -371,6 +381,13 @@ void main() {
     final errorFinder = find.text('Escolha a categoria');
     expect(errorFinder, findsOneWidget);
     expect(tester.widget<Text>(errorFinder).style?.color, VColors.light.danger);
+    final handle = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      tester.getSemantics(errorFinder).flagsCollection.isLiveRegion,
+      isTrue,
+    );
+    handle.dispose();
   });
 
   testWidgets('em fonte grande reduz para 3 colunas e depois para 2 colunas', (
@@ -428,43 +445,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final scale in <double>[1.0, 2.0]) {
-    testWidgets('nome continua legível em 320 dp a $scale', (tester) async {
-      await _pumpGrid(
-        tester,
-        CategoryGrid(
-          primary: tracked,
-          others: others,
-          selectedId: 'lazer',
-          onSelected: (_) {},
-        ),
-        size: const Size(320, 900),
-        scale: scale,
-      );
+  for (final (width, scale) in const [
+    (320.0, 1.0),
+    (320.0, 1.3),
+    (320.0, 2.0),
+    (360.0, 1.0),
+    (360.0, 1.15),
+  ]) {
+    for (final selected in ['lazer', 'rest']) {
+      testWidgets(
+        'nome inteiro em $width dp a $scale com $selected selecionada',
+        (tester) async {
+          await _pumpGrid(
+            tester,
+            CategoryGrid(
+              primary: tracked,
+              others: others,
+              selectedId: selected,
+              onSelected: (_) {},
+            ),
+            size: Size(width, 900),
+            scale: scale,
+          );
 
-      final lazerText = find.descendant(
-        of: find.byKey(const Key('category-Lazer')),
-        matching: find.text('Lazer'),
-      );
-      final lazerSize = tester.getSize(lazerText);
-      expect(lazerSize.width, greaterThanOrEqualTo(55 * scale));
-      expect(lazerSize.height, lessThan(20 * scale));
+          for (final name in ['Lazer', 'Restaurantes e Delivery']) {
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(Key('category-$name')),
+                matching: find.text(name),
+              ),
+            );
+            expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+            expect(
+              paragraph.getBoxesForSelection(
+                TextSelection(
+                  baseOffset: 0,
+                  extentOffset: name.split(' ').first.length,
+                ),
+              ),
+              hasLength(1),
+              reason: name,
+            );
+          }
 
-      final longText = find.descendant(
-        of: find.byKey(const Key('category-Restaurantes e Delivery')),
-        matching: find.text('Restaurantes e Delivery'),
+          final target = tester.getSize(
+            find.descendant(
+              of: find.byKey(const Key('category-Lazer')),
+              matching: find.byType(InkWell),
+            ),
+          );
+          expect(target.width, greaterThanOrEqualTo(44));
+          expect(target.height, greaterThanOrEqualTo(44));
+          expect(tester.takeException(), isNull);
+        },
       );
-      final longSize = tester.getSize(longText);
-      expect(longSize.width, greaterThanOrEqualTo(55 * scale));
-      expect(longSize.height, lessThanOrEqualTo(36 * scale));
-
-      final tileTarget = find.descendant(
-        of: find.byKey(const Key('category-Lazer')),
-        matching: find.byType(InkWell),
-      );
-      expect(tester.getSize(tileTarget).width, greaterThanOrEqualTo(44));
-      expect(tester.getSize(tileTarget).height, greaterThanOrEqualTo(44));
-      expect(tester.takeException(), isNull);
-    });
+    }
   }
 }

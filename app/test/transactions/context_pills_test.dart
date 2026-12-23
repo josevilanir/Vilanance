@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
@@ -9,6 +10,8 @@ import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/tokens.dart';
 import 'package:vilanance/transactions/presentation/lancar/context_pills.dart';
+
+import '../support/app_fonts.dart';
 
 AccountRow _account(
   String id,
@@ -62,7 +65,10 @@ Future<void> _pumpPills(
 }
 
 void main() {
-  setUpAll(initDateFormats);
+  setUpAll(() async {
+    await initDateFormats();
+    await loadAppFonts();
+  });
 
   final today = DateTime.utc(2026, 10, 19);
   final yesterday = DateTime.utc(2026, 10, 18);
@@ -391,6 +397,31 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('R9.11 Hoje e Ontem saem em UTC à meia-noite', (tester) async {
+    final picked = <DateTime>[];
+    await _pumpPills(
+      tester,
+      ContextPills(
+        accounts: accounts,
+        accountId: 'wallet',
+        onAccount: (_) {},
+        date: DateTime.utc(2026, 10, 10),
+        today: DateTime(2026, 10, 19, 23, 30),
+        onDate: picked.add,
+        onDetails: () {},
+      ),
+    );
+
+    for (final option in ['Hoje', 'Ontem']) {
+      await tester.tap(find.byKey(const Key('context-pill-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option));
+      await tester.pumpAndSettle();
+    }
+
+    expect(picked, [today, yesterday]);
+  });
+
   for (final scale in <double>[1.0, 2.0]) {
     testWidgets('cabe em 320 dp a $scale sem overflow', (tester) async {
       await _pumpPills(
@@ -428,6 +459,12 @@ void main() {
         expect(tester.getSize(target).height, greaterThanOrEqualTo(44));
         expect(tester.getSize(target).width, greaterThanOrEqualTo(44));
       }
+      expect(
+        tester
+            .renderObject<RenderParagraph>(find.text('Nubank Cartão Black'))
+            .didExceedMaxLines,
+        isFalse,
+      );
       expect(tester.takeException(), isNull);
     });
   }

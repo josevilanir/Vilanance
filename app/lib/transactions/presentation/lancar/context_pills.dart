@@ -110,9 +110,7 @@ class ContextPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final account =
-        accounts.where((a) => a.id == accountId).firstOrNull ??
-        accounts.firstOrNull;
+    final account = accounts.where((a) => a.id == accountId).firstOrNull;
     final todayDate = today.dateOnly;
     final yesterday = todayDate.subtract(const Duration(days: 1));
     final isToday = date.isSameDay(todayDate);
@@ -260,7 +258,7 @@ class _ContextPill extends StatelessWidget {
                         Flexible(
                           child: Text(
                             label,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodyMedium!.copyWith(
                               color: foreground,
