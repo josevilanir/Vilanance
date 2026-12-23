@@ -158,7 +158,46 @@ void main() {
     },
   );
 
-  testWidgets('R9.12 tecla 00 acrescenta dois zeros e respeita o limite de 11 dígitos', (
+  testWidgets(
+    'R9.12 tecla 00 acrescenta dois zeros e respeita o limite de 11 dígitos',
+    (tester) async {
+      await _pumpWidget(
+        tester,
+        _KeypadHarness(initialCents: 0, onSave: () {}, onSaveAndNew: () {}),
+      );
+
+      await tester.tap(find.byKey(const Key('amount-key-00')));
+      await tester.pump();
+      expect(find.text(r'R$ 0,00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('amount-key-4')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('amount-key-2')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('amount-key-00')));
+      await tester.pump();
+      expect(find.text(r'R$ 42,00'), findsOneWidget);
+
+      await _pumpWidget(
+        tester,
+        _KeypadHarness(
+          key: const ValueKey('limit'),
+          initialCents: 1234567890,
+          onSave: () {},
+          onSaveAndNew: () {},
+        ),
+      );
+      await tester.tap(find.byKey(const Key('amount-key-00')));
+      await tester.pump();
+      expect(find.text(r'R$ 123.456.789,00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('amount-key-5')));
+      await tester.pump();
+      expect(find.text(r'R$ 123.456.789,00'), findsOneWidget);
+    },
+  );
+
+  testWidgets('R9.12 dois toques antes do próximo quadro não perdem dígito', (
     tester,
   ) async {
     await _pumpWidget(
@@ -166,34 +205,11 @@ void main() {
       _KeypadHarness(initialCents: 0, onSave: () {}, onSaveAndNew: () {}),
     );
 
-    await tester.tap(find.byKey(const Key('amount-key-00')));
-    await tester.pump();
-    expect(find.text(r'R$ 0,00'), findsOneWidget);
-
     await tester.tap(find.byKey(const Key('amount-key-4')));
-    await tester.pump();
     await tester.tap(find.byKey(const Key('amount-key-2')));
     await tester.pump();
-    await tester.tap(find.byKey(const Key('amount-key-00')));
-    await tester.pump();
-    expect(find.text(r'R$ 42,00'), findsOneWidget);
 
-    await _pumpWidget(
-      tester,
-      _KeypadHarness(
-        key: const ValueKey('limit'),
-        initialCents: 1234567890,
-        onSave: () {},
-        onSaveAndNew: () {},
-      ),
-    );
-    await tester.tap(find.byKey(const Key('amount-key-00')));
-    await tester.pump();
-    expect(find.text(r'R$ 123.456.789,00'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('amount-key-5')));
-    await tester.pump();
-    expect(find.text(r'R$ 123.456.789,00'), findsOneWidget);
+    expect(find.text(r'R$ 0,42'), findsOneWidget);
   });
 
   testWidgets('R9.12 apagar remove um dígito e segurar apagar limpa tudo', (
@@ -286,7 +302,6 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
 
     await _pumpWidget(
       tester,
@@ -303,7 +318,14 @@ void main() {
       tester.getSemantics(find.byKey(const Key('lancar-amount'))).label,
       r'Valor, R$ 42,90',
     );
-    expect(find.bySemanticsLabel('Informe o valor'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byKey(const Key('lancar-amount'))),
+      isSemantics(isLiveRegion: true),
+    );
+    expect(
+      tester.getSemantics(find.text('Informe o valor')),
+      isSemantics(label: 'Informe o valor', isLiveRegion: true),
+    );
 
     for (var digit = 0; digit <= 9; digit++) {
       final node = tester.getSemantics(find.byKey(Key('amount-key-$digit')));
@@ -324,46 +346,53 @@ void main() {
     expect(backspace.label, 'Apagar');
     expect(
       backspace,
-      isSemantics(isButton: true, hasTapAction: true, hasLongPressAction: true),
+      isSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasLongPressAction: true,
+        onLongPressHint: 'Limpar valor',
+      ),
     );
     expect(find.bySemanticsLabel('Apagar'), findsOneWidget);
 
     expect(find.bySemanticsLabel('Salvar e outro'), findsOneWidget);
     expect(find.bySemanticsLabel('Salvar'), findsOneWidget);
+    semantics.dispose();
   });
 
-  testWidgets('T06 fonte das teclas respeita escala até 1,3 e trava acima disso', (
-    tester,
-  ) async {
-    Future<double> pumpAndMeasure(double scale) async {
-      await _pumpWidget(
-        tester,
-        AmountKeypad(
-          cents: 0,
-          onChanged: (_) {},
-          onSave: () {},
-          onSaveAndNew: () {},
-        ),
-        textScale: scale,
+  testWidgets(
+    'T06 fonte das teclas respeita escala até 1,3 e trava acima disso',
+    (tester) async {
+      Future<double> pumpAndMeasure(double scale) async {
+        await _pumpWidget(
+          tester,
+          AmountKeypad(
+            cents: 0,
+            onChanged: (_) {},
+            onSave: () {},
+            onSaveAndNew: () {},
+          ),
+          textScale: scale,
+        );
+        return tester.getSize(find.text('1')).height;
+      }
+
+      final at100 = await pumpAndMeasure(1.0);
+      final at130 = await pumpAndMeasure(1.3);
+      final at200 = await pumpAndMeasure(2.0);
+
+      expect(at130, greaterThan(at100));
+      expect(at200, closeTo(at130, 0.01));
+      expect(
+        MediaQuery.textScalerOf(tester.element(find.text('1'))).scale(10),
+        closeTo(13, 0.01),
       );
-      return tester.getSize(find.text('1')).height;
-    }
-
-    final at100 = await pumpAndMeasure(1.0);
-    final at130 = await pumpAndMeasure(1.3);
-    final at200 = await pumpAndMeasure(2.0);
-
-    expect(at130, greaterThan(at100));
-    expect(at200, closeTo(at130, 0.01));
-    expect(
-      MediaQuery.textScalerOf(tester.element(find.text('1'))).scale(10),
-      closeTo(13, 0.01),
-    );
-    expect(
-      MediaQuery.textScalerOf(tester.element(find.text('00'))).scale(10),
-      closeTo(13, 0.01),
-    );
-  });
+      expect(
+        MediaQuery.textScalerOf(tester.element(find.text('00'))).scale(10),
+        closeTo(13, 0.01),
+      );
+    },
+  );
 
   const modes = <String, (Brightness, VColors)>{
     'claro': (Brightness.light, VColors.light),
@@ -459,6 +488,16 @@ void main() {
         expect(errorRect.left, greaterThanOrEqualTo(0));
         expect(errorRect.right, lessThanOrEqualTo(320));
         expect(errorRect.top, greaterThanOrEqualTo(bounds.bottom));
+
+        final save = tester.getRect(find.byKey(const Key('lancar-save')));
+        final another = tester.getRect(
+          find.byKey(const Key('lancar-save-and-new')),
+        );
+        if (scale == 1.0) {
+          expect(save.top, closeTo(another.top, 0.5));
+        } else {
+          expect(save.top, greaterThanOrEqualTo(another.bottom));
+        }
 
         for (final id in _allTargetKeys) {
           final target = find.byKey(Key(id));

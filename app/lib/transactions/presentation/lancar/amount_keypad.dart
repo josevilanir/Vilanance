@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../theme/tokens.dart';
 
-class AmountKeypad extends StatelessWidget {
+class AmountKeypad extends StatefulWidget {
   const AmountKeypad({
     required this.cents,
     required this.onChanged,
@@ -28,25 +28,33 @@ class AmountKeypad extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onSaveAndNew;
 
-  void _tapDigit(int digit) {
-    unawaited(HapticFeedback.selectionClick());
-    onChanged(appendAmountDigit(cents, digit));
+  @override
+  State<AmountKeypad> createState() => _AmountKeypadState();
+}
+
+class _AmountKeypadState extends State<AmountKeypad> {
+  late int _latest = widget.cents;
+
+  @override
+  void didUpdateWidget(AmountKeypad oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _latest = widget.cents;
   }
 
-  void _tapDoubleZero() {
+  void _emit(int cents) {
     unawaited(HapticFeedback.selectionClick());
-    onChanged(appendAmountDigit(appendAmountDigit(cents, 0), 0));
+    _latest = cents;
+    widget.onChanged(cents);
   }
 
-  void _tapBackspace() {
-    unawaited(HapticFeedback.selectionClick());
-    onChanged(backspaceAmountDigit(cents));
-  }
+  void _tapDigit(int digit) => _emit(appendAmountDigit(_latest, digit));
 
-  void _clearAll() {
-    unawaited(HapticFeedback.selectionClick());
-    onChanged(0);
-  }
+  void _tapDoubleZero() =>
+      _emit(appendAmountDigit(appendAmountDigit(_latest, 0), 0));
+
+  void _tapBackspace() => _emit(backspaceAmountDigit(_latest));
+
+  void _clearAll() => _emit(0);
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +64,7 @@ class AmountKeypad extends StatelessWidget {
     ).textTheme.headlineSmall!.copyWith(color: c.text);
     final keyScaler = MediaQuery.textScalerOf(
       context,
-    ).clamp(maxScaleFactor: _maxKeyTextScale);
+    ).clamp(maxScaleFactor: AmountKeypad._maxKeyTextScale);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -64,10 +72,10 @@ class AmountKeypad extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          _horizontalPadding,
-          _verticalPadding,
-          _horizontalPadding,
-          _verticalPadding + MediaQuery.paddingOf(context).bottom,
+          AmountKeypad._horizontalPadding,
+          AmountKeypad._verticalPadding,
+          AmountKeypad._horizontalPadding,
+          AmountKeypad._verticalPadding + MediaQuery.paddingOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -92,7 +100,7 @@ class AmountKeypad extends StatelessWidget {
                           child: Text('$digit', style: keyStyle),
                         ),
                     ]),
-                    const SizedBox(height: _gap),
+                    const SizedBox(height: AmountKeypad._gap),
                   ],
                   _KeypadRow([
                     _KeypadKey(
@@ -119,8 +127,11 @@ class AmountKeypad extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: _verticalPadding),
-            _KeypadActions(onSave: onSave, onSaveAndNew: onSaveAndNew),
+            const SizedBox(height: AmountKeypad._verticalPadding),
+            _KeypadActions(
+              onSave: widget.onSave,
+              onSaveAndNew: widget.onSaveAndNew,
+            ),
           ],
         ),
       ),

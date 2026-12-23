@@ -25,6 +25,7 @@ class AmountDisplay extends StatelessWidget {
           Semantics(
             key: const Key('lancar-amount'),
             container: true,
+            liveRegion: true,
             label: 'Valor, ${formatBrl(absCents)}',
             excludeSemantics: true,
             child: FittedBox(
@@ -55,10 +56,13 @@ class AmountDisplay extends StatelessWidget {
           ),
           if (errorText case final message?) ...[
             const SizedBox(height: 4),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: c.danger),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: text.bodySmall!.copyWith(color: c.danger),
+              ),
             ),
           ],
         ],
