@@ -533,15 +533,6 @@ void main() {
     );
   }
 
-  void allowOnlyBottomBarOverflow(WidgetTester tester) {
-    final error = tester.takeException();
-    if (error == null) return;
-    expect(
-      error.toString(),
-      contains('A RenderFlex overflowed by 28 pixels on the bottom.'),
-    );
-  }
-
   for (final height in [640.0, 480.0]) {
     testWidgets('T06 em 320 x ${height.round()} dp a 200% rola sem estourar', (
       tester,
@@ -560,7 +551,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await resize(tester, width: 320, height: height);
 
-      allowOnlyBottomBarOverflow(tester);
+      expect(tester.takeException(), isNull);
       expect(
         middlePosition(tester).maxScrollExtent,
         height == 640 ? greaterThan(0) : 0,

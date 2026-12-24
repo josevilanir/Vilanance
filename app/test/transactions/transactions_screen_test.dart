@@ -89,7 +89,7 @@ void main() {
 
   Future<void> openTransactions(WidgetTester tester) async {
     await pumpApp(tester, db);
-    await tester.tap(find.text('Transações').last);
+    await tester.tap(find.text('Extrato').last);
     await settle(tester);
   }
 
@@ -218,7 +218,7 @@ void main() {
     await tester.tap(find.text('Restaurantes e Delivery').first);
     await settle(tester);
 
-    expect(find.text('Transações'), findsWidgets);
+    expect(find.text('Extrato'), findsWidgets);
     expect(find.text('Pizza'), findsOneWidget);
     expect(find.text('Livro'), findsNothing);
     await unmountApp(tester);

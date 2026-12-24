@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'filter_chips.dart';
@@ -26,7 +28,11 @@ class FilteredListLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: box.maxHeight / 2),
+          constraints: BoxConstraints(
+            maxHeight:
+                max(0, box.maxHeight - MediaQuery.paddingOf(context).bottom) /
+                2,
+          ),
           child: const SingleChildScrollView(child: FilterBar()),
         ),
         const SizedBox(height: 8),

@@ -4,7 +4,6 @@ import 'package:finance_core/finance_core.dart';
 abstract final class Routes {
   static const home = '/inicio';
   static const transactions = '/transacoes';
-  static const receive = '/receber';
   static const settings = '/ajustes';
   static const budgets = '/tetos';
 
@@ -30,10 +29,8 @@ abstract final class Routes {
       ).toString();
 
   /// T03 num mês, sem outro filtro ("Ver todas" no Início).
-  static String transactionsInMonth(YearMonth month) => Uri(
-    path: transactions,
-    queryParameters: {'mes': '$month'},
-  ).toString();
+  static String transactionsInMonth(YearMonth month) =>
+      Uri(path: transactions, queryParameters: {'mes': '$month'}).toString();
 
   /// T08 detalhe de uma conta.
   static String account(String id) => '$accounts/$id';

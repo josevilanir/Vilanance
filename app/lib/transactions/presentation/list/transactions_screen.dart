@@ -17,9 +17,9 @@ import 'filter_bar.dart';
 import 'selection_app_bar.dart';
 import 'transaction_tile.dart';
 
-/// T03 Transações. [month] e, opcional, [categoryId] chegam pela rota quando a
-/// pessoa toca numa categoria ou em "Ver todas" no Início. Sem FAB: lançar é o
-/// botão central da barra.
+/// T03 Extrato. [month] e, opcional, [categoryId] chegam pela rota quando a
+/// pessoa toca numa categoria ou em "Ver todas" no Início. Sem FAB próprio: lançar
+/// é o "+" da casca.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.categoryId, this.month});
 
@@ -86,13 +86,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return Scaffold(
       appBar: selecting
           ? const SelectionAppBar()
-          : AppBar(title: const Text('Transações')),
+          : AppBar(title: const Text('Extrato')),
       body: FilteredListLayout(
         list: switch (data) {
           AsyncValue(:final value?) when value.groups.isEmpty =>
             const _EmptyList(),
           AsyncValue(:final value?) => ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               for (final group in value.groups) ...[
                 Overline(

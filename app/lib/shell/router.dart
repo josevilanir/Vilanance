@@ -9,7 +9,6 @@ import '../budgets/presentation/budgets_screen.dart';
 import '../categories/presentation/categories_screen.dart';
 import '../home/presentation/home_screen.dart';
 import '../import_batches/presentation/history_screen.dart';
-import '../import_batches/presentation/receive_tab_screen.dart';
 import '../import_batches/presentation/receipt_screen.dart';
 import '../merchant_rules/presentation/rules_screen.dart';
 import '../onboarding/presentation/onboarding_screen.dart';
@@ -74,14 +73,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                         DetailScreen(id: state.pathParameters['id']!),
                   ),
                 ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.receive,
-                builder: (context, state) => const ReceiveTabScreen(),
               ),
             ],
           ),

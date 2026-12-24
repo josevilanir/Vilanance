@@ -100,7 +100,7 @@ class _Receipt extends ConsumerWidget {
 
 /// X: sai mantendo o lote em staging (R4.8).
 void _leave(BuildContext context) =>
-    context.canPop() ? context.pop() : context.go(Routes.receive);
+    context.canPop() ? context.pop() : context.go(Routes.home);
 
 /// Menu → "Descartar recebimento" (R4.4).
 class _DiscardMenu extends ConsumerWidget {

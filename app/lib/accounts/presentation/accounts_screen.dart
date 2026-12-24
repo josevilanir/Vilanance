@@ -9,7 +9,7 @@ import '../application/accounts_provider.dart';
 import 'account_form_sheet.dart';
 import 'account_labels.dart';
 
-/// T08 Contas: criar, editar e arquivar. A cobertura fica na aba Receber; a
+/// T08 Contas: criar, editar e arquivar. A cobertura fica no Recebimento; a
 /// Carteira é do sistema e não é conferida em fatura.
 class AccountsScreen extends ConsumerWidget {
   const AccountsScreen({super.key});

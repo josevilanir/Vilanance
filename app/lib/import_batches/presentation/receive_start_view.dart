@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
 
-/// "Receber arquivo" (T05). Aparece no recebimento sem lote e no topo da
-/// aba Receber.
+/// "Receber arquivo" (T05). Aparece no recebimento sem lote.
 class ReceiveStartView extends StatelessWidget {
   const ReceiveStartView({required this.onPick, super.key});
 

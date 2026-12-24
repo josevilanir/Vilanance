@@ -193,7 +193,7 @@ void main() {
 
   Future<void> openDetail(WidgetTester tester) => tapAndSettle(
     tester,
-    find.text('Transações').last,
+    find.text('Extrato').last,
   ).then((_) => tapAndSettle(tester, find.text(installmentLabel)));
 
   Future<void> openBudgets(WidgetTester tester) async {

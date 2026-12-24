@@ -7,7 +7,7 @@ import '../../database/database_provider.dart';
 /// R12.1: até que data cada conta importável já teve arquivo recebido.
 typedef AccountCoverage = ({AccountRow account, DateTime? coveredUntil});
 
-/// Aba Receber: "Nubank Cartão: recebido até 25/10". Vem direto do banco
+/// Recebimento: "Nubank Cartão: recebido até 25/10". Vem direto do banco
 /// (lotes e contas), sem observar outro provider (ver `tasks/lessons.md`).
 final accountCoverageProvider =
     StreamProvider.autoDispose<List<AccountCoverage>>((ref) async* {

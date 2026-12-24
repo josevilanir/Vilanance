@@ -88,7 +88,7 @@ void main() {
 
   Future<void> openDetail(WidgetTester tester, String description) async {
     await pumpApp(tester, db);
-    await tester.tap(find.text('Transações').last);
+    await tester.tap(find.text('Extrato').last);
     await settle(tester);
     await tester.tap(find.text(description));
     await settle(tester);

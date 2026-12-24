@@ -113,7 +113,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, db);
-    await tapAndSettle(tester, find.text('Transações').last);
+    await tapAndSettle(tester, find.text('Extrato').last);
 
     final leisure = badgeIn(tile('Cinema'), Icons.local_activity_rounded);
     expect(tester.getSize(leisure), const Size.square(40));
@@ -137,7 +137,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, db);
-    await tapAndSettle(tester, find.text('Transações').last);
+    await tapAndSettle(tester, find.text('Extrato').last);
     await tapAndSettle(tester, find.text('Cinema'));
 
     final icon = find.ancestor(
@@ -185,7 +185,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, db);
-    await tapAndSettle(tester, find.text('Transações').last);
+    await tapAndSettle(tester, find.text('Extrato').last);
     await tapAndSettle(tester, find.widgetWithText(FilterChip, 'Categoria'));
 
     double titleLeft(String label) => tester

@@ -26,7 +26,9 @@ class HomeScreen extends ConsumerWidget {
       appBar: const HomeAppBar(),
       body: switch (data) {
         AsyncValue(:final value?) => ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(
+            bottom: 32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             if (value.isEmpty)
               const SizedBox.shrink()
