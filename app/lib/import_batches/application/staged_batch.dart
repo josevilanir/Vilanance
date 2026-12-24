@@ -135,8 +135,7 @@ class StagedBatch {
     return [
       for (final r in included)
         if (!linked.contains(r.id) &&
-            r.type == TransactionType.purchase &&
-            _tracked.contains(r.categoryId))
+            isTrackedPurchase(r.type, r.categoryId, _tracked))
           r,
     ];
   }

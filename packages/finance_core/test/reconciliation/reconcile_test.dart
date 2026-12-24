@@ -256,6 +256,15 @@ void main() {
   });
 
   group('R11.9 não lançado', () {
+    test('R11.9 é compra de categoria acompanhada', () {
+      bool check(TransactionType type, String? category) =>
+          isTrackedPurchase(type, category, {'lazer'});
+      expect(check(TransactionType.purchase, 'lazer'), isTrue);
+      expect(check(TransactionType.purchase, 'transporte'), isFalse);
+      expect(check(TransactionType.purchase, null), isFalse);
+      expect(check(TransactionType.income, 'lazer'), isFalse);
+    });
+
     test('importado de categoria acompanhada sem par', () {
       final ifood = imported(4590, date: d(10, 9), category: restaurants);
       final uber = imported(1890, date: d(10, 10), category: transport);

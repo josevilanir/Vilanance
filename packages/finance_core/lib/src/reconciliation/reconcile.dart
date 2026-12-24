@@ -71,15 +71,21 @@ ReconciliationResult reconcile({
     untouched: untouched,
     notLaunched: unmatched
         .where(
-          (i) =>
-              i.type == TransactionType.purchase &&
-              i.categoryId != null &&
-              trackedCategoryIds.contains(i.categoryId),
+          (i) => isTrackedPurchase(i.type, i.categoryId, trackedCategoryIds),
         )
         .toList(),
     unmatchedImported: unmatched,
   );
 }
+
+bool isTrackedPurchase(
+  TransactionType type,
+  String? categoryId,
+  Set<String> trackedCategoryIds,
+) =>
+    type == TransactionType.purchase &&
+    categoryId != null &&
+    trackedCategoryIds.contains(categoryId);
 
 class _Edge {
   _Edge(this.pair, this.importedIndex);

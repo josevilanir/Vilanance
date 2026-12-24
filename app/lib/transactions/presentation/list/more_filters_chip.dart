@@ -6,11 +6,13 @@ import '../../../theme/choice_sheet.dart';
 import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
 
-const _kinds = {
-  KindFilter.expense: 'Gastos',
-  KindFilter.income: 'Entradas',
-  KindFilter.transfer: 'Transferências',
+const _segments = {
+  KindSegment.expense: 'Gastos',
+  KindSegment.income: 'Entradas',
+  KindSegment.review: 'Conferir',
 };
+
+const _transfers = {true: 'Só transferências'};
 
 const _origins = {
   TransactionOrigin.manual: 'Lançados por mim',
@@ -65,7 +67,20 @@ class MoreFiltersChip extends ConsumerWidget {
       context,
       title: 'Mais filtros',
       options: [
-        entry('Tipo', filter.kind, 'Todos os tipos', _kinds, set.setKind),
+        entry(
+          'Tipo',
+          filter.segment,
+          'Todos os tipos',
+          _segments,
+          (value) => set.setSegment(value ?? KindSegment.all),
+        ),
+        entry(
+          'Transferências',
+          filter.transfersOnly,
+          'Mostrar tudo',
+          _transfers,
+          (value) => set.setTransfersOnly(value ?? false),
+        ),
         entry(
           'Origem',
           filter.origin,
@@ -90,10 +105,11 @@ class MoreFiltersChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(transactionFilterProvider);
     final active = [
-      filter.kind,
-      filter.origin,
-      filter.reconciliation,
-    ].nonNulls.length;
+      filter.segment != KindSegment.all,
+      filter.transfersOnly,
+      filter.origin != null,
+      filter.reconciliation != null,
+    ].where((isActive) => isActive).length;
     return FilterChip(
       label: Text(active == 0 ? 'Mais filtros' : 'Mais filtros ($active)'),
       showCheckmark: false,

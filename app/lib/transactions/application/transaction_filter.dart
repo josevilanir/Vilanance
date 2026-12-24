@@ -3,9 +3,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../database/app_database.dart';
 import '../data/transactions_repository.dart';
+import 'amount_query.dart';
 
 /// T03: o tipo como a pessoa pensa.
 enum KindFilter { expense, income, transfer }
+
+enum KindSegment { all, expense, income, review }
 
 /// T03: estado de conciliação (R11).
 enum ReconciliationFilter {
@@ -24,48 +27,132 @@ enum ReconciliationFilter {
 
 @immutable
 class TransactionFilter {
-  const TransactionFilter({
+  TransactionFilter({
     this.query = '',
-    this.accountId,
-    this.categoryId,
-    this.kind,
+    Set<String> accountIds = const {},
+    Set<String?> categoryIds = const {},
+    this.segment = KindSegment.all,
+    this.transfersOnly = false,
     this.origin,
     this.reconciliation,
-  });
+  }) : accountIds = Set.unmodifiable(accountIds),
+       categoryIds = Set.unmodifiable(categoryIds);
 
   final String query;
-  final String? accountId;
-  final String? categoryId;
-  final KindFilter? kind;
+  final Set<String> accountIds;
+  final Set<String?> categoryIds;
+  final KindSegment segment;
+  final bool transfersOnly;
   final TransactionOrigin? origin;
   final ReconciliationFilter? reconciliation;
 
-  /// Chips que restringem a lista (o mês sempre restringe).
-  bool get hasRefinements =>
-      accountId != null ||
-      categoryId != null ||
-      kind != null ||
-      origin != null ||
-      reconciliation != null;
-
   TransactionFilter copyWith({
     String? query,
-    String? Function()? accountId,
-    String? Function()? categoryId,
-    KindFilter? Function()? kind,
+    Set<String>? accountIds,
+    Set<String?>? categoryIds,
+    KindSegment? segment,
+    bool? transfersOnly,
     TransactionOrigin? Function()? origin,
     ReconciliationFilter? Function()? reconciliation,
   }) => TransactionFilter(
     query: query ?? this.query,
-    accountId: accountId != null ? accountId() : this.accountId,
-    categoryId: categoryId != null ? categoryId() : this.categoryId,
-    kind: kind != null ? kind() : this.kind,
+    accountIds: accountIds ?? this.accountIds,
+    categoryIds: categoryIds ?? this.categoryIds,
+    segment: segment ?? this.segment,
+    transfersOnly: transfersOnly ?? this.transfersOnly,
     origin: origin != null ? origin() : this.origin,
     reconciliation: reconciliation != null
         ? reconciliation()
         : this.reconciliation,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TransactionFilter &&
+      other.query == query &&
+      setEquals(other.accountIds, accountIds) &&
+      setEquals(other.categoryIds, categoryIds) &&
+      other.segment == segment &&
+      other.transfersOnly == transfersOnly &&
+      other.origin == origin &&
+      other.reconciliation == reconciliation;
+
+  @override
+  int get hashCode => Object.hash(
+    query,
+    Object.hashAllUnordered(accountIds),
+    Object.hashAllUnordered(categoryIds),
+    segment,
+    transfersOnly,
+    origin,
+    reconciliation,
+  );
 }
+
+@immutable
+class TransactionList {
+  const TransactionList({
+    required this.month,
+    required this.groups,
+    required this.count,
+    required this.spentCents,
+    required this.incomeCents,
+    required this.reviewCount,
+    required this.pairedImportedIds,
+    required this.trackedIds,
+  });
+
+  final YearMonth month;
+  final List<DayGroup> groups;
+  final int count;
+  final int spentCents;
+  final int incomeCents;
+  final int reviewCount;
+  final Set<String> pairedImportedIds;
+  final Set<String> trackedIds;
+
+  ReconciliationFilter? stateOf(TransactionRow r) =>
+      reconciliationOf(r, pairedImportedIds, trackedIds);
+}
+
+TransactionList listTransactions(
+  YearMonth month,
+  List<TransactionRow> rows,
+  TransactionFilter filter, {
+  required Set<String> pairedImportedIds,
+  required Set<String> trackedIds,
+}) {
+  final groups = filterAndGroup(
+    rows,
+    filter,
+    pairedImportedIds: pairedImportedIds,
+    trackedIds: trackedIds,
+  );
+  final shown = [for (final g in groups) ...g.items];
+  final totals = summarizeMonth(month, shown.map(toLedgerEntry));
+  return TransactionList(
+    month: month,
+    groups: groups,
+    count: shown.length,
+    spentCents: totals.spentCents,
+    incomeCents: totals.incomeCents,
+    reviewCount: rows
+        .where(
+          (r) =>
+              _needsReview(reconciliationOf(r, pairedImportedIds, trackedIds)),
+        )
+        .length,
+    pairedImportedIds: pairedImportedIds,
+    trackedIds: trackedIds,
+  );
+}
+
+bool _needsReview(ReconciliationFilter? state) => switch (state) {
+  ReconciliationFilter.awaiting ||
+  ReconciliationFilter.notFound ||
+  ReconciliationFilter.notLaunched => true,
+  ReconciliationFilter.reconciled || null => false,
+};
 
 /// Um dia da lista, com o total que conta (§5.2).
 @immutable
@@ -89,18 +176,29 @@ List<DayGroup> filterAndGroup(
   List<TransactionRow> rows,
   TransactionFilter filter, {
   required Set<String> pairedImportedIds,
+  required Set<String> trackedIds,
 }) {
   final query = foldForMatching(filter.query.trim());
+  final matchesAmount = amountMatcher(query);
   bool matches(TransactionRow r) {
-    if (filter.accountId != null && r.accountId != filter.accountId) {
+    if (filter.accountIds.isNotEmpty &&
+        !filter.accountIds.contains(r.accountId)) {
       return false;
     }
-    if (filter.categoryId != null && r.categoryId != filter.categoryId) {
+    if (filter.categoryIds.isNotEmpty &&
+        !filter.categoryIds.contains(r.categoryId)) {
       return false;
     }
     if (filter.origin != null && r.origin != filter.origin) return false;
-    if (filter.kind != null && kindOf(r) != filter.kind) return false;
-    final state = reconciliationOf(r, pairedImportedIds);
+    if (filter.transfersOnly && kindOf(r) != KindFilter.transfer) return false;
+    final state = reconciliationOf(r, pairedImportedIds, trackedIds);
+    final inSegment = switch (filter.segment) {
+      KindSegment.all => true,
+      KindSegment.expense => sideOf(toLedgerEntry(r)) == LedgerSide.expense,
+      KindSegment.income => sideOf(toLedgerEntry(r)) == LedgerSide.income,
+      KindSegment.review => _needsReview(state),
+    };
+    if (!inSegment) return false;
     if (filter.reconciliation != null) {
       if (state != filter.reconciliation) return false;
     } else if (r.origin == TransactionOrigin.manual &&
@@ -108,7 +206,8 @@ List<DayGroup> filterAndGroup(
       return false;
     }
     if (query.isEmpty) return true;
-    return foldForMatching(r.cleanDescription).contains(query) ||
+    return matchesAmount(r.amountCents) ||
+        foldForMatching(r.cleanDescription).contains(query) ||
         foldForMatching(r.originalDescription ?? '').contains(query);
   }
 
@@ -141,16 +240,19 @@ KindFilter kindOf(TransactionRow r) {
   return r.amountCents > 0 ? KindFilter.income : KindFilter.expense;
 }
 
-/// Estado de conciliação de uma linha; nulo quando não se aplica (manual da
-/// Carteira, importado que não é gasto nem entrada).
 ReconciliationFilter? reconciliationOf(
   TransactionRow r,
   Set<String> pairedImportedIds,
+  Set<String> trackedIds,
 ) {
   if (r.origin == TransactionOrigin.imported) {
-    return pairedImportedIds.contains(r.id)
-        ? ReconciliationFilter.reconciled
-        : ReconciliationFilter.notLaunched;
+    if (pairedImportedIds.contains(r.id)) {
+      return ReconciliationFilter.reconciled;
+    }
+    final isNotLaunched =
+        sideOf(toLedgerEntry(r)) == LedgerSide.expense &&
+        isTrackedPurchase(r.type, r.categoryId, trackedIds);
+    return isNotLaunched ? ReconciliationFilter.notLaunched : null;
   }
   return switch (r.reconciliationStatus) {
     ReconciliationStatus.awaiting => ReconciliationFilter.awaiting,

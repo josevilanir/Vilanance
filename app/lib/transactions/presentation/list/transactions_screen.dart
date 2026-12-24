@@ -12,7 +12,6 @@ import '../../../settings/application/settings_providers.dart';
 import '../../../shell/routes.dart';
 import '../../../theme/components.dart';
 import '../../../theme/tokens.dart';
-import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
 import 'filter_bar.dart';
 import 'selection_app_bar.dart';
@@ -57,7 +56,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ref.read(selectionProvider.notifier).clear();
       ref
           .read(transactionFilterProvider.notifier)
-          .showFromHome(month, categoryId: category);
+          .show(month, categoryIds: {?category});
       // Consome os parâmetros: o mesmo toque no Início precisa mudar a rota de
       // novo para reaplicar o filtro depois que a pessoa refinou aqui.
       context.go(Routes.transactions);
@@ -129,7 +128,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     row: row,
                     category: categories[row.categoryId],
                     account: accounts[row.accountId],
-                    state: reconciliationOf(row, value.paired),
+                    state: value.stateOf(row),
                     discreet: discreet,
                     selected: selection.contains(row.id),
                     selectionMode: selecting,

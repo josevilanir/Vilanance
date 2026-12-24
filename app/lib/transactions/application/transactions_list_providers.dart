@@ -2,33 +2,58 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
+import '../../categories/application/categories_provider.dart';
 import '../../database/database_provider.dart';
 import '../../months/application/selected_month_provider.dart';
 import 'transaction_filter.dart';
 
 class TransactionFilterController extends Notifier<TransactionFilter> {
   @override
-  TransactionFilter build() => const TransactionFilter();
+  TransactionFilter build() => TransactionFilter();
 
   void setQuery(String query) => state = state.copyWith(query: query);
 
-  void setAccount(String? id) => state = state.copyWith(accountId: () => id);
+  void setAccounts(Set<String> ids) => state = state.copyWith(accountIds: ids);
 
-  void setCategory(String? id) => state = state.copyWith(categoryId: () => id);
+  void toggleAccount(String id) => setAccounts(_toggled(state.accountIds, id));
 
-  void setKind(KindFilter? kind) => state = state.copyWith(kind: () => kind);
+  void setCategories(Set<String?> ids) =>
+      state = state.copyWith(categoryIds: ids);
+
+  void toggleCategory(String? id) =>
+      setCategories(_toggled(state.categoryIds, id));
+
+  void setSegment(KindSegment segment) => state = state.copyWith(
+    segment: segment,
+    reconciliation: segment == KindSegment.review ? () => null : null,
+  );
+
+  void setTransfersOnly(bool value) =>
+      state = state.copyWith(transfersOnly: value);
 
   void setOrigin(TransactionOrigin? origin) =>
       state = state.copyWith(origin: () => origin);
 
-  void setReconciliation(ReconciliationFilter? value) =>
-      state = state.copyWith(reconciliation: () => value);
+  void setReconciliation(ReconciliationFilter? value) => state = state.copyWith(
+    reconciliation: () => value,
+    segment: value != null && state.segment == KindSegment.review
+        ? KindSegment.all
+        : null,
+  );
 
-  /// Vindo do Início: o mês que estava aberto e, se foi tocada, só a categoria.
-  void showFromHome(YearMonth month, {String? categoryId}) {
+  void clearFilters() => state = TransactionFilter();
+
+  void show(
+    YearMonth month, {
+    KindSegment segment = KindSegment.all,
+    Set<String?> categoryIds = const {},
+  }) {
     ref.read(selectedMonthProvider.notifier).show(month);
-    state = TransactionFilter(categoryId: categoryId);
+    state = TransactionFilter(segment: segment, categoryIds: categoryIds);
   }
+
+  static Set<T> _toggled<T>(Set<T> set, T value) =>
+      set.contains(value) ? ({...set}..remove(value)) : {...set, value};
 }
 
 final transactionFilterProvider =
@@ -67,17 +92,22 @@ final pairedImportedIdsProvider = StreamProvider.autoDispose<Set<String>>(
 );
 
 /// A lista da T03 já filtrada e agrupada por dia.
-final transactionGroupsProvider =
-    FutureProvider.autoDispose<
-      ({YearMonth month, List<DayGroup> groups, Set<String> paired})
-    >((ref) async {
-      final month = ref.watch(selectedMonthProvider);
-      final filter = ref.watch(transactionFilterProvider);
-      final rows = await ref.watch(monthRowsProvider(month).future);
-      final paired = await ref.watch(pairedImportedIdsProvider.future);
-      return (
-        month: month,
-        groups: filterAndGroup(rows, filter, pairedImportedIds: paired),
-        paired: paired,
-      );
-    });
+final transactionGroupsProvider = FutureProvider.autoDispose<TransactionList>((
+  ref,
+) async {
+  final month = ref.watch(selectedMonthProvider);
+  final filter = ref.watch(transactionFilterProvider);
+  final rows = await ref.watch(monthRowsProvider(month).future);
+  final paired = await ref.watch(pairedImportedIdsProvider.future);
+  final categories = await ref.watch(allCategoriesProvider.future);
+  return listTransactions(
+    month,
+    rows,
+    filter,
+    pairedImportedIds: paired,
+    trackedIds: {
+      for (final c in categories)
+        if (c.tracked) c.id,
+    },
+  );
+});

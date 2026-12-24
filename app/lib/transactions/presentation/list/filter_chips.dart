@@ -23,33 +23,39 @@ class FilterChips extends ConsumerWidget {
     final accounts = ref.watch(accountsProvider).value ?? const <AccountRow>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <CategoryRow>[];
+    final allCategories =
+        ref.watch(allCategoriesProvider).value ?? const <CategoryRow>[];
 
-    Widget chip<T>(
+    Widget chip<K>(
       String placeholder,
-      T value,
-      List<Choice<T>> options,
-      void Function(T) apply,
+      String plural,
+      Set<K> selected,
+      Map<K, String> names,
+      List<Choice<({K id})?>> options,
+      void Function(Set<K>) apply,
     ) {
-      final label = options.where((o) => o.value == value).firstOrNull?.label;
+      final label = switch (selected.length) {
+        0 => placeholder,
+        1 => names[selected.single] ?? placeholder,
+        final n => '$n $plural',
+      };
       return FilterChip(
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxLabelWidth),
-          child: Text(
-            value == null ? placeholder : (label ?? placeholder),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         showCheckmark: false,
-        selected: value != null,
+        selected: selected.isNotEmpty,
         onSelected: (_) async {
-          final picked = await showChoiceSheet<T>(
+          final picked = await showChoiceSheet<({K id})?>(
             context,
             title: placeholder,
             options: options,
-            current: value,
+            current: selected.length == 1 ? (id: selected.single) : null,
           );
-          if (picked != null) apply(picked.value);
+          if (picked == null) return;
+          final value = picked.value;
+          apply(value == null ? <K>{} : {value.id});
         },
       );
     }
@@ -61,20 +67,42 @@ class FilterChips extends ConsumerWidget {
       child: Wrap(
         spacing: 8,
         children: [
-          chip<String?>('Conta', filter.accountId, [
-            (value: null, label: 'Todas as contas', leading: null),
-            for (final a in accounts)
-              (value: a.id, label: a.name, leading: null),
-          ], set.setAccount),
-          chip<String?>('Categoria', filter.categoryId, [
-            (value: null, label: 'Todas as categorias', leading: null),
-            for (final x in categories)
-              (
-                value: x.id,
-                label: x.name,
-                leading: CategoryBadge(icon: x.icon, hue: x.colorHue, size: 32),
-              ),
-          ], set.setCategory),
+          chip<String>(
+            'Conta',
+            'contas',
+            filter.accountIds,
+            {for (final a in accounts) a.id: a.name},
+            [
+              (value: null, label: 'Todas as contas', leading: null),
+              for (final a in accounts)
+                (value: (id: a.id), label: a.name, leading: null),
+            ],
+            set.setAccounts,
+          ),
+          chip<String?>(
+            'Categoria',
+            'categorias',
+            filter.categoryIds,
+            {
+              null: 'Sem categoria',
+              for (final x in allCategories) x.id: x.name,
+            },
+            [
+              (value: null, label: 'Todas as categorias', leading: null),
+              (value: (id: null), label: 'Sem categoria', leading: null),
+              for (final x in categories)
+                (
+                  value: (id: x.id),
+                  label: x.name,
+                  leading: CategoryBadge(
+                    icon: x.icon,
+                    hue: x.colorHue,
+                    size: 32,
+                  ),
+                ),
+            ],
+            set.setCategories,
+          ),
           const MoreFiltersChip(),
         ],
       ),

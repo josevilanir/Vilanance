@@ -1,12 +1,15 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/transactions/application/transaction_filter.dart';
 import 'package:vilanance/transactions/application/transactions_list_providers.dart';
+import 'package:vilanance/transactions/presentation/list/transactions_screen.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -27,7 +30,7 @@ void main() {
     TransactionType type = TransactionType.purchase,
     ReconciliationStatus? status = ReconciliationStatus.awaiting,
     String? reconciledWith,
-    SystemCategory category = SystemCategory.leisure,
+    SystemCategory? category = SystemCategory.leisure,
     RecordStatus record = RecordStatus.confirmed,
   }) => db
       .into(db.transactions)
@@ -418,6 +421,146 @@ void main() {
 
     expect(find.text('EDITÁVEL'), findsOneWidget);
     expect(find.text('Aguardando a fatura do Nubank Cartão'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  ProviderContainer containerOf(WidgetTester tester) =>
+      ProviderScope.containerOf(
+        tester.element(find.byType(TransactionsScreen)),
+      );
+
+  testWidgets('T03 mudar qualquer filtro limpa a seleção múltipla', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+    final container = containerOf(tester);
+    final filter = container.read(transactionFilterProvider.notifier);
+    final changes = <String, void Function()>{
+      'busca': () => filter.setQuery('i'),
+      'conta': () => filter.toggleAccount(card),
+      'categoria': () => filter.toggleCategory(null),
+      'contas': () => filter.setAccounts({card, 'outra'}),
+      'categorias': () => filter.setCategories({cat[SystemCategory.leisure]}),
+      'lado': () => filter.setSegment(KindSegment.expense),
+      'transferências': () => filter.setTransfersOnly(true),
+      'origem': () => filter.setOrigin(TransactionOrigin.manual),
+      'situação': () => filter.setReconciliation(ReconciliationFilter.awaiting),
+      'limpar': filter.clearFilters,
+    };
+    for (final change in changes.entries) {
+      container.read(selectionProvider.notifier).toggle('m2');
+      change.value();
+      await settle(tester);
+      expect(container.read(selectionProvider), isEmpty, reason: change.key);
+    }
+
+    filter.setCategories({cat[SystemCategory.leisure]});
+    container.read(selectionProvider.notifier).toggle('m2');
+    filter.setCategories({cat[SystemCategory.leisure]});
+    filter.setSegment(KindSegment.all);
+    await settle(tester);
+    expect(container.read(selectionProvider), {'m2'}, reason: 'nada mudou');
+    await unmountApp(tester);
+  });
+
+  testWidgets(
+    'T03 dois toques sem quadro no meio somam, e tocar de novo tira',
+    (tester) async {
+      await openTransactions(tester);
+      final container = containerOf(tester);
+      final filter = container.read(transactionFilterProvider.notifier);
+
+      filter
+        ..toggleCategory(cat[SystemCategory.leisure])
+        ..toggleCategory(null);
+      expect(container.read(transactionFilterProvider).categoryIds, {
+        cat[SystemCategory.leisure],
+        null,
+      });
+      filter.toggleCategory(null);
+      expect(container.read(transactionFilterProvider).categoryIds, {
+        cat[SystemCategory.leisure],
+      });
+      await unmountApp(tester);
+    },
+  );
+
+  testWidgets('T03 Conferir e a situação da conciliação se excluem', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+    final container = containerOf(tester);
+    final filter = container.read(transactionFilterProvider.notifier);
+    TransactionFilter current() => container.read(transactionFilterProvider);
+
+    filter
+      ..setReconciliation(ReconciliationFilter.notFound)
+      ..setSegment(KindSegment.review);
+    expect(current().reconciliation, isNull);
+    expect(current().segment, KindSegment.review);
+
+    filter.setReconciliation(ReconciliationFilter.reconciled);
+    expect(current().segment, KindSegment.all);
+    expect(current().reconciliation, ReconciliationFilter.reconciled);
+
+    filter
+      ..setSegment(KindSegment.expense)
+      ..setReconciliation(ReconciliationFilter.awaiting);
+    expect(current().segment, KindSegment.expense);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R11.9 Conferir pela tela traz o importado sem par de categoria '
+      'acompanhada, sem o Uber', (tester) async {
+    await insert('i2', 'Show', -3000, origin: TransactionOrigin.imported);
+    await insert(
+      'i3',
+      'Uber',
+      -2000,
+      origin: TransactionOrigin.imported,
+      category: SystemCategory.transport,
+    );
+    await openTransactions(tester);
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Mais filtros'));
+    await settle(tester);
+    await tester.tap(find.text('Tipo'));
+    await settle(tester);
+    await tester.tap(find.text('Conferir'));
+    await settle(tester);
+
+    expect(find.text('Show'), findsOneWidget);
+    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.text('Livro'), findsOneWidget);
+    expect(find.text('Uber'), findsNothing);
+    expect(find.text('Cinemark'), findsNothing);
+    final list = await containerOf(
+      tester,
+    ).read(transactionGroupsProvider.future);
+    expect(list.reviewCount, 3);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T13 abre o Extrato num mês com lado e várias categorias', (
+    tester,
+  ) async {
+    await insert('u1', 'Avulso', -700, category: null);
+    await openTransactions(tester);
+    final container = containerOf(tester);
+
+    container
+        .read(transactionFilterProvider.notifier)
+        .show(
+          YearMonth(2026, 10),
+          segment: KindSegment.expense,
+          categoryIds: {cat[SystemCategory.restaurants], null},
+        );
+    await settle(tester);
+
+    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.text('Avulso'), findsOneWidget);
+    expect(find.text('Livro'), findsNothing);
+    expect(find.widgetWithText(FilterChip, '2 categorias'), findsOneWidget);
     await unmountApp(tester);
   });
 }
