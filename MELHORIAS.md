@@ -496,15 +496,14 @@ Diferenças para o texto acima:
 - Par marcado como "São gastos diferentes": no Recebimento fica só na seção de pares; depois
   de confirmado, o Extrato pode mostrá-lo como "Não lançado".
 
+Decidido em 2026-12-24, depois do fechamento:
+- O arrasto do teto percentual para em 100% das entradas (R10.12).
+- "Não lançado" inclui Pix a terceiros, no Recebimento e em Conferir (R11.9).
+
 Consertado no caminho: arquivo compartilhado com o Recebimento já aberto empilhava uma
 segunda tela; "Entradas" e Por categoria com uma linha só não abriam pelo leitor de tela.
 
 Pendências achadas no caminho:
-- **Decidir:** em teto percentual a base é qualquer entrada do mês. Com R$ 50 de entrada,
-  arrastar até R$ 500 grava 1.000%, e o teto vai a R$ 50.000 quando chega um salário de
-  R$ 5.000. Sugestão: não passar de 100% das entradas no arrasto.
-- **Decidir:** "Não lançado" só considera compra; um restaurante pago por Pix não entra,
-  no Recebimento nem em Conferir.
 - Com o app aberto na virada do mês, "Próximo mês" segue desabilitado até a tela se
   atualizar; arrastar o cabeçalho funciona.
 - Depois de "Ver no Extrato", o voltar do Android sai do app em vez de voltar ao T13.

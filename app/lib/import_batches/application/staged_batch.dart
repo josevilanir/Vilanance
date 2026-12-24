@@ -128,14 +128,19 @@ class StagedBatch {
   List<TransactionRow> get awaitingNext =>
       _unlinked(ReconciliationStatus.awaiting, accepted);
 
-  /// "Não lançados" (R11.9): compra de categoria acompanhada que veio só no
+  /// "Não lançados" (R11.9): gasto de categoria acompanhada que veio só no
   /// arquivo.
   List<TransactionRow> get notLaunched {
     final linked = {for (final p in pairs) p.imported.id};
     return [
       for (final r in included)
         if (!linked.contains(r.id) &&
-            isTrackedPurchase(r.type, r.categoryId, _tracked))
+            isTrackedSpending(
+              r.type,
+              r.categoryId,
+              _tracked,
+              ownTransfer: r.ownTransfer,
+            ))
           r,
     ];
   }

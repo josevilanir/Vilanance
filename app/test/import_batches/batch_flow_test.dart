@@ -410,6 +410,30 @@ void main() {
       },
     );
 
+    test(
+      'R11.9 Pix a terceiros é não lançado; transferência própria, não',
+      () async {
+        final batchId = await started(octoberFile);
+        await reconciliation.ensureReconciled(batchId);
+        final ifood = (await reconciliation.read(batchId)).notLaunched.single;
+        Future<List<String>> after(bool ownTransfer) async {
+          await (db.update(
+            db.transactions,
+          )..where((t) => t.id.equals(ifood.id))).write(
+            TransactionsCompanion(
+              type: const Value(TransactionType.transferOut),
+              ownTransfer: Value(ownTransfer),
+            ),
+          );
+          final staged = await reconciliation.read(batchId);
+          return [for (final r in staged.notLaunched) r.id];
+        }
+
+        expect(await after(false), [ifood.id]);
+        expect(await after(true), isEmpty);
+      },
+    );
+
     test('R4.3 o par em staging não tira o manual das somas', () async {
       final before = await octoberSpent();
       final batchId = await started(octoberFile);

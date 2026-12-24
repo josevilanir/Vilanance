@@ -71,19 +71,26 @@ ReconciliationResult reconcile({
     untouched: untouched,
     notLaunched: unmatched
         .where(
-          (i) => isTrackedPurchase(i.type, i.categoryId, trackedCategoryIds),
+          (i) => isTrackedSpending(
+            i.type,
+            i.categoryId,
+            trackedCategoryIds,
+            ownTransfer: i.ownTransfer,
+          ),
         )
         .toList(),
     unmatchedImported: unmatched,
   );
 }
 
-bool isTrackedPurchase(
+bool isTrackedSpending(
   TransactionType type,
   String? categoryId,
-  Set<String> trackedCategoryIds,
-) =>
-    type == TransactionType.purchase &&
+  Set<String> trackedCategoryIds, {
+  required bool ownTransfer,
+}) =>
+    !ownTransfer &&
+    (type == TransactionType.purchase || type == TransactionType.transferOut) &&
     categoryId != null &&
     trackedCategoryIds.contains(categoryId);
 

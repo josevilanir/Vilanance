@@ -257,7 +257,12 @@ ReconciliationFilter? reconciliationOf(
     }
     final isNotLaunched =
         sideOf(toLedgerEntry(r)) == LedgerSide.expense &&
-        isTrackedPurchase(r.type, r.categoryId, trackedIds);
+        isTrackedSpending(
+          r.type,
+          r.categoryId,
+          trackedIds,
+          ownTransfer: r.ownTransfer,
+        );
     return isNotLaunched ? ReconciliationFilter.notLaunched : null;
   }
   return switch (r.reconciliationStatus) {

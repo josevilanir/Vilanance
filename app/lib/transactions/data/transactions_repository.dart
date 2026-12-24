@@ -387,6 +387,7 @@ ImportedEntry toImportedEntry(TransactionRow r) => ImportedEntry(
   type: r.type,
   categoryId: r.categoryId,
   installment: _installmentOf(r),
+  ownTransfer: r.ownTransfer,
 );
 
 Installment? _installmentOf(TransactionRow r) =>

@@ -237,6 +237,12 @@ void main() {
       row('naoEncontrado', -200, status: ReconciliationStatus.notFound),
       row('naoLancado', -300, origin: TransactionOrigin.imported),
       row(
+        'pixNaoLancado',
+        -350,
+        origin: TransactionOrigin.imported,
+        type: TransactionType.transferOut,
+      ),
+      row(
         'uber',
         -400,
         origin: TransactionOrigin.imported,
@@ -258,6 +264,7 @@ void main() {
         'propria',
         -600,
         origin: TransactionOrigin.imported,
+        type: TransactionType.transferOut,
         ownTransfer: true,
       ),
       row('pareado', -700, origin: TransactionOrigin.imported),
@@ -270,8 +277,13 @@ void main() {
     test('R11.9 Conferir reúne aguardando, não encontrado e não lançado, '
         'sem salário nem Uber', () {
       final result = shown(all.copyWith(segment: KindSegment.review));
-      expect(ids(result.groups), ['aguardando', 'naoEncontrado', 'naoLancado']);
-      expect(result.reviewCount, 3);
+      expect(ids(result.groups), [
+        'aguardando',
+        'naoEncontrado',
+        'naoLancado',
+        'pixNaoLancado',
+      ]);
+      expect(result.reviewCount, 4);
     });
 
     test('R11.9 importado sem par fora das acompanhadas não tem situação', () {
@@ -295,7 +307,7 @@ void main() {
         transfersOnly: true,
       );
       expect(shown(filtered).count, 0);
-      expect(shown(filtered).reviewCount, 3);
+      expect(shown(filtered).reviewCount, 4);
     });
   });
 

@@ -54,6 +54,7 @@ class ImportedEntry {
     required this.type,
     this.categoryId,
     this.installment,
+    this.ownTransfer = false,
   });
 
   final String id;
@@ -66,6 +67,7 @@ class ImportedEntry {
   /// Categoria sugerida pelas regras (R7.1), usada para "Não lançado" (R11.9).
   final String? categoryId;
   final Installment? installment;
+  final bool ownTransfer;
 }
 
 /// Período coberto pelo arquivo do lote (glossário: primeira à última data).

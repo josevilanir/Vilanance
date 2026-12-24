@@ -292,7 +292,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R11.8 Manual sem par.**
   - Data do manual **depois do fim do período do lote** → continua `aguardando` ("Aguardando próxima fatura"). É o caso normal das compras depois do fechamento.
   - Data **dentro do período** → vira `naoEncontrado` e aparece em "Não encontrados" com as ações: **"Manter"** (pode ter ido para outra conta ou ainda não ter sido processado), **"Mudar conta"**, **"Excluir"** (compra cancelada). Continua contando nos números enquanto existir.
-- **R11.9 Não lançado.** Importado numa **categoria acompanhada** sem par manual é marcado **"Não lançado"** no resultado do Recebimento. É informativo: conta normalmente no teto, e mostra ao usuário o que escapou do controle diário.
+- **R11.9 Não lançado.** Compra ou Pix a terceiros importado numa **categoria acompanhada**, sem par manual, é marcado **"Não lançado"** no resultado do Recebimento. É informativo: conta normalmente no teto, e mostra ao usuário o que escapou do controle diário.
 - **R11.10 Desfazer um par.** No detalhe do lançamento (T04) ou no resultado do Recebimento, "Separar": o manual volta a `aguardando`/`naoEncontrado` e os dois passam a contar separados (o usuário decide o que excluir).
 - **R11.11 Desfazer recebimento.** Apaga os importados do lote e **restaura** todos os manuais que eles tinham absorvido para `aguardando`. Nenhum lançamento manual é perdido.
 - **R11.12 Carteira.** Manuais na Carteira nunca entram na conciliação.
@@ -344,7 +344,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
   - O valor anda em passos de **R$ 10** até R$ 1.000 e de **R$ 50** acima, sempre no passo mais próximo, com mínimo de R$ 10.
   - A régua termina no maior entre o dobro do limite, 1,5 vez o gasto e R$ 200, arredondado para cima no passo, e não muda durante o arrasto.
   - Grava uma vez, ao soltar.
-  - Em teto percentual grava o percentual equivalente sobre a base (R10.3) e mostra o valor recalculado dele, que pode diferir do passo por centavos. Sem base, avisa e oferece trocar para valor fixo.
+  - Em teto percentual grava o percentual equivalente sobre a base (R10.3) e mostra o valor recalculado dele, que pode diferir do passo por centavos. O arrasto para em 100% da base (nunca abaixo do mínimo de R$ 10); um teto que já passa disso só pode diminuir por ele, e o teclado aceita valor maior. Sem base, avisa e oferece trocar para valor fixo.
 
 ### 5.13 Privacidade e segurança
 

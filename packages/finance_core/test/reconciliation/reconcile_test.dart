@@ -256,9 +256,22 @@ void main() {
   });
 
   group('R11.9 não lançado', () {
-    test('R11.9 é compra de categoria acompanhada', () {
-      bool check(TransactionType type, String? category) =>
-          isTrackedPurchase(type, category, {'lazer'});
+    test('R11.9 é compra ou Pix a terceiros de categoria acompanhada', () {
+      bool check(
+        TransactionType type,
+        String? category, {
+        bool ownTransfer = false,
+      }) => isTrackedSpending(type, category, {
+        'lazer',
+      }, ownTransfer: ownTransfer);
+      const pix = TransactionType.transferOut;
+      expect(check(pix, 'lazer'), isTrue);
+      expect(check(pix, 'transporte'), isFalse);
+      expect(check(pix, null), isFalse);
+      expect(check(pix, 'lazer', ownTransfer: true), isFalse);
+      expect(check(TransactionType.transferIn, 'lazer'), isFalse);
+      expect(check(TransactionType.billPayment, 'lazer'), isFalse);
+      expect(check(TransactionType.refund, 'lazer'), isFalse);
       expect(check(TransactionType.purchase, 'lazer'), isTrue);
       expect(check(TransactionType.purchase, 'transporte'), isFalse);
       expect(check(TransactionType.purchase, null), isFalse);
