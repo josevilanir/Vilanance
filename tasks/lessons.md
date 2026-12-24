@@ -130,3 +130,10 @@ Formato:
 **Causa raiz**: o aviso foi acrescentado sem conferir se a operação era atômica.
 **Regra**: antes de mostrar "não consegui" com opção de repetir, a operação inteira fica numa transação. O teste provoca a falha depois da inserção (gatilho SQL) e confere o banco vazio.
 **Corrigido**: `manual_entry_service.dart`, com teste. `delete` e `restore` já rodavam em transação.
+
+## [2026-12-24] — Busca do worker Gemini negada por usar caminho absoluto
+**Contexto**: Onda 1B; as fatias `teclado-tela`, `seletores` e `detalhe-sem-dialogo` tiveram um `rg` negado pela frota (`frota:negado:rg`, 3 vezes).
+**Erro**: `rg` está liberado, mas a sessão do agy teve a busca recusada, e a mensagem não diz qual regra pegou nem como refazer.
+**Causa raiz**: provável, porque o log não guarda o comando. A mesma causa se reproduz com `rg <termo> <caminho absoluto do próprio worktree>`: a regra que barra caminho fora do worktree nega todo argumento que começa com `/`.
+**Regra**: pedido de fatia para o Gemini manda buscar só com caminho relativo à raiz do worktree (`rg termo app/lib`).
+**Corrigido**: nada no projeto. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-24): em `scripts/lib/frota.mjs`, manter a regra e fazer a mensagem de negação por caminho absoluto mandar usar o relativo; teste que falha antes: `respostaDoHookDaFrota` com `rg x /abs/worktree/app/lib` traz essa orientação. Segue pendente também a de 2026-12-22 (worker roda o `verificar-diff` antes das suítes), que deve valer para o Gemini: a fatia `detalhe-sem-dialogo` caiu no mesmo gate.
