@@ -34,6 +34,7 @@ TransactionRow row(
   includedInBatch: true,
   duplicateFlag: DedupFlag.none,
   pairDeclined: false,
+  othersCents: 0,
   reconciliationStatus: origin == TransactionOrigin.manual ? status : null,
   createdAt: DateTime.utc(2026, 10, day),
 );

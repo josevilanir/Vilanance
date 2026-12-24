@@ -81,9 +81,8 @@ final budgetsScreenProvider = FutureProvider.autoDispose<BudgetsScreenData>((
   final history = [
     for (var back = 1; back <= _averageMonths; back++) month.addMonths(-back),
   ];
-  final past = [
-    for (final m in history)
-      summarizeMonth(m, await ref.watch(monthLedgerProvider(m).future)),
+  final past = <({MonthSummary summary, bool hasShared})>[
+    for (final m in history) await _pastMonth(ref, m),
   ];
   final categories = await ref.watch(categoriesProvider.future);
   final budgets = await ref.watch(budgetsProvider.future);
@@ -104,7 +103,9 @@ final budgetsScreenProvider = FutureProvider.autoDispose<BudgetsScreenData>((
   );
   int? average(String id) => averageSpentCents([
     for (final s in past)
-      s.spentCents == 0 && s.incomeCents == 0 ? null : s.spentIn(id),
+      s.summary.spentCents == 0 && s.summary.incomeCents == 0 && !s.hasShared
+          ? null
+          : s.summary.spentIn(id),
   ]);
 
   return BudgetsScreenData(
@@ -132,3 +133,14 @@ final budgetsScreenProvider = FutureProvider.autoDispose<BudgetsScreenData>((
     ],
   );
 });
+
+Future<({MonthSummary summary, bool hasShared})> _pastMonth(
+  Ref ref,
+  YearMonth month,
+) async {
+  final entries = await ref.watch(monthLedgerProvider(month).future);
+  return (
+    summary: summarizeMonth(month, entries),
+    hasShared: hasSharedEntries(month, entries),
+  );
+}

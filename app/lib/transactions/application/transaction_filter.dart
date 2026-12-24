@@ -222,7 +222,7 @@ List<DayGroup> filterAndGroup(
     final ledger = toLedgerEntry(r);
     final counted = switch (sideOf(ledger)) {
       LedgerSide.excluded => 0,
-      _ => r.amountCents,
+      _ => ledger.ownCents,
     };
     if (groups.isNotEmpty && groups.last.day.isSameDay(r.purchaseDate)) {
       final last = groups.removeLast();

@@ -17,6 +17,8 @@ part 'app_database.g.dart';
     ImportBatches,
     InstallmentGroups,
     Transactions,
+    People,
+    TransactionShares,
     MerchantRules,
     Budgets,
     AppSettings,
@@ -26,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +40,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.addColumn(importBatches, importBatches.reconciledAt);
         await m.addColumn(transactions, transactions.pairDeclined);
+      }
+      if (from < 3) {
+        await m.createTable(people);
+        await m.createTable(transactionShares);
+        await m.addColumn(transactions, transactions.othersCents);
+        await m.createIndex(sharePerson);
       }
     },
     beforeOpen: (details) async {

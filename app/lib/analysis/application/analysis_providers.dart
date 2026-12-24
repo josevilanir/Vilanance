@@ -51,13 +51,14 @@ class AnalysisData {
             (e) =>
                 e.competence == month &&
                 sideOf(e) == side &&
+                e.ownCents != 0 &&
                 (categoryIds == null || categoryIds.contains(e.categoryId)),
           )
           .toList()
         ..sort((a, b) => b.purchaseDate.compareTo(a.purchaseDate));
 
   int sumCents(LedgerSide side, Iterable<LedgerEntry> counted) {
-    final signed = counted.fold(0, (sum, e) => sum + e.amountCents);
+    final signed = counted.fold(0, (sum, e) => sum + e.ownCents);
     return side == LedgerSide.expense ? -signed : signed;
   }
 

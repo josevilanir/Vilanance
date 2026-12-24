@@ -3368,6 +3368,18 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _othersCentsMeta = const VerificationMeta(
+    'othersCents',
+  );
+  @override
+  late final GeneratedColumn<int> othersCents = GeneratedColumn<int>(
+    'others_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3409,6 +3421,7 @@ class $TransactionsTable extends Transactions
     pairDeclined,
     dedupHash,
     note,
+    othersCents,
     createdAt,
   ];
   @override
@@ -3601,6 +3614,15 @@ class $TransactionsTable extends Transactions
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('others_cents')) {
+      context.handle(
+        _othersCentsMeta,
+        othersCents.isAcceptableOrUnknown(
+          data['others_cents']!,
+          _othersCentsMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3745,6 +3767,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      othersCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}others_cents'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3836,6 +3862,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// R5.2.
   final String? dedupHash;
   final String? note;
+
+  /// R19.1: soma das partes de outras pessoas, com o sinal do lançamento.
+  /// Só `PeopleRepository.replaceShares` grava.
+  final int othersCents;
   final DateTime createdAt;
   const TransactionRow({
     required this.id,
@@ -3866,6 +3896,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.pairDeclined,
     this.dedupHash,
     this.note,
+    required this.othersCents,
     required this.createdAt,
   });
   @override
@@ -3955,6 +3986,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    map['others_cents'] = Variable<int>(othersCents);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -4017,6 +4049,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? const Value.absent()
           : Value(dedupHash),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      othersCents: Value(othersCents),
       createdAt: Value(createdAt),
     );
   }
@@ -4072,6 +4105,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pairDeclined: serializer.fromJson<bool>(json['pairDeclined']),
       dedupHash: serializer.fromJson<String?>(json['dedupHash']),
       note: serializer.fromJson<String?>(json['note']),
+      othersCents: serializer.fromJson<int>(json['othersCents']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4121,6 +4155,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'pairDeclined': serializer.toJson<bool>(pairDeclined),
       'dedupHash': serializer.toJson<String?>(dedupHash),
       'note': serializer.toJson<String?>(note),
+      'othersCents': serializer.toJson<int>(othersCents),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4154,6 +4189,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? pairDeclined,
     Value<String?> dedupHash = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    int? othersCents,
     DateTime? createdAt,
   }) => TransactionRow(
     id: id ?? this.id,
@@ -4202,6 +4238,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     pairDeclined: pairDeclined ?? this.pairDeclined,
     dedupHash: dedupHash.present ? dedupHash.value : this.dedupHash,
     note: note.present ? note.value : this.note,
+    othersCents: othersCents ?? this.othersCents,
     createdAt: createdAt ?? this.createdAt,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -4274,6 +4311,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : this.pairDeclined,
       dedupHash: data.dedupHash.present ? data.dedupHash.value : this.dedupHash,
       note: data.note.present ? data.note.value : this.note,
+      othersCents: data.othersCents.present
+          ? data.othersCents.value
+          : this.othersCents,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4309,6 +4349,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('pairDeclined: $pairDeclined, ')
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
+          ..write('othersCents: $othersCents, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4344,6 +4385,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     pairDeclined,
     dedupHash,
     note,
+    othersCents,
     createdAt,
   ]);
   @override
@@ -4378,6 +4420,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.pairDeclined == this.pairDeclined &&
           other.dedupHash == this.dedupHash &&
           other.note == this.note &&
+          other.othersCents == this.othersCents &&
           other.createdAt == this.createdAt);
 }
 
@@ -4410,6 +4453,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> pairDeclined;
   final Value<String?> dedupHash;
   final Value<String?> note;
+  final Value<int> othersCents;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -4441,6 +4485,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.pairDeclined = const Value.absent(),
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
+    this.othersCents = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4473,6 +4518,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.pairDeclined = const Value.absent(),
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
+    this.othersCents = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4514,6 +4560,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? pairDeclined,
     Expression<String>? dedupHash,
     Expression<String>? note,
+    Expression<int>? othersCents,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -4550,6 +4597,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (pairDeclined != null) 'pair_declined': pairDeclined,
       if (dedupHash != null) 'dedup_hash': dedupHash,
       if (note != null) 'note': note,
+      if (othersCents != null) 'others_cents': othersCents,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4584,6 +4632,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? pairDeclined,
     Value<String?>? dedupHash,
     Value<String?>? note,
+    Value<int>? othersCents,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -4616,6 +4665,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       pairDeclined: pairDeclined ?? this.pairDeclined,
       dedupHash: dedupHash ?? this.dedupHash,
       note: note ?? this.note,
+      othersCents: othersCents ?? this.othersCents,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4724,6 +4774,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (othersCents.present) {
+      map['others_cents'] = Variable<int>(othersCents.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4764,7 +4817,602 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('pairDeclined: $pairDeclined, ')
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
+          ..write('othersCents: $othersCents, ')
           ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PeopleTable extends People with TableInfo<$PeopleTable, PersonRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PeopleTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, archived, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'people';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PeopleTable createAlias(String alias) {
+    return $PeopleTable(attachedDatabase, alias);
+  }
+}
+
+class PersonRow extends DataClass implements Insertable<PersonRow> {
+  final String id;
+  final String name;
+  final bool archived;
+  final DateTime createdAt;
+  const PersonRow({
+    required this.id,
+    required this.name,
+    required this.archived,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['archived'] = Variable<bool>(archived);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PeopleCompanion toCompanion(bool nullToAbsent) {
+    return PeopleCompanion(
+      id: Value(id),
+      name: Value(name),
+      archived: Value(archived),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PersonRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'archived': serializer.toJson<bool>(archived),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PersonRow copyWith({
+    String? id,
+    String? name,
+    bool? archived,
+    DateTime? createdAt,
+  }) => PersonRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    archived: archived ?? this.archived,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PersonRow copyWithCompanion(PeopleCompanion data) {
+    return PersonRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('archived: $archived, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, archived, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.archived == this.archived &&
+          other.createdAt == this.createdAt);
+}
+
+class PeopleCompanion extends UpdateCompanion<PersonRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<bool> archived;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PeopleCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PeopleCompanion.insert({
+    required String id,
+    required String name,
+    this.archived = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<PersonRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<bool>? archived,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (archived != null) 'archived': archived,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PeopleCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<bool>? archived,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PeopleCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      archived: archived ?? this.archived,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PeopleCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('archived: $archived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TransactionSharesTable extends TransactionShares
+    with TableInfo<$TransactionSharesTable, TransactionShareRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransactionSharesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<String> transactionId = GeneratedColumn<String>(
+    'transaction_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES transactions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES people (id)',
+    ),
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [transactionId, personId, amountCents];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transaction_shares';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransactionShareRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personIdMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {transactionId, personId};
+  @override
+  TransactionShareRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransactionShareRow(
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transaction_id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+    );
+  }
+
+  @override
+  $TransactionSharesTable createAlias(String alias) {
+    return $TransactionSharesTable(attachedDatabase, alias);
+  }
+}
+
+class TransactionShareRow extends DataClass
+    implements Insertable<TransactionShareRow> {
+  final String transactionId;
+  final String personId;
+  final int amountCents;
+  const TransactionShareRow({
+    required this.transactionId,
+    required this.personId,
+    required this.amountCents,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['transaction_id'] = Variable<String>(transactionId);
+    map['person_id'] = Variable<String>(personId);
+    map['amount_cents'] = Variable<int>(amountCents);
+    return map;
+  }
+
+  TransactionSharesCompanion toCompanion(bool nullToAbsent) {
+    return TransactionSharesCompanion(
+      transactionId: Value(transactionId),
+      personId: Value(personId),
+      amountCents: Value(amountCents),
+    );
+  }
+
+  factory TransactionShareRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransactionShareRow(
+      transactionId: serializer.fromJson<String>(json['transactionId']),
+      personId: serializer.fromJson<String>(json['personId']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'transactionId': serializer.toJson<String>(transactionId),
+      'personId': serializer.toJson<String>(personId),
+      'amountCents': serializer.toJson<int>(amountCents),
+    };
+  }
+
+  TransactionShareRow copyWith({
+    String? transactionId,
+    String? personId,
+    int? amountCents,
+  }) => TransactionShareRow(
+    transactionId: transactionId ?? this.transactionId,
+    personId: personId ?? this.personId,
+    amountCents: amountCents ?? this.amountCents,
+  );
+  TransactionShareRow copyWithCompanion(TransactionSharesCompanion data) {
+    return TransactionShareRow(
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionShareRow(')
+          ..write('transactionId: $transactionId, ')
+          ..write('personId: $personId, ')
+          ..write('amountCents: $amountCents')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(transactionId, personId, amountCents);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransactionShareRow &&
+          other.transactionId == this.transactionId &&
+          other.personId == this.personId &&
+          other.amountCents == this.amountCents);
+}
+
+class TransactionSharesCompanion extends UpdateCompanion<TransactionShareRow> {
+  final Value<String> transactionId;
+  final Value<String> personId;
+  final Value<int> amountCents;
+  final Value<int> rowid;
+  const TransactionSharesCompanion({
+    this.transactionId = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TransactionSharesCompanion.insert({
+    required String transactionId,
+    required String personId,
+    required int amountCents,
+    this.rowid = const Value.absent(),
+  }) : transactionId = Value(transactionId),
+       personId = Value(personId),
+       amountCents = Value(amountCents);
+  static Insertable<TransactionShareRow> custom({
+    Expression<String>? transactionId,
+    Expression<String>? personId,
+    Expression<int>? amountCents,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (personId != null) 'person_id': personId,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TransactionSharesCompanion copyWith({
+    Value<String>? transactionId,
+    Value<String>? personId,
+    Value<int>? amountCents,
+    Value<int>? rowid,
+  }) {
+    return TransactionSharesCompanion(
+      transactionId: transactionId ?? this.transactionId,
+      personId: personId ?? this.personId,
+      amountCents: amountCents ?? this.amountCents,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<String>(transactionId.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransactionSharesCompanion(')
+          ..write('transactionId: $transactionId, ')
+          ..write('personId: $personId, ')
+          ..write('amountCents: $amountCents, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6301,6 +6949,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InstallmentGroupsTable installmentGroups =
       $InstallmentGroupsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
+  late final $PeopleTable people = $PeopleTable(this);
+  late final $TransactionSharesTable transactionShares =
+      $TransactionSharesTable(this);
   late final $MerchantRulesTable merchantRules = $MerchantRulesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
@@ -6320,6 +6971,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'tx_batch',
     'CREATE INDEX tx_batch ON transactions (batch_id)',
   );
+  late final Index sharePerson = Index(
+    'share_person',
+    'CREATE INDEX share_person ON transaction_shares (person_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6331,6 +6986,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     importBatches,
     installmentGroups,
     transactions,
+    people,
+    transactionShares,
     merchantRules,
     budgets,
     appSettings,
@@ -6338,7 +6995,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     txCompetence,
     txReconciliation,
     txBatch,
+    sharePerson,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transaction_shares', kind: UpdateKind.delete)],
+    ),
+  ]);
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
@@ -9372,6 +10040,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> pairDeclined,
       Value<String?> dedupHash,
       Value<String?> note,
+      Value<int> othersCents,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -9405,6 +10074,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> pairDeclined,
       Value<String?> dedupHash,
       Value<String?> note,
+      Value<int> othersCents,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -9497,6 +10167,27 @@ final class $$TransactionsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransactionSharesTable, List<TransactionShareRow>>
+  _transactionSharesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionShares,
+        aliasName: 'transactions__id__transaction_shares__transaction_id',
+      );
+
+  $$TransactionSharesTableProcessedTableManager get transactionSharesRefs {
+    final manager = $$TransactionSharesTableTableManager(
+      $_db,
+      $_db.transactionShares,
+    ).filter((f) => f.transactionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionSharesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -9636,6 +10327,11 @@ class $$TransactionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get othersCents => $composableBuilder(
+    column: $table.othersCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -9754,6 +10450,31 @@ class $$TransactionsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> transactionSharesRefs(
+    Expression<bool> Function($$TransactionSharesTableFilterComposer f) f,
+  ) {
+    final $$TransactionSharesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactionShares,
+      getReferencedColumn: (t) => t.transactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionSharesTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -9878,6 +10599,11 @@ class $$TransactionsTableOrderingComposer
 
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get othersCents => $composableBuilder(
+    column: $table.othersCents,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -10118,6 +10844,11 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<int> get othersCents => $composableBuilder(
+    column: $table.othersCents,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -10236,6 +10967,32 @@ class $$TransactionsTableAnnotationComposer
         );
     return composer;
   }
+
+  Expression<T> transactionSharesRefs<T extends Object>(
+    Expression<T> Function($$TransactionSharesTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionSharesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionShares,
+          getReferencedColumn: (t) => t.transactionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionSharesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionShares,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$TransactionsTableTableManager
@@ -10257,6 +11014,7 @@ class $$TransactionsTableTableManager
             bool batchId,
             bool categoryId,
             bool installmentGroupId,
+            bool transactionSharesRefs,
           })
         > {
   $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
@@ -10301,6 +11059,7 @@ class $$TransactionsTableTableManager
                 Value<bool> pairDeclined = const Value.absent(),
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int> othersCents = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -10332,6 +11091,7 @@ class $$TransactionsTableTableManager
                 pairDeclined: pairDeclined,
                 dedupHash: dedupHash,
                 note: note,
+                othersCents: othersCents,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -10366,6 +11126,7 @@ class $$TransactionsTableTableManager
                 Value<bool> pairDeclined = const Value.absent(),
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int> othersCents = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -10397,6 +11158,7 @@ class $$TransactionsTableTableManager
                 pairDeclined: pairDeclined,
                 dedupHash: dedupHash,
                 note: note,
+                othersCents: othersCents,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -10415,10 +11177,13 @@ class $$TransactionsTableTableManager
                 batchId = false,
                 categoryId = false,
                 installmentGroupId = false,
+                transactionSharesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (transactionSharesRefs) db.transactionShares,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -10514,7 +11279,28 @@ class $$TransactionsTableTableManager
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (transactionSharesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransactionRow,
+                          $TransactionsTable,
+                          TransactionShareRow,
+                          $TransactionSharesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableReferences
+                              ._transactionSharesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transactionSharesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'transaction_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -10540,7 +11326,684 @@ typedef $$TransactionsTableProcessedTableManager =
         bool batchId,
         bool categoryId,
         bool installmentGroupId,
+        bool transactionSharesRefs,
       })
+    >;
+typedef $$PeopleTableCreateCompanionBuilder =
+    PeopleCompanion Function({
+      required String id,
+      required String name,
+      Value<bool> archived,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PeopleTableUpdateCompanionBuilder =
+    PeopleCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<bool> archived,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$PeopleTableReferences
+    extends BaseReferences<_$AppDatabase, $PeopleTable, PersonRow> {
+  $$PeopleTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TransactionSharesTable, List<TransactionShareRow>>
+  _transactionSharesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.transactionShares,
+        aliasName: 'people__id__transaction_shares__person_id',
+      );
+
+  $$TransactionSharesTableProcessedTableManager get transactionSharesRefs {
+    final manager = $$TransactionSharesTableTableManager(
+      $_db,
+      $_db.transactionShares,
+    ).filter((f) => f.personId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _transactionSharesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PeopleTableFilterComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> transactionSharesRefs(
+    Expression<bool> Function($$TransactionSharesTableFilterComposer f) f,
+  ) {
+    final $$TransactionSharesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transactionShares,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionSharesTableFilterComposer(
+            $db: $db,
+            $table: $db.transactionShares,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PeopleTableOrderingComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PeopleTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PeopleTable> {
+  $$PeopleTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> transactionSharesRefs<T extends Object>(
+    Expression<T> Function($$TransactionSharesTableAnnotationComposer a) f,
+  ) {
+    final $$TransactionSharesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.transactionShares,
+          getReferencedColumn: (t) => t.personId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TransactionSharesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.transactionShares,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$PeopleTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PeopleTable,
+          PersonRow,
+          $$PeopleTableFilterComposer,
+          $$PeopleTableOrderingComposer,
+          $$PeopleTableAnnotationComposer,
+          $$PeopleTableCreateCompanionBuilder,
+          $$PeopleTableUpdateCompanionBuilder,
+          (PersonRow, $$PeopleTableReferences),
+          PersonRow,
+          PrefetchHooks Function({bool transactionSharesRefs})
+        > {
+  $$PeopleTableTableManager(_$AppDatabase db, $PeopleTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PeopleTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PeopleTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PeopleTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PeopleCompanion(
+                id: id,
+                name: name,
+                archived: archived,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<bool> archived = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PeopleCompanion.insert(
+                id: id,
+                name: name,
+                archived: archived,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PeopleTable, PersonRow>(table),
+                  $$PeopleTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionSharesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (transactionSharesRefs) db.transactionShares,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (transactionSharesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      PersonRow,
+                      $PeopleTable,
+                      TransactionShareRow,
+                      $TransactionSharesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PeopleTableReferences
+                          ._transactionSharesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$PeopleTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).transactionSharesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'person_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PeopleTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PeopleTable,
+      PersonRow,
+      $$PeopleTableFilterComposer,
+      $$PeopleTableOrderingComposer,
+      $$PeopleTableAnnotationComposer,
+      $$PeopleTableCreateCompanionBuilder,
+      $$PeopleTableUpdateCompanionBuilder,
+      (PersonRow, $$PeopleTableReferences),
+      PersonRow,
+      PrefetchHooks Function({bool transactionSharesRefs})
+    >;
+typedef $$TransactionSharesTableCreateCompanionBuilder =
+    TransactionSharesCompanion Function({
+      required String transactionId,
+      required String personId,
+      required int amountCents,
+      Value<int> rowid,
+    });
+typedef $$TransactionSharesTableUpdateCompanionBuilder =
+    TransactionSharesCompanion Function({
+      Value<String> transactionId,
+      Value<String> personId,
+      Value<int> amountCents,
+      Value<int> rowid,
+    });
+
+final class $$TransactionSharesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TransactionSharesTable,
+          TransactionShareRow
+        > {
+  $$TransactionSharesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TransactionsTable _transactionIdTable(_$AppDatabase db) => db
+      .transactions
+      .createAlias('transaction_shares__transaction_id__transactions__id');
+
+  $$TransactionsTableProcessedTableManager get transactionId {
+    final $_column = $_itemColumn<String>('transaction_id')!;
+
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_transactionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PeopleTable _personIdTable(_$AppDatabase db) =>
+      db.people.createAlias('transaction_shares__person_id__people__id');
+
+  $$PeopleTableProcessedTableManager get personId {
+    final $_column = $_itemColumn<String>('person_id')!;
+
+    final manager = $$PeopleTableTableManager(
+      $_db,
+      $_db.people,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_personIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TransactionSharesTableFilterComposer
+    extends Composer<_$AppDatabase, $TransactionSharesTable> {
+  $$TransactionSharesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TransactionsTableFilterComposer get transactionId {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableFilterComposer get personId {
+    final $$PeopleTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableFilterComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionSharesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TransactionSharesTable> {
+  $$TransactionSharesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TransactionsTableOrderingComposer get transactionId {
+    final $$TransactionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableOrderingComposer get personId {
+    final $$PeopleTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableOrderingComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionSharesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TransactionSharesTable> {
+  $$TransactionSharesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  $$TransactionsTableAnnotationComposer get transactionId {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PeopleTableAnnotationComposer get personId {
+    final $$PeopleTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.people,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PeopleTableAnnotationComposer(
+            $db: $db,
+            $table: $db.people,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransactionSharesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TransactionSharesTable,
+          TransactionShareRow,
+          $$TransactionSharesTableFilterComposer,
+          $$TransactionSharesTableOrderingComposer,
+          $$TransactionSharesTableAnnotationComposer,
+          $$TransactionSharesTableCreateCompanionBuilder,
+          $$TransactionSharesTableUpdateCompanionBuilder,
+          (TransactionShareRow, $$TransactionSharesTableReferences),
+          TransactionShareRow,
+          PrefetchHooks Function({bool transactionId, bool personId})
+        > {
+  $$TransactionSharesTableTableManager(
+    _$AppDatabase db,
+    $TransactionSharesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransactionSharesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransactionSharesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransactionSharesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> transactionId = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionSharesCompanion(
+                transactionId: transactionId,
+                personId: personId,
+                amountCents: amountCents,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String transactionId,
+                required String personId,
+                required int amountCents,
+                Value<int> rowid = const Value.absent(),
+              }) => TransactionSharesCompanion.insert(
+                transactionId: transactionId,
+                personId: personId,
+                amountCents: amountCents,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TransactionSharesTable, TransactionShareRow>(
+                    table,
+                  ),
+                  $$TransactionSharesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({transactionId = false, personId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (transactionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.transactionId,
+                                referencedTable:
+                                    $$TransactionSharesTableReferences
+                                        ._transactionIdTable(db),
+                                referencedColumn:
+                                    $$TransactionSharesTableReferences
+                                        ._transactionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (personId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.personId,
+                                referencedTable:
+                                    $$TransactionSharesTableReferences
+                                        ._personIdTable(db),
+                                referencedColumn:
+                                    $$TransactionSharesTableReferences
+                                        ._personIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TransactionSharesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TransactionSharesTable,
+      TransactionShareRow,
+      $$TransactionSharesTableFilterComposer,
+      $$TransactionSharesTableOrderingComposer,
+      $$TransactionSharesTableAnnotationComposer,
+      $$TransactionSharesTableCreateCompanionBuilder,
+      $$TransactionSharesTableUpdateCompanionBuilder,
+      (TransactionShareRow, $$TransactionSharesTableReferences),
+      TransactionShareRow,
+      PrefetchHooks Function({bool transactionId, bool personId})
     >;
 typedef $$MerchantRulesTableCreateCompanionBuilder =
     MerchantRulesCompanion Function({
@@ -11557,6 +13020,10 @@ class $AppDatabaseManager {
       $$InstallmentGroupsTableTableManager(_db, _db.installmentGroups);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
+  $$PeopleTableTableManager get people =>
+      $$PeopleTableTableManager(_db, _db.people);
+  $$TransactionSharesTableTableManager get transactionShares =>
+      $$TransactionSharesTableTableManager(_db, _db.transactionShares);
   $$MerchantRulesTableTableManager get merchantRules =>
       $$MerchantRulesTableTableManager(_db, _db.merchantRules);
   $$BudgetsTableTableManager get budgets =>

@@ -19,6 +19,16 @@ final monthLedgerProvider = StreamProvider.autoDispose
           ref.watch(transactionsRepositoryProvider).watchLedgerFor(month),
     );
 
+/// R19.2: o mês tem lançamento que conta e foi dividido com outra pessoa,
+/// mesmo que a parte do dono seja zero.
+bool hasSharedEntries(YearMonth month, List<LedgerEntry> entries) =>
+    entries.any(
+      (e) =>
+          e.competence == month &&
+          e.othersCents != 0 &&
+          sideOf(e) != LedgerSide.excluded,
+    );
+
 typedef Pace = ({
   List<int> curve,
   List<int> previousCurve,
@@ -38,6 +48,7 @@ class HomeData {
     required this.categories,
     required this.accounts,
     required this.pace,
+    this.hasShared = false,
   });
 
   final YearMonth month;
@@ -51,8 +62,12 @@ class HomeData {
   final Map<String, AccountRow> accounts;
   final Pace pace;
 
+  /// R19.2: o mês tem ao menos um lançamento dividido que conta.
+  final bool hasShared;
+
   /// Nenhum lançamento que conte no mês.
-  bool get isEmpty => summary.spentCents == 0 && summary.incomeCents == 0;
+  bool get isEmpty =>
+      summary.spentCents == 0 && summary.incomeCents == 0 && !hasShared;
 
   /// Acompanhadas que existem e não estão arquivadas.
   bool get hasTracked => tracked.lines.isNotEmpty;
@@ -87,6 +102,7 @@ final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) async {
       referenceIncomeCents: settings.referenceIncomeCents,
     ),
     completeness: completeness,
+    hasShared: hasSharedEntries(month, entries),
     changePercent: spendingChangePercent(
       summary,
       summarizeMonth(month.previous, previousEntries),

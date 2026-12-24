@@ -170,10 +170,39 @@ class Transactions extends Table {
   /// R5.2.
   TextColumn get dedupHash => text().nullable()();
   TextColumn get note => text().nullable()();
+
+  /// R19.1: soma das partes de outras pessoas, com o sinal do lançamento.
+  /// Quem calcula é o `PeopleRepository`, junto com as partes.
+  IntColumn get othersCents => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// R19: quem divide compras com a pessoa. Nunca é apagada (R19.11).
+@DataClassName('PersonRow')
+class People extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// R19.1: a parte de uma pessoa num lançamento, com o sinal dele.
+@DataClassName('TransactionShareRow')
+@TableIndex(name: 'share_person', columns: {#personId})
+class TransactionShares extends Table {
+  TextColumn get transactionId =>
+      text().references(Transactions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get personId => text().references(People, #id)();
+  IntColumn get amountCents => integer()();
+
+  @override
+  Set<Column> get primaryKey => {transactionId, personId};
 }
 
 @DataClassName('MerchantRuleRow')

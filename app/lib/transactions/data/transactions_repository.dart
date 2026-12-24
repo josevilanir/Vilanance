@@ -362,6 +362,7 @@ LedgerEntry toLedgerEntry(TransactionRow r) => LedgerEntry(
   categoryId: r.categoryId,
   merchant: r.cleanDescription,
   ownTransfer: r.ownTransfer,
+  othersCents: r.othersCents,
 );
 
 ManualEntry toManualEntry(TransactionRow r) => ManualEntry(
