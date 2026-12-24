@@ -26,6 +26,8 @@ class AnalysisData {
     required this.tracked,
     required this.categories,
     required this.accounts,
+    required this.baseCents,
+    required this.percentOverIncome,
   });
 
   final YearMonth month;
@@ -34,6 +36,8 @@ class AnalysisData {
   final TrackedOverview tracked;
   final Map<String, CategoryRow> categories;
   final Map<String, AccountRow> accounts;
+  final int? baseCents;
+  final bool percentOverIncome;
 
   int totalCents(LedgerSide side) =>
       side == LedgerSide.income ? summary.incomeCents : summary.spentCents;
@@ -184,10 +188,11 @@ final analysisProvider = FutureProvider.autoDispose<AnalysisData>((ref) async {
   final accounts = await ref.watch(allAccountsProvider.future);
   final budgets = await ref.watch(budgetsProvider.future);
   final settings = await ref.watch(settingsProvider.future);
+  final summary = summarizeMonth(month, entries);
   return AnalysisData(
     month: month,
     entries: entries,
-    summary: summarizeMonth(month, entries),
+    summary: summary,
     tracked: trackedOverview(
       month,
       entries: entries,
@@ -197,5 +202,10 @@ final analysisProvider = FutureProvider.autoDispose<AnalysisData>((ref) async {
     ),
     categories: {for (final c in categories) c.id: c},
     accounts: {for (final a in accounts) a.id: a},
+    baseCents: incomeBase(
+      summary.incomeCents,
+      settings.referenceIncomeCents,
+    ).cents,
+    percentOverIncome: percentBudgetsExceedIncome(budgets, month),
   );
 });

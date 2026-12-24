@@ -3,17 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../l10n/dates.dart';
+import '../../database/database_provider.dart';
 import '../../months/application/selected_month_provider.dart';
 import '../../months/presentation/month_selector.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../shell/routes.dart';
-import '../../theme/v_card.dart';
 import '../../transactions/application/transaction_filter.dart';
 import '../../transactions/application/transactions_list_providers.dart';
 import '../application/analysis_providers.dart';
+import 'analysis_content.dart';
 import 'analysis_controls.dart';
-import 'analysis_views.dart';
+import 'limits_panel.dart';
 
 class AnalysisScreen extends ConsumerStatefulWidget {
   const AnalysisScreen({required this.side, this.initial, super.key});
@@ -29,6 +29,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   late LedgerSide _side = widget.side;
   late AnalysisSelection? _selected = widget.initial;
   AnalysisChart _chart = AnalysisChart.donut;
+  bool _adjusting = false;
 
   void _showStatement(YearMonth month, Set<String?> categoryIds) {
     ref
@@ -46,7 +47,10 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(selectedMonthProvider, (_, _) {
-      setState(() => _selected = null);
+      setState(() {
+        _selected = null;
+        _adjusting = false;
+      });
     });
     final month = ref.watch(selectedMonthProvider);
     final data = ref.watch(analysisProvider);
@@ -88,64 +92,52 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
           side: _side,
           chart: _chart,
           onSide: (side) => setState(() {
-            if (side != _side) _selected = null;
+            if (side != _side) {
+              _selected = null;
+              _adjusting = false;
+            }
             _side = side;
           }),
           onChart: (chart) => setState(() {
+            _adjusting = false;
             _chart = chart;
             _selected = _selected?.availableIn(data, _side, chart);
           }),
         ),
         const SizedBox(height: 12),
-        ..._content(data, discreet),
+        if (_canAdjust(data)) ...[
+          AdjustLimitsButton(
+            adjusting: _adjusting,
+            onPressed: () => setState(() {
+              _adjusting = !_adjusting;
+              _selected = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_adjusting && _canAdjust(data))
+          LimitsPanel(
+            data: data,
+            discreet: discreet,
+            onExpired: () => setState(() => _adjusting = false),
+          )
+        else
+          AnalysisContent(
+            data: data,
+            side: _side,
+            chart: _chart,
+            selected: _selected?.availableIn(data, _side, _chart),
+            discreet: discreet,
+            onSelected: (selection) => setState(() => _selected = selection),
+            onOpenStatement: (categoryIds) =>
+                _showStatement(data.month, categoryIds),
+          ),
       ],
     ),
   );
 
-  List<Widget> _content(AnalysisData data, bool discreet) {
-    if (data.isEmpty(_side)) {
-      final month = monthName(data.month);
-      return [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 48),
-          child: Text(
-            _side == LedgerSide.income
-                ? 'Nenhuma entrada em $month.'
-                : 'Nenhum gasto em $month.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ];
-    }
-    final selected = _selected?.availableIn(data, _side, _chart);
-    return [
-      VCard(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: AnalysisChartView(
-          data: data,
-          side: _side,
-          chart: _chart,
-          selected: selected,
-          discreet: discreet,
-          onSelected: (selection) => setState(() => _selected = selection),
-        ),
-      ),
-      if (selected != null) ...[
-        const SizedBox(height: 12),
-        VCard(
-          key: const Key('category-entries'),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: AnalysisEntries(
-            data: data,
-            side: _side,
-            selected: selected,
-            discreet: discreet,
-            onOpenEntry: (id) => context.push(Routes.transaction(id)),
-            onOpenStatement: () =>
-                _showStatement(data.month, selected.categoryIds),
-          ),
-        ),
-      ],
-    ];
-  }
+  bool _canAdjust(AnalysisData data) =>
+      _side == LedgerSide.expense &&
+      data.month == YearMonth.of(ref.watch(clockProvider)()) &&
+      data.tracked.lines.isNotEmpty;
 }

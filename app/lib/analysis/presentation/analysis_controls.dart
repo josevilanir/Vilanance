@@ -44,6 +44,29 @@ class AnalysisControls extends StatelessWidget {
   );
 }
 
+class AdjustLimitsButton extends StatelessWidget {
+  const AdjustLimitsButton({
+    required this.adjusting,
+    required this.onPressed,
+    super.key,
+  });
+
+  final bool adjusting;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: OutlinedButton.icon(
+      key: const Key('adjust-limits'),
+      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+      onPressed: onPressed,
+      icon: Icon(adjusting ? Icons.check_rounded : Icons.tune_rounded),
+      label: Text(adjusting ? 'Concluir' : 'Ajustar limites'),
+    ),
+  );
+}
+
 class AnalysisToggle<T> extends StatelessWidget {
   const AnalysisToggle({
     required this.options,

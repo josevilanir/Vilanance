@@ -44,4 +44,21 @@ void main() {
     expect(limitScaleCents(spentCents: 0, limitCents: 50001), 105000);
     expect(limitScaleCents(spentCents: 66667, limitCents: 0), 105000);
   });
+
+  test('R10.12 um passo acima ou abaixo muda de passo em R\$ 1.000', () {
+    expect(nudgeLimit(10000, up: true), 11000);
+    expect(nudgeLimit(100000, up: true), 105000);
+    expect(nudgeLimit(105000, up: false), 100000);
+    expect(nudgeLimit(100000, up: false), 99000);
+  });
+
+  test('R10.12 um passo a partir de valor quebrado cai no passo vizinho', () {
+    expect(nudgeLimit(45999, up: true), 46000);
+    expect(nudgeLimit(45999, up: false), 45000);
+  });
+
+  test('R10.12 um passo para baixo não passa do mínimo de R\$ 10', () {
+    expect(nudgeLimit(1000, up: false), 1000);
+    expect(nudgeLimit(500, up: false), 1000);
+  });
 }

@@ -13,6 +13,7 @@ class AmountKeypad extends StatefulWidget {
     required this.onSave,
     required this.onSaveAndNew,
     super.key,
+    this.showsSaveAndNew = true,
   });
 
   static const _keyHeight = 48.0;
@@ -27,6 +28,7 @@ class AmountKeypad extends StatefulWidget {
   final ValueChanged<int> onChanged;
   final VoidCallback? onSave;
   final VoidCallback? onSaveAndNew;
+  final bool showsSaveAndNew;
 
   @override
   State<AmountKeypad> createState() => _AmountKeypadState();
@@ -131,6 +133,7 @@ class _AmountKeypadState extends State<AmountKeypad> {
             _KeypadActions(
               onSave: widget.onSave,
               onSaveAndNew: widget.onSaveAndNew,
+              showsSaveAndNew: widget.showsSaveAndNew,
             ),
           ],
         ),
@@ -199,10 +202,15 @@ class _KeypadKey extends StatelessWidget {
 }
 
 class _KeypadActions extends StatelessWidget {
-  const _KeypadActions({required this.onSave, required this.onSaveAndNew});
+  const _KeypadActions({
+    required this.onSave,
+    required this.onSaveAndNew,
+    required this.showsSaveAndNew,
+  });
 
   final VoidCallback? onSave;
   final VoidCallback? onSaveAndNew;
+  final bool showsSaveAndNew;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +238,8 @@ class _KeypadActions extends StatelessWidget {
       onPressed: onSave,
       child: const Text('Salvar', textAlign: TextAlign.center),
     );
+
+    if (!showsSaveAndNew) return save;
 
     return LayoutBuilder(
       builder: (context, constraints) {

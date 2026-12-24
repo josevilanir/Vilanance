@@ -103,6 +103,9 @@ int percentOfCents(int baseCents, int basisPoints) =>
 int? basisPointsOf(int amountCents, int baseCents) =>
     baseCents <= 0 ? null : (amountCents * 10000 + baseCents ~/ 2) ~/ baseCents;
 
+bool canBePercentOf(int amountCents, int baseCents) =>
+    amountCents * 10000 >= baseCents;
+
 /// T12: média do gasto da categoria nos últimos meses. Nulo = mês sem nenhum
 /// lançamento (o app ainda não era usado): não puxa a média para baixo.
 int? averageSpentCents(Iterable<int?> monthlySpentCents) {

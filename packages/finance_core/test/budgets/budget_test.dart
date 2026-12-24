@@ -153,6 +153,11 @@ void main() {
       expect(basisPointsOf(10000, 300000), 333); // 3,333…% → 3,33%
       expect(basisPointsOf(10000, 0), isNull);
     });
+
+    test('R10.12 percentual só expressa valor a partir de 0,01% da base', () {
+      expect(canBePercentOf(3999, 40000000), isFalse);
+      expect(canBePercentOf(4000, 40000000), isTrue);
+    });
   });
 
   group('T12 média dos últimos 3 meses', () {

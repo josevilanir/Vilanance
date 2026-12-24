@@ -13,6 +13,15 @@ int snapLimit(int cents) {
   return max((cents + step ~/ 2) ~/ step * step, _fineStepCents);
 }
 
+int nudgeLimit(int cents, {required bool up}) {
+  if (up) {
+    final step = _stepFor(cents + 1);
+    return (cents ~/ step + 1) * step;
+  }
+  final step = _stepFor(cents);
+  return max((cents - 1) ~/ step * step, _fineStepCents);
+}
+
 int limitScaleCents({required int spentCents, required int limitCents}) {
   final spentWithSlack = (spentCents * 3 + 1) ~/ 2;
   final end = max(max(limitCents * 2, spentWithSlack), _minScaleCents);
