@@ -90,7 +90,8 @@ class _SharedFileListenerState extends ConsumerState<SharedFileListener> {
     final started = await ReceiveActions(context, ref).start(file);
     if (!started || !mounted) return;
     final router = GoRouter.of(context);
-    final here = router.routerDelegate.currentConfiguration.uri.path;
+    final here =
+        router.routerDelegate.currentConfiguration.last.matchedLocation;
     // O push só completa quando o recebimento fecha; não há o que esperar.
     if (here != Routes.receipt) unawaited(router.push(Routes.receipt));
   }

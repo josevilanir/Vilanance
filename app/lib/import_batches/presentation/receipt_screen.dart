@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
 import '../application/import_batch_providers.dart';
 import '../application/receive_service.dart';
+import 'coverage_list.dart';
 import 'receipt_result.dart';
 import 'receive_actions.dart';
 import 'receive_start_view.dart';
@@ -22,12 +25,21 @@ class ReceiptScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final staging = ref.watch(stagingBatchProvider);
+    void pick([String? accountId]) => unawaited(
+      ReceiveActions(context, ref).pickAndStart(suggestedAccountId: accountId),
+    );
     return switch (staging) {
       AsyncValue(:final value?) => _Receipt(batch: value),
       AsyncData() => _Receipt(
         batch: null,
-        body: ReceiveStartView(
-          onPick: () => ReceiveActions(context, ref).pickAndStart(),
+        body: ListView(
+          padding: EdgeInsets.only(
+            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            ReceiveStartView(onPick: pick),
+            CoverageList(onReceive: pick),
+          ],
         ),
       ),
       AsyncError(:final error) => Scaffold(

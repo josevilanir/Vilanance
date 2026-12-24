@@ -10,7 +10,9 @@ import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/home/presentation/home_screen.dart';
 import 'package:vilanance/import_batches/data/statement_file_source.dart';
+import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
@@ -91,6 +93,22 @@ void main() {
     files.share(file);
     await settle(tester);
     expect(find.text('Confirmar e fechar período'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('com o Recebimento já aberto, não empilha outro', (tester) async {
+    await pumpApp(tester, db, files: files);
+    await tester.tap(find.text('0/1 extrato'));
+    await settle(tester);
+    files.share(file);
+    await settle(tester);
+    expect(find.text('Confirmar e fechar período'), findsOneWidget);
+    expect(find.byType(ReceiptScreen, skipOffstage: false), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Sair'));
+    await settle(tester);
+    expect(find.byType(ReceiptScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
     await unmountApp(tester);
   });
 

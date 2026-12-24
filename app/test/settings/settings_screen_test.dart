@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/import_batches/presentation/history_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
@@ -47,6 +48,17 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('T07 abre o Histórico de recebimentos (T11)', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Histórico de recebimentos'));
+    await settle(tester);
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.byType(HistoryScreen), findsNothing);
+    await unmountApp(tester);
+  });
+
   testWidgets('T07 agrupa os itens e não repete o que mora em outra tela', (
     tester,
   ) async {
@@ -56,6 +68,7 @@ void main() {
     final order = [
       'SEUS BANCOS',
       'Contas',
+      'Histórico de recebimentos',
       'CATEGORIAS E REGRAS',
       'Categorias',
       'Regras de estabelecimentos',
@@ -66,7 +79,6 @@ void main() {
     for (final (i, text) in order.indexed.skip(1)) {
       expect(y(text), greaterThan(y(order[i - 1])), reason: text);
     }
-    expect(find.text('Histórico de recebimentos'), findsNothing);
     expect(find.text('Renda de referência'), findsNothing);
     await unmountApp(tester);
   });

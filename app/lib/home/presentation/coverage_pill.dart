@@ -35,7 +35,7 @@ class CoveragePill extends ConsumerWidget {
       label: 'Cobertura: $covered de $total $noun $received',
       child: InkWell(
         borderRadius: _radius,
-        onTap: () => context.go(Routes.receive),
+        onTap: () => context.push(Routes.receipt),
         child: ExcludeSemantics(
           child: ConstrainedBox(
             constraints: BoxConstraints(

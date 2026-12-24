@@ -3,15 +3,19 @@ import 'dart:async';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/import_batches/application/coverage_providers.dart';
+import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/shell/router.dart';
 
+import '../support/app_fonts.dart';
 import '../support/fake_statement_files.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -25,7 +29,10 @@ final octoberFile = cardCsv([
 const confirmLabel = 'Confirmar e fechar período';
 
 void main() {
-  setUpAll(initDateFormats);
+  setUpAll(() async {
+    await initDateFormats();
+    await loadAppFonts();
+  });
 
   late AppDatabase db;
   late FakeStatementFileSource files;
@@ -196,6 +203,132 @@ void main() {
     ).active()).singleWhere((a) => a.kind == AccountKind.creditCard);
     expect(created.name, 'Nubank Cartão');
     await unmountApp(tester);
+  });
+
+  Finder receiveOf(String name) => find.descendant(
+    of: find.widgetWithText(ListTile, name),
+    matching: find.widgetWithText(TextButton, 'Receber'),
+  );
+
+  testWidgets('R4.2 sem lote, "Receber" numa conta chega com ela sugerida', (
+    tester,
+  ) async {
+    await card();
+    final second = await AccountsRepository(db).create(
+      name: 'Nubank Cartão 2',
+      institution: Institution.nubank,
+      kind: AccountKind.creditCard,
+      now: DateTime.utc(2026, 1, 2),
+    );
+    await openReceipt(tester);
+    expect(find.text('Nada recebido ainda'), findsNWidgets(2));
+    expect(find.text('Histórico de recebimentos'), findsNothing);
+
+    await tester.tap(receiveOf('Nubank Cartão 2'));
+    await settle(tester);
+    expect(find.text(confirmLabel), findsOneWidget);
+    expect((await batch()).accountId, second);
+    await unmountApp(tester);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'sem lote rola inteiro em 320 dp a ${scale}x, acima do indicador',
+      (tester) async {
+        for (var i = 1; i <= 4; i++) {
+          await AccountsRepository(db).create(
+            name: 'Nubank Cartão $i',
+            institution: Institution.nubank,
+            kind: AccountKind.creditCard,
+            now: DateTime.utc(2026, 1, i),
+          );
+        }
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpApp(tester, db, files: files, bottomInset: 34);
+        unawaited(
+          ProviderScope.containerOf(
+            tester.element(find.byType(VilananceApp)),
+          ).read(routerProvider).push(Routes.receipt),
+        );
+        await settle(tester);
+        tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+
+        final list = find.descendant(
+          of: find.byType(ReceiptScreen),
+          matching: find.byType(Scrollable),
+        );
+        final last = receiveOf('Nubank Cartão 4');
+        await tester.scrollUntilVisible(last, 200, scrollable: list.first);
+        final position = tester.state<ScrollableState>(list.first).position;
+        position.jumpTo(position.maxScrollExtent);
+        await settle(tester);
+
+        final lastRow = find.widgetWithText(ListTile, 'Nubank Cartão 4');
+        expect(tester.getRect(lastRow).bottom, lessThanOrEqualTo(640 - 34));
+        expect(tester.getSize(last).height, greaterThanOrEqualTo(44));
+        final name = tester.renderObject<RenderParagraph>(
+          find.text('Nubank Cartão 4'),
+        );
+        expect(name.didExceedMaxLines, isFalse);
+        expect(
+          name.getBoxesForSelection(
+            const TextSelection(baseOffset: 7, extentOffset: 13),
+          ),
+          hasLength(1),
+        );
+        expect(tester.takeException(), isNull);
+        await unmountApp(tester);
+      },
+    );
+  }
+
+  Future<void> openWithCoverage(
+    WidgetTester tester,
+    Stream<List<AccountCoverage>> coverage,
+  ) async {
+    await pumpApp(
+      tester,
+      db,
+      files: files,
+      overrides: [accountCoverageProvider.overrideWith((ref) => coverage)],
+    );
+    unawaited(
+      ProviderScope.containerOf(
+        tester.element(find.byType(VilananceApp)),
+      ).read(routerProvider).push(Routes.receipt),
+    );
+    await settle(tester);
+  }
+
+  final noAccounts = find.textContaining('Nenhuma conta do banco ainda');
+  final coverageFailed = find.text('Não consegui ler a cobertura das contas.');
+
+  testWidgets(
+    'R12.1 erro na cobertura avisa em vez de dizer que não há conta',
+    (tester) async {
+      await openWithCoverage(tester, Stream.error(StateError('sem banco')));
+      expect(coverageFailed, findsOneWidget);
+      expect(noAccounts, findsNothing);
+      await unmountApp(tester);
+    },
+  );
+
+  testWidgets('R12.1 carregando a cobertura não afirma que não há conta', (
+    tester,
+  ) async {
+    final coverage = StreamController<List<AccountCoverage>>();
+    await openWithCoverage(tester, coverage.stream);
+    expect(noAccounts, findsNothing);
+    expect(coverageFailed, findsNothing);
+
+    coverage.add(const []);
+    await settle(tester);
+    expect(noAccounts, findsOneWidget);
+    await unmountApp(tester);
+    unawaited(coverage.close());
   });
 
   testWidgets('R5.1 arquivo já recebido avisa e não cria lote', (tester) async {

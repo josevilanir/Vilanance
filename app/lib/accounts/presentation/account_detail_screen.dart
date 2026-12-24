@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../database/app_database.dart';
+import '../../import_batches/application/import_batch_providers.dart';
+import '../../import_batches/presentation/receive_actions.dart';
+import '../../import_batches/presentation/staging_strip.dart';
 import '../../l10n/dates.dart';
+import '../../shell/routes.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/components.dart';
 import '../../theme/tokens.dart';
@@ -80,6 +84,7 @@ class AccountDetailScreen extends ConsumerWidget {
             title: Text(accountKindLabel(account.kind)),
             subtitle: Text(_details(account)),
           ),
+          if (account.kind.isImportable) _ImportAction(accountId: id),
           if (account.kind == AccountKind.creditCard) ...[
             const SectionHeader('Faturas'),
             _Statements(accountId: id),
@@ -94,6 +99,48 @@ class AccountDetailScreen extends ConsumerWidget {
     if (a.closingDay != null) 'fecha dia ${a.closingDay}',
     if (a.dueDay != null) 'vence dia ${a.dueDay}',
   ].join(' · ');
+}
+
+class _ImportAction extends ConsumerStatefulWidget {
+  const _ImportAction({required this.accountId});
+
+  final String accountId;
+
+  @override
+  ConsumerState<_ImportAction> createState() => _ImportActionState();
+}
+
+class _ImportActionState extends ConsumerState<_ImportAction> {
+  bool _isImporting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final staging = ref.watch(stagingBatchProvider);
+    if (!staging.hasValue && !staging.hasError) return const SizedBox.shrink();
+    if (staging.value != null) return const StagingStrip();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: FilledButton.icon(
+        onPressed: _isImporting ? null : _import,
+        icon: const Icon(Icons.file_upload_outlined),
+        label: const Text('Importar extrato'),
+      ),
+    );
+  }
+
+  Future<void> _import() async {
+    if (_isImporting) return;
+    setState(() => _isImporting = true);
+    try {
+      final started = await ReceiveActions(
+        context,
+        ref,
+      ).pickAndStart(suggestedAccountId: widget.accountId);
+      if (started && mounted) await context.push(Routes.receipt);
+    } finally {
+      if (mounted) setState(() => _isImporting = false);
+    }
+  }
 }
 
 class _Statements extends ConsumerWidget {

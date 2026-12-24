@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../l10n/dates.dart';
 import '../../shell/routes.dart';
-import '../../theme/components.dart';
-import '../../theme/tokens.dart';
-import '../application/coverage_providers.dart';
 import '../application/import_batch_providers.dart';
+import 'coverage_list.dart';
 import 'receive_actions.dart';
 import 'receive_start_view.dart';
 import 'staging_strip.dart';
@@ -21,8 +18,6 @@ class ReceiveTabScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(stagingBatchProvider).value != null;
-    final coverage = ref.watch(accountCoverageProvider).value ?? const [];
-    final c = context.colors;
     return Scaffold(
       appBar: AppBar(title: const Text('Receber')),
       body: ListView(
@@ -32,32 +27,11 @@ class ReceiveTabScreen extends ConsumerWidget {
             const StagingStrip()
           else
             ReceiveStartView(onPick: () => _pick(context, ref)),
-          const SectionHeader('Cobertura'),
-          if (coverage.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Nenhuma conta do banco ainda. Ela é criada no primeiro '
-                'recebimento.',
-                style: TextStyle(color: c.textVariant),
-              ),
-            ),
-          for (final (:account, :coveredUntil) in coverage)
-            ListTile(
-              title: Text(account.name),
-              subtitle: Text(
-                coveredUntil == null
-                    ? 'Nada recebido ainda'
-                    : 'Recebido até ${dayMonth(coveredUntil)}',
-              ),
-              trailing: pending
-                  ? null
-                  : TextButton(
-                      onPressed: () =>
-                          _pick(context, ref, suggestedAccountId: account.id),
-                      child: const Text('Receber'),
-                    ),
-            ),
+          CoverageList(
+            onReceive: pending
+                ? null
+                : (id) => _pick(context, ref, suggestedAccountId: id),
+          ),
           ListTile(
             leading: const Icon(Icons.history_rounded),
             title: const Text('Histórico de recebimentos'),

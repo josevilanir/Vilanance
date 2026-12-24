@@ -14,7 +14,6 @@ import 'package:vilanance/home/presentation/home_screen.dart';
 import 'package:vilanance/home/presentation/tracked_row.dart';
 import 'package:vilanance/import_batches/application/import_batch_providers.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
-import 'package:vilanance/import_batches/presentation/receive_tab_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/budget_bar.dart';
@@ -150,7 +149,25 @@ void main() {
     matching: find.widgetWithText(TextButton, label),
   );
 
-  testWidgets('R12.2 a pílula diz 2/4 extratos e abre a aba Receber', (
+  Future<void> expectCoverageThenLeave(WidgetTester tester) async {
+    final receipt = find.byType(ReceiptScreen);
+    expect(receipt, findsOneWidget);
+    await growView(tester);
+    for (var i = 1; i <= 4; i++) {
+      expect(
+        find.descendant(of: receipt, matching: find.text('Banco $i')),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Recebido até 31/10'), findsNWidgets(2));
+    expect(find.text('Nada recebido ainda'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Sair'));
+    await settle(tester);
+    expect(receipt, findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  }
+
+  testWidgets('R12.2 a pílula diz 2/4 extratos e abre o Recebimento', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
@@ -178,7 +195,7 @@ void main() {
 
     await tester.tap(pill);
     await settle(tester);
-    expect(find.byType(ReceiveTabScreen), findsOneWidget);
+    await expectCoverageThenLeave(tester);
     handle.dispose();
     await unmountApp(tester);
   });
@@ -233,6 +250,26 @@ void main() {
     await unmountApp(tester);
   });
 
+  for (final (door, tap) in [('card', resume), ('pílula', pill)]) {
+    testWidgets('R4.4 descartar pelo $door volta ao Início', (tester) async {
+      final ids = await seed();
+      await batch(ids.last, status: BatchStatus.staging);
+      await pumpApp(tester, db);
+      await tester.tap(tap);
+      await settle(tester);
+      await tester.tap(find.byTooltip('Mais opções'));
+      await settle(tester);
+      await tester.tap(find.text('Descartar recebimento'));
+      await settle(tester);
+      await tester.tap(find.text('Descartar'));
+      await settle(tester);
+      expect(find.byType(ReceiptScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(resume, findsNothing);
+      await unmountApp(tester);
+    });
+  }
+
   testWidgets('R12.3 um card diz o período que falta e "e mais N"', (
     tester,
   ) async {
@@ -253,7 +290,7 @@ void main() {
 
     await tester.tap(more);
     await settle(tester);
-    expect(find.byType(ReceiveTabScreen), findsOneWidget);
+    await expectCoverageThenLeave(tester);
     await unmountApp(tester);
   });
 

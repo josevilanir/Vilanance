@@ -74,7 +74,7 @@ class _MissingCoverage extends StatelessWidget {
               style: TextButton.styleFrom(
                 minimumSize: const Size.square(_targetSize),
               ),
-              onPressed: () => context.go(Routes.receive),
+              onPressed: () => context.push(Routes.receipt),
               child: Text('e mais $others'),
             ),
           TextButton(

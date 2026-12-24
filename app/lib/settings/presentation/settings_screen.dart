@@ -31,6 +31,11 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const Overline('Seus bancos', height: 40),
           link(Icons.account_balance_outlined, 'Contas', Routes.accounts),
+          link(
+            Icons.history_rounded,
+            'Histórico de recebimentos',
+            Routes.receiptHistory,
+          ),
           const Overline('Categorias e regras', height: 40),
           link(Icons.category_outlined, 'Categorias', Routes.categories),
           link(Icons.rule_rounded, 'Regras de estabelecimentos', Routes.rules),
