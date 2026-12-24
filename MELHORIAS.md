@@ -699,6 +699,14 @@ deve"**. Disputar por quantidade de funções é perder.
   - Achado na revisão, anterior a esta onda: no modo discreto (R13.5), a conferência de total
     do Recebimento (`reading_parts.dart`) ainda mostra os valores.
 - **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
+  - **Andamento (2026-12-24):** prontos as regras em `finance_core`, o banco (schema v3) e
+    os serviços, incluindo conciliar, separar, excluir com Desfazer e parcelas. **Nenhuma
+    tela usa isso ainda.** Faltam, nesta ordem: marcar, ver, cobrar e o fechamento.
+  - A tratar em "marcar": parcela marcada como "só esta" **antes** de confirmar o
+    recebimento ainda não guarda essa escolha (`assign` só liga `sharesOneOff` quando a
+    parcela já tem grupo), e as parcelas seguintes a herdariam (R19.5).
+  - A tratar em "ver": as linhas do Extrato e da Análise mostram o valor cheio, e os totais
+    já somam só a parte da dona (R19.2).
   - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
     o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já
     controlam isso por planilha, caderno ou WhatsApp. Abaixo disso, a fatia sai e a
