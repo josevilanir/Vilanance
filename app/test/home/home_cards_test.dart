@@ -474,7 +474,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('Por categoria: badge 32, linha de 44 e toque abre a T03', (
+  testWidgets('Por categoria: badge 32, linha de 44 e toque abre o T13', (
     tester,
   ) async {
     final ids = await seed(accounts: 1, covered: 1);
@@ -499,7 +499,13 @@ void main() {
 
     await tester.tap(row);
     await settle(tester);
-    expect(find.text('Feira'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('category-entries')),
+        matching: find.text('Feira'),
+      ),
+      findsOneWidget,
+    );
     await unmountApp(tester);
   });
 

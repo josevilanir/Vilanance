@@ -21,25 +21,30 @@ class CategorySpendRow extends StatelessWidget {
   final CategoryRow? category;
   final int percent;
   final String value;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _minHeight),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-        child: Row(
-          children: [
-            CategoryBadge(
-              icon: category?.icon,
-              hue: category?.colorHue,
-              size: 32,
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            child: Row(
+              children: [
+                CategoryBadge(
+                  icon: category?.icon,
+                  hue: category?.colorHue,
+                  size: 32,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: _content(context)),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(child: _content(context)),
-          ],
+          ),
         ),
       ),
     ),

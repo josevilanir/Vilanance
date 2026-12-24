@@ -23,14 +23,19 @@ class CategoryBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = data.summary.spentCents;
     final brightness = Theme.of(context).brightness;
     final entries =
         data.summary.spentByCategory.entries.where((e) => e.value > 0).toList()
           ..sort((a, b) => b.value.compareTo(a.value));
-    if (entries.isEmpty || total <= 0) return const SizedBox.shrink();
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final total = entries.fold(0, (sum, e) => sum + e.value);
+    final top = categoryShares(
+      data.summary.spentByCategory,
+      top: _limit,
+    ).whereType<SingleCategoryShare>();
 
     return HomeCard(
+      key: const Key('category-breakdown'),
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,7 +45,7 @@ class CategoryBreakdown extends StatelessWidget {
             action: entries.length > _limit
                 ? TextButton(
                     onPressed: () =>
-                        context.go(Routes.transactionsInMonth(data.month)),
+                        context.push(Routes.analysisOf(LedgerSide.expense)),
                     child: const Text('Ver todas'),
                   )
                 : null,
@@ -71,16 +76,17 @@ class CategoryBreakdown extends StatelessWidget {
               ),
             ),
           ),
-          for (final e in entries.take(_limit))
+          for (final share in top)
             CategorySpendRow(
-              category: data.categories[e.key],
-              percent: (e.value * 100 / total).round(),
-              value: formatBrl(e.value, discreet: discreet),
-              onTap: e.key == null
-                  ? null
-                  : () => context.go(
-                      Routes.transactionsInCategory(e.key!, data.month),
-                    ),
+              category: data.categories[share.categoryId],
+              percent: (share.cents * 100 / total).round(),
+              value: formatBrl(share.cents, discreet: discreet),
+              onTap: () => context.push(
+                Routes.analysisOf(
+                  LedgerSide.expense,
+                  selected: (categoryId: share.categoryId),
+                ),
+              ),
             ),
         ],
       ),

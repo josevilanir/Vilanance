@@ -20,9 +20,6 @@ import 'selection_app_bar.dart';
 import 'statement_app_bar.dart';
 import 'transaction_tile.dart';
 
-/// T03 Extrato. [month] e, opcional, [categoryId] chegam pela rota quando a
-/// pessoa toca numa categoria ou em "Ver todas" no Início. Sem FAB próprio: lançar
-/// é o "+" da casca.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.categoryId, this.month});
 

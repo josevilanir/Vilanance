@@ -7,18 +7,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
+import 'package:vilanance/analysis/presentation/category_donut.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/home/application/home_providers.dart';
 import 'package:vilanance/home/presentation/month_header.dart';
+import 'package:vilanance/home/presentation/tracked_row.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/months/application/month_status_service.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/application/settings_providers.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/theme/app_theme.dart';
+import 'package:vilanance/transactions/presentation/list/transactions_screen.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -274,7 +277,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T02 Por categoria: 5 maiores e "Ver todas" abre T03 no mês', (
+  testWidgets('T02 Por categoria: 5 maiores e "Ver todas" abre o T13 no mês', (
     tester,
   ) async {
     await seedF01();
@@ -298,21 +301,37 @@ void main() {
 
     await tester.tap(find.text('Ver todas'));
     await settle(tester);
-    // A T03 abre em outubro por padrão: ver a menor de setembro prova o mês, e
-    // ver mais de uma categoria prova que nenhuma ficou filtrada.
-    expect(find.text('Farmácia'), findsOneWidget);
-    expect(find.text('Feira'), findsOneWidget);
 
-    // Refinar a T03 e voltar: "Ver todas" de novo limpa o refinamento.
-    await tester.enterText(find.byType(TextField), 'Feira');
+    final donut = find.byType(CategoryDonut);
+    expect(donut, findsOneWidget);
+    expect(find.text('Setembro'), findsOneWidget);
+    expect(
+      find.descendant(of: donut, matching: find.text('Saúde')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('category-entries')), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 linha de Acompanhados continua abrindo o Extrato', (
+    tester,
+  ) async {
+    await seedF01();
+    await spend('Cinema', SystemCategory.leisure, 5000, testToday);
+    await spend('Feira', SystemCategory.groceries, 3000, testToday);
+    await pumpApp(tester, db);
+    await growView(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(TrackedRow),
+        matching: find.text('Lazer'),
+      ),
+    );
     await settle(tester);
-    expect(find.text('Farmácia'), findsNothing);
-    await tester.tap(find.text('Início'));
-    await settle(tester);
-    await tester.tap(find.text('Ver todas'));
-    await settle(tester);
-    expect(find.text('Farmácia'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Feira'), findsNothing);
+
+    expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(find.text(r'1 lançamento · gastos R$ 50,00'), findsOneWidget);
     await unmountApp(tester);
   });
 

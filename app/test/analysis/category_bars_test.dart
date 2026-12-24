@@ -101,6 +101,30 @@ double _markAt(WidgetTester tester, String id) =>
 void main() {
   setUpAll(loadAppFonts);
 
+  testWidgets('R10.3 teto sem base diz que aguarda entradas', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      entries: const [
+        CategoryBarEntry(categoryId: 'fun', cents: 0, awaitingBase: true),
+        _food,
+      ],
+    );
+
+    Finder waiting(String id) => find.descendant(
+      of: _row(id),
+      matching: find.text('Aguardando entradas'),
+    );
+    expect(waiting('fun'), findsOneWidget);
+    expect(waiting('food'), findsNothing);
+    expect(_mark('fun'), findsNothing);
+    expect(
+      tester.getSemantics(_row('fun')).label,
+      r'Lazer, R$ 0,00, Aguardando entradas',
+    );
+    handle.dispose();
+  });
+
   testWidgets('tocar em cada barra devolve a categoria certa', (tester) async {
     final taps = <CategoryBarEntry>[];
     await _pump(tester, taps: taps);

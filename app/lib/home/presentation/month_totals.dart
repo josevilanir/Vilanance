@@ -1,6 +1,8 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../shell/routes.dart';
 import '../../theme/animated_money.dart';
 import '../../theme/tokens.dart';
 
@@ -17,12 +19,25 @@ class MonthTotals extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: _Figure(
-            'Entradas',
-            summary.incomeCents,
-            c.positive,
-            signed: true,
-            discreet: discreet,
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('home-income'),
+                onTap: () => context.push(Routes.analysisOf(LedgerSide.income)),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: _Figure(
+                    'Entradas',
+                    summary.incomeCents,
+                    c.positive,
+                    signed: true,
+                    opens: true,
+                    discreet: discreet,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 12),
@@ -46,6 +61,7 @@ class _Figure extends StatelessWidget {
     this.color, {
     required this.discreet,
     this.signed = false,
+    this.opens = false,
   });
 
   final String label;
@@ -53,6 +69,7 @@ class _Figure extends StatelessWidget {
   final Color color;
   final bool discreet;
   final bool signed;
+  final bool opens;
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +77,21 @@ class _Figure extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
+        Text.rich(
+          TextSpan(
+            text: label,
+            children: [
+              if (opens)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: context.colors.textVariant,
+                  ),
+                ),
+            ],
+          ),
           style: text.bodySmall!.copyWith(color: context.colors.textVariant),
         ),
         FittedBox(

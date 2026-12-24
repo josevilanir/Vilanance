@@ -1,3 +1,4 @@
+import 'package:finance_core/finance_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
@@ -14,3 +15,8 @@ final categoriesProvider = StreamProvider<List<CategoryRow>>(
 final allCategoriesProvider = StreamProvider<List<CategoryRow>>(
   (ref) => ref.watch(categoriesRepositoryProvider).watchAll(),
 );
+
+List<String> trackedExpenseIds(Iterable<CategoryRow> categories) => [
+  for (final c in categories)
+    if (c.tracked && !c.archived && c.nature == CategoryNature.expense) c.id,
+];

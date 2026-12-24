@@ -16,11 +16,15 @@ class CategoryBarEntry {
     required this.categoryId,
     required this.cents,
     this.limitCents,
+    this.awaitingBase = false,
   });
+
+  static const awaitingLabel = 'Aguardando entradas';
 
   final String? categoryId;
   final int cents;
   final int? limitCents;
+  final bool awaitingBase;
 }
 
 class CategoryBars extends StatelessWidget {
@@ -70,13 +74,32 @@ class CategoryBars extends StatelessWidget {
         value,
         if (limit != null) 'limite ${formatBrl(limit, discreet: discreet)}',
         if (limit != null && entry.cents > limit) 'acima do limite',
+        if (entry.awaitingBase) CategoryBarEntry.awaitingLabel,
       ].join(', '),
       selected: selected != null && selected!.categoryId == entry.categoryId,
       onTap: () => onSelected(entry),
-      below: _LimitedBar(
-        fraction: entry.cents / scale,
-        limitFraction: limit == null ? null : limit / scale,
-        color: categoryColor(category?.colorHue, Theme.of(context).brightness),
+      below: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _LimitedBar(
+            fraction: entry.cents / scale,
+            limitFraction: limit == null ? null : limit / scale,
+            color: categoryColor(
+              category?.colorHue,
+              Theme.of(context).brightness,
+            ),
+          ),
+          if (entry.awaitingBase)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                CategoryBarEntry.awaitingLabel,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  color: context.colors.textVariant,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

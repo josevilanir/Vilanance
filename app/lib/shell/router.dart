@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../accounts/presentation/account_detail_screen.dart';
 import '../accounts/presentation/accounts_screen.dart';
+import '../analysis/application/analysis_providers.dart';
+import '../analysis/presentation/analysis_screen.dart';
 import '../budgets/presentation/budgets_screen.dart';
 import '../categories/presentation/categories_screen.dart';
 import '../home/presentation/home_screen.dart';
@@ -85,6 +87,24 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.analysis,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final category = query['categoria'];
+          return AnalysisScreen(
+            side: query['lado'] == LedgerSide.income.name
+                ? LedgerSide.income
+                : LedgerSide.expense,
+            initial: category == null
+                ? null
+                : AnalysisSelection.category(
+                    category.isEmpty ? null : category,
+                  ),
+          );
+        },
       ),
       GoRoute(
         path: Routes.receipt,

@@ -82,11 +82,7 @@ final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) async {
     tracked: trackedOverview(
       month,
       entries: entries,
-      trackedCategoryIds: [
-        for (final c in categories)
-          if (c.tracked && !c.archived && c.nature == CategoryNature.expense)
-            c.id,
-      ],
+      trackedCategoryIds: trackedExpenseIds(categories),
       budgets: budgets,
       referenceIncomeCents: settings.referenceIncomeCents,
     ),

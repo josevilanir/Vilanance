@@ -21,16 +21,25 @@ abstract final class Routes {
   /// T11 Histórico de recebimentos.
   static const receiptHistory = '/recebimentos';
 
+  static const analysis = '/analise';
+
+  static String analysisOf(
+    LedgerSide side, {
+    ({String? categoryId})? selected,
+  }) => Uri(
+    path: analysis,
+    queryParameters: {
+      'lado': side.name,
+      if (selected != null) 'categoria': selected.categoryId ?? '',
+    },
+  ).toString();
+
   /// T03 filtrada por uma categoria num mês (toque numa categoria no Início).
   static String transactionsInCategory(String categoryId, YearMonth month) =>
       Uri(
         path: transactions,
         queryParameters: {'categoria': categoryId, 'mes': '$month'},
       ).toString();
-
-  /// T03 num mês, sem outro filtro ("Ver todas" no Início).
-  static String transactionsInMonth(YearMonth month) =>
-      Uri(path: transactions, queryParameters: {'mes': '$month'}).toString();
 
   /// T08 detalhe de uma conta.
   static String account(String id) => '$accounts/$id';
