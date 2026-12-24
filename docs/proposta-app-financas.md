@@ -189,7 +189,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 ### 5.1 Competência
 
 - **R1.1** Os gastos são agrupados pela **data da compra**, não pelo vencimento da fatura.
-- **R1.2** Conta corrente e Carteira usam a data do lançamento.
+- **R1.2** Conta corrente e Carteira usam a data da compra quando o banco a informa (R4.11); senão, a data do lançamento.
 - **R1.3** **Parcelas:** cada parcela pertence ao mês `data da compra + (n − 1) meses`.
 - **R1.4** Sem data original da compra no arquivo, usa-se a data disponível.
 - **R1.5** A visão por fatura existe só no detalhe do cartão (T08), para conferência do total.
@@ -259,6 +259,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
   - Banco do Brasil: OFX do extrato da conta corrente.
   - Fatura do cartão BB: provavelmente só PDF → v0.2.
 - **R4.10** No Recebimento, o usuário pode adicionar um lançamento esquecido ("Esqueceu algo?"); ele entra no lote como manual já conciliado com nada (`semConciliação` se Carteira, senão vale a regra normal) e segue o destino do lote.
+- **R4.11** No OFX da conta corrente do Banco do Brasil, a data do lançamento é o `DD/MM` do início do `MEMO`, quando existe e cai de 0 a 7 dias antes de `DTPOSTED`; senão vale `DTPOSTED`. O ano sai de `DTPOSTED` (na virada, 31/12 lançado em 02/01 é do ano anterior), e dia inexistente (31/11) vale `DTPOSTED`. No BB, o tipo do lançamento sai do `NAME` quando ele existe (uma loja "UNITED" em "Compra com Cartão" continua compra; "Proventos TED" com valor positivo é receita). A descrição original (`NAME - MEMO`) não muda.
 
 ### 5.6 Deduplicação entre importados
 
@@ -820,7 +821,7 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 
 ## 11. Pendências
 
-- [ ] Confirmar os formatos reais de exportação de cada banco (R4.9).
+- [ ] Confirmar os formatos reais de exportação de cada banco (R4.9). BB confirmado em 2026-12-24 (OFX da conta corrente); falta o Nubank.
 - [ ] Confirmar com arquivos reais **qual data a fatura do Nubank traz** (data da compra ou do processamento). Isso calibra a tolerância de 3 dias da R11.3.
 - [ ] Juntar arquivos reais anonimizados como fixtures do parser e da conciliação, incluindo casos de gorjeta, parcelado, cancelamento e compra depois do fechamento.
 - [ ] Atualizar os protótipos: barra inferior com 3 abas e o botão "+", Início com o bloco Acompanhados, tela de resultado do Recebimento com as seções de conciliação, formulário "+ Lançar" e onboarding de 3 passos (T01).

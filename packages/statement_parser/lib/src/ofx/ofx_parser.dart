@@ -5,6 +5,7 @@ import '../nubank/nubank_card_csv.dart';
 import '../parsed_statement.dart';
 import '../text/amounts.dart';
 import '../text/dates.dart';
+import 'bb_memo_date.dart';
 
 bool looksLikeOfx(String text) {
   final head = text.trimLeft().toUpperCase();
@@ -77,12 +78,18 @@ const _balanceMarkers = [
   final lines = <ParsedLine>[];
   final ignored = <IgnoredLine>[];
   final blocks = doc.transactionBlocks();
+  final isBbAccount =
+      !doc.isCreditCard &&
+      detectOfxInstitution(doc) == Institution.bancoDoBrasil;
 
   for (var i = 0; i < blocks.length; i++) {
     final block = blocks[i];
     final position = i + 1;
     final raw = block.replaceAll(RegExp(r'\s+'), ' ').trim();
-    final date = parseOfxDate(leafIn(block, 'DTPOSTED'));
+    final posted = parseOfxDate(leafIn(block, 'DTPOSTED'));
+    final date = isBbAccount && posted != null
+        ? bbPurchaseDate(leafIn(block, 'MEMO'), posted)
+        : posted;
     final amount = parseDecimalCents(leafIn(block, 'TRNAMT') ?? '');
     final description = _description(block);
     if (date == null) {
@@ -109,6 +116,8 @@ const _balanceMarkers = [
         amountCents: amount,
         type: doc.isCreditCard
             ? classifyCardLine(description, amount)
+            : isBbAccount
+            ? _classifyBbLine(leafIn(block, 'NAME') ?? description, amount)
             : classifyAccountLine(description, amount),
         installment: parseInstallment(description)?.installment,
         externalId: leafIn(block, 'FITID'),
@@ -116,6 +125,13 @@ const _balanceMarkers = [
     );
   }
   return (lines, ignored);
+}
+
+TransactionType _classifyBbLine(String name, int amountCents) {
+  if (amountCents > 0 && foldForMatching(name).startsWith('proventos')) {
+    return TransactionType.income;
+  }
+  return classifyAccountLine(name, amountCents);
 }
 
 /// `NAME` e `MEMO` juntos quando trazem informações diferentes (o BB põe o

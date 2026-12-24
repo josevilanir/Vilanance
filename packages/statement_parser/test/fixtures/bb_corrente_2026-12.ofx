@@ -1,0 +1,131 @@
+OFXHEADER:100
+DATA:OFXSGML
+VERSION:102
+SECURITY:NONE
+ENCODING:USASCII
+CHARSET:1252
+COMPRESSION:NONE
+OLDFILEUID:NONE
+NEWFILEUID:NONE
+
+<OFX>
+  <SIGNONMSGSRSV1>
+    <SONRS>
+      <STATUS>
+        <CODE>0</CODE>
+        <SEVERITY>INFO</SEVERITY>
+      </STATUS>
+      <DTSERVER>20261221120000[-3:BRT]</DTSERVER>
+      <LANGUAGE>POR</LANGUAGE>
+      <FI>
+        <ORG>Banco do Brasil</ORG>
+        <FID>1</FID>
+      </FI>
+    </SONRS>
+  </SIGNONMSGSRSV1>
+  <BANKMSGSRSV1>
+    <STMTTRNRS>
+      <TRNUID>1</TRNUID>
+      <STATUS>
+        <CODE>0</CODE>
+        <SEVERITY>INFO</SEVERITY>
+      </STATUS>
+      <STMTRS>
+        <CURDEF>BRL</CURDEF>
+        <BANKACCTFROM>
+          <BANKID>1</BANKID>
+          <BRANCHID>1234-5</BRANCHID>
+          <ACCTID>98765-4</ACCTID>
+          <ACCTTYPE>CHECKING</ACCTTYPE>
+        </BANKACCTFROM>
+        <BANKTRANLIST>
+          <DTSTART>20261201000000[-3:BRT]</DTSTART>
+          <DTEND>20261218000000[-3:BRT]</DTEND>
+          <STMTTRN>
+            <TRNTYPE>OTHER</TRNTYPE>
+            <DTPOSTED>20261201000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>0.00</TRNAMT>
+            <FITID>0</FITID>
+            <CHECKNUM>0</CHECKNUM>
+            <NAME>Saldo Anterior</NAME>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261202000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-45.00</TRNAMT>
+            <FITID>20261202001</FITID>
+            <CHECKNUM>20261202001</CHECKNUM>
+            <NAME>Pix - Enviado</NAME>
+            <MEMO>02/12 09:38 MARIA SOUZA LIMA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261207000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-87.35</TRNAMT>
+            <FITID>20261207001</FITID>
+            <CHECKNUM>20261207001</CHECKNUM>
+            <NAME>Compra com Cartão</NAME>
+            <MEMO>05/12 19:40 MERCADO BOA VISTA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>CREDIT</TRNTYPE>
+            <DTPOSTED>20261207000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>150.00</TRNAMT>
+            <FITID>20261207002</FITID>
+            <CHECKNUM>20261207002</CHECKNUM>
+            <NAME>Pix - Recebido</NAME>
+            <MEMO>07/12 18:05 12345678909 JOAO PEREIRA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>CREDIT</TRNTYPE>
+            <DTPOSTED>20261210000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>3200.00</TRNAMT>
+            <FITID>20261210001</FITID>
+            <CHECKNUM>20261210001</CHECKNUM>
+            <NAME>Proventos TED</NAME>
+            <MEMO>104 1234    12345678909 ANA COSTA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261211000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-60.00</TRNAMT>
+            <FITID>20261211001</FITID>
+            <CHECKNUM>20261211001</CHECKNUM>
+            <NAME>Pix-Recebimento devolvido</NAME>
+            <MEMO>11/12 18:42 CARLOS ALMEIDA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261214000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-23.00</TRNAMT>
+            <FITID>20261214001</FITID>
+            <CHECKNUM>20261214001</CHECKNUM>
+            <NAME>Compra com Cartão</NAME>
+            <MEMO>14/12 12:10 UNITED PADARIA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261215000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-12.90</TRNAMT>
+            <FITID>20261215001</FITID>
+            <CHECKNUM>20261215001</CHECKNUM>
+            <NAME>Compra com Cartão</NAME>
+            <MEMO>15/12 08:55 PIXEL INFORMATICA</MEMO>
+          </STMTTRN>
+          <STMTTRN>
+            <TRNTYPE>DEBIT</TRNTYPE>
+            <DTPOSTED>20261218000000[-3:BRT]</DTPOSTED>
+            <TRNAMT>-980.40</TRNAMT>
+            <FITID>20261218001</FITID>
+            <CHECKNUM>20261218001</CHECKNUM>
+            <NAME>Pagto cartão crédito</NAME>
+          </STMTTRN>
+        </BANKTRANLIST>
+        <LEDGERBAL>
+          <BALAMT>1801.35</BALAMT>
+          <DTASOF>20261218000000[-3:BRT]</DTASOF>
+        </LEDGERBAL>
+      </STMTRS>
+    </STMTTRNRS>
+  </BANKMSGSRSV1>
+</OFX>
