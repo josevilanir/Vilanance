@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../calendar/calendar_date.dart';
 import '../installments/installment.dart';
+import '../merchants/bank_descriptor.dart';
 import '../merchants/merchant_normalizer.dart';
 
 /// Lançamento importado visto pela deduplicação (R5).
@@ -56,12 +57,17 @@ Map<String, DedupFlag> classifyDuplicates({
   }
   final existingList = existing.toList();
   final flags = <String, DedupFlag>{};
+  final claimed = <String>{};
 
   for (final item in incoming) {
     final key = dedupFingerprint(item);
     final remaining = available[key] ?? 0;
     if (remaining > 0) {
       available[key] = remaining - 1;
+      flags[item.id] = DedupFlag.alreadyExists;
+    } else if (_sameStampedPurchase(item, existingList, claimed)
+        case final match?) {
+      claimed.add(match.id);
       flags[item.id] = DedupFlag.alreadyExists;
     } else if (existingList.any((e) => _isPossibleDuplicate(item, e))) {
       flags[item.id] = DedupFlag.possibleDuplicate;
@@ -70,6 +76,30 @@ Map<String, DedupFlag> classifyDuplicates({
     }
   }
   return flags;
+}
+
+const _maxStampedDaysApart = 7;
+
+/// R4.11: compra do BB confirmada quando o app ainda usava a data do banco.
+DedupCandidate? _sameStampedPurchase(
+  DedupCandidate item,
+  List<DedupCandidate> existing,
+  Set<String> claimed,
+) {
+  final description = normalizeDescription(item.description);
+  if (!hasPurchaseStamp(description)) return null;
+  for (final e in existing) {
+    final daysApart = e.date.daysApart(item.date);
+    if (!claimed.contains(e.id) &&
+        e.accountId == item.accountId &&
+        e.amountCents == item.amountCents &&
+        daysApart > 0 &&
+        daysApart <= _maxStampedDaysApart &&
+        normalizeDescription(e.description) == description) {
+      return e;
+    }
+  }
+  return null;
 }
 
 bool _isPossibleDuplicate(DedupCandidate a, DedupCandidate b) =>

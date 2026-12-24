@@ -695,8 +695,9 @@ deve"**. Disputar por quantidade de funções é perder.
   - **Falta o Nubank** (CSV e OFX): nenhum arquivo real foi visto.
   - Pix entre contas próprias contam como gasto e entrada até a pessoa marcar cada um.
     Uma regra que lembre "este favorecido sou eu" resolveria; pede coluna no banco.
-  - Lançamentos do BB recebidos antes desta mudança guardam o nome e a data antigos. Receber
-    de novo o mesmo período pode mostrar como novo o que foi lançado na segunda-feira.
+  - Lançamentos do BB recebidos antes desta mudança guardam o nome e a data antigos.
+  - Achado na revisão, anterior a esta onda: no modo discreto (R13.5), a conferência de total
+    do Recebimento (`reading_parts.dart`) ainda mostra os valores.
 - **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
   - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
     o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já

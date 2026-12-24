@@ -40,6 +40,50 @@ void main() {
     expect(flags['new'], DedupFlag.alreadyExists);
   });
 
+  group('R5.3 R4.11 compra do BB recebida antes com a data do banco', () {
+    const stamped = 'Compra com Cartão - 05/10 19:40 LOJA';
+
+    test('mesma hora e valor em outro dia → Já existe', () {
+      final flags = classifyDuplicates(
+        incoming: [c('new', day: 5, description: stamped)],
+        existing: [c('old', day: 7, description: stamped)],
+      );
+      expect(flags['new'], DedupFlag.alreadyExists);
+    });
+
+    test('duas iguais contra uma existente: só uma "Já existe"', () {
+      final flags = classifyDuplicates(
+        incoming: [
+          c('n1', day: 5, description: stamped),
+          c('n2', day: 5, description: stamped),
+        ],
+        existing: [c('old', day: 7, description: stamped)],
+      );
+      expect(flags['n1'], DedupFlag.alreadyExists);
+      expect(flags['n2'], isNot(DedupFlag.alreadyExists));
+    });
+
+    test('valor, conta ou distância diferente não é a mesma compra', () {
+      final flags = classifyDuplicates(
+        incoming: [
+          c('valor', day: 5, cents: -4000, description: stamped),
+          c('conta', day: 5, account: 'bb', description: stamped),
+          c('longe', day: 20, description: stamped),
+        ],
+        existing: [c('old', day: 7, description: stamped)],
+      );
+      expect(flags.values, everyElement(DedupFlag.none));
+    });
+
+    test('sem data e hora no texto, dia diferente continua novo', () {
+      final flags = classifyDuplicates(
+        incoming: [c('new', day: 5)],
+        existing: [c('old', day: 7)],
+      );
+      expect(flags['new'], DedupFlag.none);
+    });
+  });
+
   test('R5.3 dois ingressos novos contra um existente: só um "Já existe"', () {
     final flags = classifyDuplicates(
       incoming: [c('n1'), c('n2')],

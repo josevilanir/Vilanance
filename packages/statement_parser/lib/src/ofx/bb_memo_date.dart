@@ -4,6 +4,7 @@ const _maxDaysBeforePosting = 7;
 
 final _memoDayMonth = RegExp(r'^\s*(\d{2})/(\d{2})(?![\d/])');
 
+/// R4.11.
 DateTime bbPurchaseDate(String? memo, DateTime posted) {
   final match = memo == null ? null : _memoDayMonth.firstMatch(memo);
   if (match == null) return posted;
