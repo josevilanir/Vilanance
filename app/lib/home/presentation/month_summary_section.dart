@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/dates.dart';
 import '../../settings/application/settings_providers.dart';
+import '../../theme/animated_money.dart';
 import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 import 'home_card.dart';
@@ -40,7 +41,8 @@ class MonthSummarySection extends ConsumerWidget {
           Text('Gastos em ${monthName(data.month)} · $status', style: muted),
           const SizedBox(height: 2),
           _SpentValue(
-            formatBrl(summary.spentCents, discreet: discreet),
+            summary.spentCents,
+            discreet: discreet,
             onDoubleTap: () => ref.read(toggleDiscreetModeProvider)(),
           ),
           if (change != null)
@@ -50,7 +52,11 @@ class MonthSummarySection extends ConsumerWidget {
               style: muted,
             ),
           const SizedBox(height: 14),
-          MonthTotals(summary: summary, discreet: discreet),
+          MonthTotals(
+            key: const ValueKey('month-totals'),
+            summary: summary,
+            discreet: discreet,
+          ),
           const SizedBox(height: 14),
           PaceSection(
             key: ValueKey(data.month),
@@ -65,9 +71,14 @@ class MonthSummarySection extends ConsumerWidget {
 }
 
 class _SpentValue extends StatelessWidget {
-  const _SpentValue(this.value, {required this.onDoubleTap});
+  const _SpentValue(
+    this.cents, {
+    required this.discreet,
+    required this.onDoubleTap,
+  });
 
-  final String value;
+  final int cents;
+  final bool discreet;
   final VoidCallback onDoubleTap;
 
   @override
@@ -79,8 +90,9 @@ class _SpentValue extends StatelessWidget {
     child: FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
-      child: Text(
-        value,
+      child: AnimatedMoney(
+        cents,
+        discreet: discreet,
         style: Theme.of(context).textTheme.displayMedium!.copyWith(
           fontSize: 40,
           height: 48 / 40,

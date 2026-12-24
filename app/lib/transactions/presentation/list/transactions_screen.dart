@@ -7,6 +7,7 @@ import '../../../accounts/application/accounts_provider.dart';
 import '../../../categories/application/categories_provider.dart';
 import '../../../database/app_database.dart';
 import '../../../l10n/dates.dart';
+import '../../../months/application/selected_month_provider.dart';
 import '../../../settings/application/settings_providers.dart';
 import '../../../shell/routes.dart';
 import '../../../theme/components.dart';
@@ -15,6 +16,7 @@ import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
 import 'filter_bar.dart';
 import 'selection_app_bar.dart';
+import 'statement_app_bar.dart';
 import 'transaction_tile.dart';
 
 /// T03 Extrato. [month] e, opcional, [categoryId] chegam pela rota quando a
@@ -66,6 +68,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Widget build(BuildContext context) {
     final selection = ref.watch(selectionProvider);
     final data = ref.watch(transactionGroupsProvider);
+    final month = ref.watch(selectedMonthProvider);
     final discreet = ref.watch(discreetModeProvider);
     final categories = {
       for (final x
@@ -78,6 +81,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         x.id: x,
     };
     final selecting = selection.isNotEmpty;
+    final isStacked = StatementAppBar.stacksIn(context);
 
     void open(String id) => selecting
         ? ref.read(selectionProvider.notifier).toggle(id)
@@ -86,12 +90,17 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return Scaffold(
       appBar: selecting
           ? const SelectionAppBar()
-          : AppBar(title: const Text('Extrato')),
+          : StatementAppBar(isStacked: isStacked),
       body: FilteredListLayout(
+        header: isStacked ? const StatementMonth() : null,
         list: switch (data) {
+          AsyncValue(hasError: true) => const Center(
+            child: Text('Não foi possível carregar os lançamentos.'),
+          ),
           AsyncValue(:final value?) when value.groups.isEmpty =>
-            const _EmptyList(),
+            value.month == month ? const _EmptyList() : const SizedBox.shrink(),
           AsyncValue(:final value?) => ListView(
+            key: ValueKey(value.month),
             padding: EdgeInsets.only(
               bottom: 24 + MediaQuery.paddingOf(context).bottom,
             ),
@@ -130,9 +139,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   ),
               ],
             ],
-          ),
-          AsyncError() => const Center(
-            child: Text('Não foi possível carregar os lançamentos.'),
           ),
           _ => const Center(child: CircularProgressIndicator()),
         },

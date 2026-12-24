@@ -8,31 +8,8 @@ import '../../categories/application/categories_provider.dart';
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../months/application/month_status_service.dart';
+import '../../months/application/selected_month_provider.dart';
 import '../../settings/application/settings_providers.dart';
-
-/// Mês mostrado no Início. Não passa do mês corrente.
-class SelectedMonth extends Notifier<YearMonth> {
-  YearMonth get _current => YearMonth.of(ref.read(clockProvider)());
-
-  @override
-  YearMonth build() => _current;
-
-  bool get canGoNext => state.isBefore(_current);
-
-  void previous() => state = state.previous;
-
-  void next() {
-    if (canGoNext) state = state.next;
-  }
-
-  /// Depois de confirmar um lote, o Início abre no mês dele (T05).
-  void show(YearMonth month) =>
-      state = month.isAfter(_current) ? _current : month;
-}
-
-final selectedMonthProvider = NotifierProvider<SelectedMonth, YearMonth>(
-  SelectedMonth.new,
-);
 
 /// Lançamentos com competência no mês, como o domínio enxerga (R1). Quem
 /// decide o que conta é `summarizeMonth`.
@@ -81,60 +58,57 @@ class HomeData {
   bool get hasTracked => tracked.lines.isNotEmpty;
 }
 
-final homeDataProvider = FutureProvider.autoDispose.family<HomeData, YearMonth>(
-  (ref, month) async {
-    final entries = await ref.watch(monthLedgerProvider(month).future);
-    final previousEntries = await ref.watch(
-      monthLedgerProvider(month.previous).future,
-    );
-    // Arquivadas entram para mostrar o nome do que já foi lançado nelas.
-    final categories = await ref.watch(allCategoriesProvider.future);
-    final accounts = await ref.watch(allAccountsProvider.future);
-    final budgets = await ref.watch(budgetsProvider.future);
-    final settings = await ref.watch(settingsProvider.future);
-    final completeness = await ref.watch(
-      monthCompletenessProvider(month).future,
-    );
-    final previousCompleteness = await ref.watch(
-      monthCompletenessProvider(month.previous).future,
-    );
+final homeDataProvider = FutureProvider.autoDispose<HomeData>((ref) async {
+  final month = ref.watch(selectedMonthProvider);
+  final entries = await ref.watch(monthLedgerProvider(month).future);
+  final previousEntries = await ref.watch(
+    monthLedgerProvider(month.previous).future,
+  );
+  // Arquivadas entram para mostrar o nome do que já foi lançado nelas.
+  final categories = await ref.watch(allCategoriesProvider.future);
+  final accounts = await ref.watch(allAccountsProvider.future);
+  final budgets = await ref.watch(budgetsProvider.future);
+  final settings = await ref.watch(settingsProvider.future);
+  final completeness = await ref.watch(monthCompletenessProvider(month).future);
+  final previousCompleteness = await ref.watch(
+    monthCompletenessProvider(month.previous).future,
+  );
 
-    final summary = summarizeMonth(month, entries);
-    final today = ref.read(clockProvider)();
-    return HomeData(
-      month: month,
-      summary: summary,
-      tracked: trackedOverview(
-        month,
-        entries: entries,
-        trackedCategoryIds: [
-          for (final c in categories)
-            if (c.tracked && !c.archived && c.nature == CategoryNature.expense)
-              c.id,
-        ],
-        budgets: budgets,
-        referenceIncomeCents: settings.referenceIncomeCents,
+  final summary = summarizeMonth(month, entries);
+  final today = ref.read(clockProvider)();
+  return HomeData(
+    month: month,
+    summary: summary,
+    tracked: trackedOverview(
+      month,
+      entries: entries,
+      trackedCategoryIds: [
+        for (final c in categories)
+          if (c.tracked && !c.archived && c.nature == CategoryNature.expense)
+            c.id,
+      ],
+      budgets: budgets,
+      referenceIncomeCents: settings.referenceIncomeCents,
+    ),
+    completeness: completeness,
+    changePercent: spendingChangePercent(
+      summary,
+      summarizeMonth(month.previous, previousEntries),
+      bothComplete:
+          completeness.status == MonthStatus.complete &&
+          previousCompleteness.status == MonthStatus.complete,
+    ),
+    categories: {for (final c in categories) c.id: c},
+    accounts: {for (final a in accounts) a.id: a},
+    pace: (
+      curve: dailyCumulativeSpend(month, entries, today: today),
+      previousCurve: dailyCumulativeSpend(
+        month.previous,
+        previousEntries,
+        today: today,
       ),
-      completeness: completeness,
-      changePercent: spendingChangePercent(
-        summary,
-        summarizeMonth(month.previous, previousEntries),
-        bothComplete:
-            completeness.status == MonthStatus.complete &&
-            previousCompleteness.status == MonthStatus.complete,
-      ),
-      categories: {for (final c in categories) c.id: c},
-      accounts: {for (final a in accounts) a.id: a},
-      pace: (
-        curve: dailyCumulativeSpend(month, entries, today: today),
-        previousCurve: dailyCumulativeSpend(
-          month.previous,
-          previousEntries,
-          today: today,
-        ),
-        projectedCents: projectMonthEnd(month, entries, today: today),
-        todayDay: month == YearMonth.of(today) ? today.day : null,
-      ),
-    );
-  },
-);
+      projectedCents: projectMonthEnd(month, entries, today: today),
+      todayDay: month == YearMonth.of(today) ? today.day : null,
+    ),
+  );
+});

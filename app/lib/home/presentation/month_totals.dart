@@ -1,6 +1,7 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../theme/animated_money.dart';
 import '../../theme/tokens.dart';
 
 class MonthTotals extends StatelessWidget {
@@ -18,16 +19,19 @@ class MonthTotals extends StatelessWidget {
         Expanded(
           child: _Figure(
             'Entradas',
-            formatBrl(summary.incomeCents, signed: true, discreet: discreet),
+            summary.incomeCents,
             c.positive,
+            signed: true,
+            discreet: discreet,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _Figure(
             'Saldo',
-            formatBrl(summary.balanceCents, discreet: discreet),
+            summary.balanceCents,
             !discreet && summary.balanceCents < 0 ? c.danger : c.text,
+            discreet: discreet,
           ),
         ),
       ],
@@ -36,11 +40,19 @@ class MonthTotals extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure(this.label, this.value, this.color);
+  const _Figure(
+    this.label,
+    this.cents,
+    this.color, {
+    required this.discreet,
+    this.signed = false,
+  });
 
   final String label;
-  final String value;
+  final int cents;
   final Color color;
+  final bool discreet;
+  final bool signed;
 
   @override
   Widget build(BuildContext context) {
@@ -55,8 +67,10 @@ class _Figure extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(
-            value,
+          child: AnimatedMoney(
+            cents,
+            signed: signed,
+            discreet: discreet,
             style: text.headlineSmall!.copyWith(
               fontSize: 18,
               height: 24 / 18,

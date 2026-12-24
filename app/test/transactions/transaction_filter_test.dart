@@ -43,7 +43,7 @@ List<String> ids(List<DayGroup> groups) => [
 ];
 
 void main() {
-  final all = TransactionFilter(month: oct);
+  const all = TransactionFilter();
 
   test('agrupa por dia com o total que conta', () {
     final groups = filterAndGroup(

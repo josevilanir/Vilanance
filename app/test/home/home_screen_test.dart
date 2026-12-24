@@ -11,6 +11,7 @@ import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/home/application/home_providers.dart';
 import 'package:vilanance/home/presentation/month_header.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/months/application/month_status_service.dart';
@@ -332,6 +333,150 @@ void main() {
     await unmountApp(tester);
   });
 
+  group('troca de mês', () {
+    Future<void> seedTwoMonths() async {
+      await seedF01();
+      await spend('Show', SystemCategory.leisure, 90000, september);
+      await spend('Cinema', SystemCategory.leisure, 5000, testToday);
+    }
+
+    final hero = find.descendant(
+      of: find.byKey(const Key('hero-spent')),
+      matching: find.byType(Text),
+    );
+    String shown(WidgetTester tester) => tester.widget<Text>(hero).data!;
+    int centsOf(String text) => int.parse(text.replaceAll(RegExp(r'\D'), ''));
+
+    final completeness = monthCompletenessProvider.overrideWith(
+      (ref, month) => Stream.value(
+        MonthCompleteness(
+          month == YearMonth(2026, 10)
+              ? MonthStatus.inProgress
+              : MonthStatus.complete,
+          const [],
+          accountCount: month == YearMonth(2026, 10) ? 1 : 2,
+        ),
+      ),
+    );
+    Finder text(String value) =>
+        find.byWidgetPredicate((w) => w is Text && w.semanticsLabel == value);
+
+    Future<void> goBackAndReceive(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Mês anterior'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+    }
+
+    testWidgets('sem spinner, com o mês dos dados até os novos chegarem', (
+      tester,
+    ) async {
+      await seedTwoMonths();
+      await pumpApp(tester, db, overrides: [completeness]);
+
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await tester.pump();
+
+      expect(find.text('1/1 extrato'), findsOneWidget);
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.text('Gastos em outubro · em andamento'), findsOneWidget);
+      expect(shown(tester), r'R$ 50,00');
+      await settle(tester);
+      expect(shown(tester), r'R$ 900,00');
+      expect(find.text('Gastos em setembro · completo'), findsOneWidget);
+      expect(find.text('2/2 extratos'), findsOneWidget);
+      await unmountApp(tester);
+    });
+
+    testWidgets('o gasto passa por um valor intermediário e fecha exato', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await seedTwoMonths();
+      await spend(
+        'Teatro',
+        SystemCategory.leisure,
+        30000,
+        DateTime.utc(2026, 8, 10),
+      );
+      await pumpApp(tester, db, overrides: [completeness]);
+
+      await goBackAndReceive(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Gastos em setembro · completo'), findsOneWidget);
+      expect(find.text('+200% vs agosto'), findsOneWidget);
+      expect(centsOf(shown(tester)), inExclusiveRange(5000, 90000));
+      expect(tester.widget<Text>(hero).semanticsLabel, r'R$ 900,00');
+      final balance = tester.widget<Text>(text(r'-R$ 900,00'));
+      expect(centsOf(balance.data!), inExclusiveRange(5000, 90000));
+      await tester.pumpAndSettle();
+      expect(shown(tester), r'R$ 900,00');
+      expect(tester.widget<Text>(text(r'-R$ 900,00')).data, r'-R$ 900,00');
+      handle.dispose();
+      await unmountApp(tester);
+    });
+
+    testWidgets('com animações desligadas o número troca de uma vez', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await seedTwoMonths();
+      await pumpApp(tester, db);
+
+      await goBackAndReceive(tester);
+
+      expect(shown(tester), r'R$ 900,00');
+      await unmountApp(tester);
+    });
+
+    testWidgets('no modo discreto nada é contado', (tester) async {
+      await seedTwoMonths();
+      await pumpApp(tester, db);
+      await tester.tap(find.byTooltip('Ocultar valores'));
+      await settle(tester);
+
+      await goBackAndReceive(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(shown(tester), r'R$ ••••');
+      expect(find.byType(TweenAnimationBuilder<int>), findsNothing);
+      expect(find.textContaining('900'), findsNothing);
+      await unmountApp(tester);
+    });
+
+    testWidgets('erro no mês novo mostra o erro, não o mês anterior', (
+      tester,
+    ) async {
+      await seedTwoMonths();
+      await pumpApp(
+        tester,
+        db,
+        overrides: [
+          monthLedgerProvider(
+            YearMonth(2026, 8),
+          ).overrideWith((ref) => Stream.error(StateError('falhou'))),
+        ],
+      );
+
+      await tester.tap(find.byTooltip('Mês anterior'));
+      await settle(tester);
+
+      expect(find.text('Não foi possível carregar o mês.'), findsOneWidget);
+      expect(hero, findsNothing);
+
+      await tester.tap(find.byTooltip('Próximo mês'));
+      await settle(tester);
+      expect(shown(tester), r'R$ 50,00');
+      await unmountApp(tester);
+    });
+  });
+
   group('hero e ritmo do mês', () {
     final chart = find.byKey(const Key('pace-chart'));
     final spent = find.byKey(const Key('hero-spent'));
@@ -448,10 +593,7 @@ void main() {
         expect(find.text('Setembro 2025'), findsOneWidget);
         expect(tester.takeException(), isNull);
         final pill = tester.getRect(
-          find.ancestor(
-            of: find.text('4/4'),
-            matching: find.byType(InkWell),
-          ),
+          find.ancestor(of: find.text('4/4'), matching: find.byType(InkWell)),
         );
         final eye = tester.getRect(find.byTooltip('Ocultar valores'));
         expect(pill.height, greaterThanOrEqualTo(44));

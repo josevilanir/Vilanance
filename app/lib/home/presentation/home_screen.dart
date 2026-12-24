@@ -18,13 +18,15 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final month = ref.watch(selectedMonthProvider);
-    final data = ref.watch(homeDataProvider(month));
+    final data = ref.watch(homeDataProvider);
     final discreet = ref.watch(discreetModeProvider);
 
     return Scaffold(
-      appBar: const HomeAppBar(),
+      appBar: HomeAppBar(shownMonth: data.hasError ? null : data.value?.month),
       body: switch (data) {
+        AsyncValue(hasError: true) => const Center(
+          child: Text('Não foi possível carregar o mês.'),
+        ),
         AsyncValue(:final value?) => ListView(
           padding: EdgeInsets.only(
             bottom: 32 + MediaQuery.paddingOf(context).bottom,
@@ -43,9 +45,6 @@ class HomeScreen extends ConsumerWidget {
               SpendByAccount(data: value, discreet: discreet),
             ],
           ],
-        ),
-        AsyncError() => const Center(
-          child: Text('Não foi possível carregar o mês.'),
         ),
         _ => const Center(child: CircularProgressIndicator()),
       },

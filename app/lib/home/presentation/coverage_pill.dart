@@ -1,3 +1,4 @@
+import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,10 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../months/application/month_status_service.dart';
 import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
-import '../application/home_providers.dart';
 
 class CoveragePill extends ConsumerWidget {
-  const CoveragePill({super.key});
+  const CoveragePill({required this.month, super.key});
+
+  final YearMonth month;
 
   static const _targetSize = 44.0;
   static const _height = 32.0;
@@ -18,7 +20,6 @@ class CoveragePill extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final month = ref.watch(selectedMonthProvider);
     final completeness = ref.watch(monthCompletenessProvider(month)).value;
     final total = completeness?.accountCount ?? 0;
     if (completeness == null || total == 0) return const SizedBox.shrink();

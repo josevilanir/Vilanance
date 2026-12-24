@@ -7,20 +7,23 @@ import 'search_field.dart';
 
 /// T03: busca e chips de filtro, no topo da lista.
 class FilterBar extends StatelessWidget {
-  const FilterBar({super.key});
+  const FilterBar({this.header, super.key});
+
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) =>
-      const Column(children: [SearchField(), FilterChips()]);
+      Column(children: [?header, const SearchField(), const FilterChips()]);
 }
 
 /// A [FilterBar] sobre a lista. Os chips quebram a linha, então a altura da
 /// barra varia: com fonte grande ou teclado aberto, ela para na metade da tela
 /// e rola sozinha, e a lista nunca some.
 class FilteredListLayout extends StatelessWidget {
-  const FilteredListLayout({required this.list, super.key});
+  const FilteredListLayout({required this.list, this.header, super.key});
 
   final Widget list;
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -33,7 +36,7 @@ class FilteredListLayout extends StatelessWidget {
                 max(0, box.maxHeight - MediaQuery.paddingOf(context).bottom) /
                 2,
           ),
-          child: const SingleChildScrollView(child: FilterBar()),
+          child: SingleChildScrollView(child: FilterBar(header: header)),
         ),
         const SizedBox(height: 8),
         Expanded(child: list),

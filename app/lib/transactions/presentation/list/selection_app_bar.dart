@@ -14,7 +14,7 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const SelectionAppBar({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,7 +91,6 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
     }
 
     return AppBar(
-      toolbarHeight: 64,
       backgroundColor: c.surface1,
       leading: IconButton(
         tooltip: 'Cancelar seleção',

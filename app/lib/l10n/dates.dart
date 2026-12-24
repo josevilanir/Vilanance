@@ -27,10 +27,6 @@ String monthName(YearMonth m) => DateFormat('MMMM', _locale).format(m.firstDay);
 String monthShort(YearMonth m) =>
     DateFormat('MMM', _locale).format(m.firstDay).replaceAll('.', '');
 
-/// "Out 2026"
-String monthShortTitle(YearMonth m) =>
-    _capitalize('${monthShort(m)} ${m.firstDay.year}');
-
 /// "12/10"
 String dayMonth(DateTime d) => DateFormat('dd/MM', _locale).format(d);
 

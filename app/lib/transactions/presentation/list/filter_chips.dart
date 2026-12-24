@@ -1,12 +1,9 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../accounts/application/accounts_provider.dart';
 import '../../../categories/application/categories_provider.dart';
 import '../../../database/app_database.dart';
-import '../../../database/database_provider.dart';
-import '../../../l10n/dates.dart';
 import '../../../theme/choice_sheet.dart';
 import '../../../theme/category_badge.dart';
 import '../../application/transactions_list_providers.dart';
@@ -16,8 +13,6 @@ import 'more_filters_chip.dart';
 /// limitada, os chips ocupam no máximo duas linhas com a fonte padrão.
 const _maxLabelWidth = 120.0;
 
-/// T03: mês, conta e categoria à vista; tipo, origem e conciliação em
-/// [MoreFiltersChip]. Cada chip abre uma lista; a primeira opção limpa o filtro.
 class FilterChips extends ConsumerWidget {
   const FilterChips({super.key});
 
@@ -28,30 +23,25 @@ class FilterChips extends ConsumerWidget {
     final accounts = ref.watch(accountsProvider).value ?? const <AccountRow>[];
     final categories =
         ref.watch(categoriesProvider).value ?? const <CategoryRow>[];
-    final current = YearMonth.of(ref.watch(clockProvider)());
-    final months = [for (var i = 0; i < 12; i++) current.addMonths(-i)];
 
     Widget chip<T>(
       String placeholder,
       T value,
       List<Choice<T>> options,
-      void Function(T) apply, {
-      bool alwaysSelected = false,
-      String? shortLabel,
-    }) {
+      void Function(T) apply,
+    ) {
       final label = options.where((o) => o.value == value).firstOrNull?.label;
       return FilterChip(
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxLabelWidth),
           child: Text(
-            shortLabel ??
-                (value == null ? placeholder : (label ?? placeholder)),
+            value == null ? placeholder : (label ?? placeholder),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
         showCheckmark: false,
-        selected: alwaysSelected || value != null,
+        selected: value != null,
         onSelected: (_) async {
           final picked = await showChoiceSheet<T>(
             context,
@@ -71,17 +61,6 @@ class FilterChips extends ConsumerWidget {
       child: Wrap(
         spacing: 8,
         children: [
-          chip<YearMonth>(
-            'Mês',
-            filter.month,
-            [
-              for (final m in months)
-                (value: m, label: monthTitle(m), leading: null),
-            ],
-            set.setMonth,
-            alwaysSelected: true,
-            shortLabel: monthShortTitle(filter.month),
-          ),
           chip<String?>('Conta', filter.accountId, [
             (value: null, label: 'Todas as contas', leading: null),
             for (final a in accounts)

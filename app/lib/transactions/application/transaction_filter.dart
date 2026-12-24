@@ -25,7 +25,6 @@ enum ReconciliationFilter {
 @immutable
 class TransactionFilter {
   const TransactionFilter({
-    required this.month,
     this.query = '',
     this.accountId,
     this.categoryId,
@@ -34,7 +33,6 @@ class TransactionFilter {
     this.reconciliation,
   });
 
-  final YearMonth month;
   final String query;
   final String? accountId;
   final String? categoryId;
@@ -51,7 +49,6 @@ class TransactionFilter {
       reconciliation != null;
 
   TransactionFilter copyWith({
-    YearMonth? month,
     String? query,
     String? Function()? accountId,
     String? Function()? categoryId,
@@ -59,7 +56,6 @@ class TransactionFilter {
     TransactionOrigin? Function()? origin,
     ReconciliationFilter? Function()? reconciliation,
   }) => TransactionFilter(
-    month: month ?? this.month,
     query: query ?? this.query,
     accountId: accountId != null ? accountId() : this.accountId,
     categoryId: categoryId != null ? categoryId() : this.categoryId,

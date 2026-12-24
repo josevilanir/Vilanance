@@ -6,6 +6,7 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/transactions/application/transactions_list_providers.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -134,7 +135,7 @@ void main() {
       await openTransactions(tester);
 
       expect(tester.getTopLeft(find.byType(FilterChip).first).dx, 16);
-      expect(chip('Mês'), findsNothing, reason: 'o chip mostra o mês em curso');
+      expect(chip('Out 2026'), findsNothing, reason: 'o mês fica no cabeçalho');
       expect(chip('Conta'), findsOneWidget);
       expect(chip('Categoria'), findsOneWidget);
       expect(chip('Mais filtros'), findsOneWidget);
@@ -149,9 +150,7 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('o mês vem curto e o nome comprido não alarga o chip', (
-      tester,
-    ) async {
+    testWidgets('o nome comprido não alarga o chip', (tester) async {
       await AccountsRepository(db).create(
         name: 'Cartão de crédito com um nome bem comprido mesmo',
         institution: Institution.other,
@@ -159,7 +158,6 @@ void main() {
         now: DateTime.utc(2026),
       );
       await openTransactions(tester);
-      expect(chip('Out 2026'), findsOneWidget);
 
       await tapAndSettle(tester, chip('Conta'));
       await tapAndSettle(
@@ -307,10 +305,7 @@ void main() {
       await tester.tap(find.byTooltip('Trocar categoria'));
       await settle(tester);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(
-        find.text('Selecione só gastos ou só entradas'),
-        findsOneWidget,
-      );
+      expect(find.text('Selecione só gastos ou só entradas'), findsOneWidget);
       expect(find.text('2 selecionados'), findsOneWidget);
 
       await tester.tap(find.text('Freela'));
@@ -365,6 +360,55 @@ void main() {
       await unmountApp(tester);
     },
   );
+
+  testWidgets('trocar o mês não passa por spinner nem por lista vazia', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('SEGUNDA, 12 DE OUTUBRO'), findsOneWidget);
+    expect(find.text('Nenhum lançamento encontrado.'), findsNothing);
+    await settle(tester);
+    expect(find.text('SEGUNDA, 12 DE OUTUBRO'), findsNothing);
+    expect(find.text('Nenhum lançamento encontrado.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Próximo mês'));
+    await tester.pump();
+    expect(find.text('Nenhum lançamento encontrado.'), findsNothing);
+    await settle(tester);
+    expect(find.text('Pizza'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('erro ao ler o mês novo mostra o erro, não o mês anterior', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      db,
+      overrides: [
+        monthRowsProvider(
+          YearMonth(2026, 9),
+        ).overrideWith((ref) => Stream.error(StateError('falhou'))),
+      ],
+    );
+    await tester.tap(find.text('Extrato').last);
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+
+    expect(
+      find.text('Não foi possível carregar os lançamentos.'),
+      findsOneWidget,
+    );
+    expect(find.text('Pizza'), findsNothing);
+    await unmountApp(tester);
+  });
 
   testWidgets('tocar numa linha abre o detalhe', (tester) async {
     await openTransactions(tester);
