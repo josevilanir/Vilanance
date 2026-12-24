@@ -283,6 +283,13 @@ void main() {
       await settle(tester);
     }
 
+    Future<void> openDetails(WidgetTester tester) async {
+      final button = find.textContaining('Ver todos os');
+      await see(tester, button);
+      await tester.tap(button);
+      await settle(tester);
+    }
+
     testWidgets('mostra lidos, unidos aos seus e o total de gastos', (
       tester,
     ) async {
@@ -357,6 +364,8 @@ void main() {
       await budget('lazer', SystemCategory.leisure, 12000);
       await budget('comida', SystemCategory.restaurants, 100000);
       await reach(tester, reviewFile);
+      tester.view.physicalSize = const Size(400 * 3, 3000 * 3);
+      await settle(tester);
 
       final cardTop = tester.getTopLeft(find.byType(ReceiptSummaryCard)).dy;
       final impact = find.text('Impacto nos tetos');
@@ -370,8 +379,9 @@ void main() {
       );
       expect(find.textContaining('Restaurantes e Delivery ·'), findsNothing);
 
+      expect(find.text('Outros tetos'), findsNothing);
+      await openDetails(tester);
       final others = find.text('Outros tetos');
-      await see(tester, others);
       expect(others, findsOneWidget);
       final food = find.textContaining('Restaurantes e Delivery ·');
       expect(food, findsOneWidget);
@@ -379,7 +389,8 @@ void main() {
         tester.getTopLeft(food).dy,
         greaterThan(tester.getTopLeft(others).dy),
       );
-      expect(find.textContaining('Lazer ·'), findsNothing);
+      expect(find.textContaining('Lazer ·'), findsOneWidget);
+      expect(find.text('Impacto nos tetos'), findsOneWidget);
       await unmountApp(tester);
     });
 
@@ -390,8 +401,12 @@ void main() {
       await budget('comida', SystemCategory.restaurants, 100000);
       await reach(tester, reviewFile);
       expect(find.text('Impacto nos tetos'), findsNothing);
-      final others = find.text('Outros tetos');
-      await see(tester, others);
+      expect(find.textContaining('Restaurantes e Delivery ·'), findsNothing);
+
+      await openDetails(tester);
+      await see(tester, find.text('Impacto nos tetos'));
+      expect(find.text('Impacto nos tetos'), findsOneWidget);
+      expect(find.text('Outros tetos'), findsNothing);
       expect(find.textContaining('Restaurantes e Delivery ·'), findsOneWidget);
       await unmountApp(tester);
     });

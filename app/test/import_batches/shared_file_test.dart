@@ -42,6 +42,14 @@ Future<List<String>> capturingLogs(Future<void> Function() body) async {
   return logs;
 }
 
+Future<void> expectFileName(WidgetTester tester) async {
+  final open = find.text('Ver o lançamento');
+  await tester.scrollUntilVisible(open, 200);
+  await tester.tap(open);
+  await settle(tester);
+  expect(find.text('compartilhada.csv'), findsOneWidget);
+}
+
 void main() {
   setUpAll(initDateFormats);
 
@@ -66,7 +74,7 @@ void main() {
     files.initialShare = file;
     await pumpApp(tester, db, files: files);
     expect(find.text('Confirmar e fechar período'), findsOneWidget);
-    expect(find.text('compartilhada.csv'), findsOneWidget);
+    await expectFileName(tester);
     await unmountApp(tester);
   });
 
@@ -83,7 +91,7 @@ void main() {
     auth.answer(AuthOutcome.success);
     await settle(tester);
     expect(find.text('Confirmar e fechar período'), findsOneWidget);
-    expect(find.text('compartilhada.csv'), findsOneWidget);
+    await expectFileName(tester);
     await unmountApp(tester);
   });
 
@@ -147,7 +155,7 @@ void main() {
       find.text('Termine ou descarte o recebimento pendente antes de outro.'),
       findsOneWidget,
     );
-    expect(find.text('compartilhada.csv'), findsOneWidget);
+    await expectFileName(tester);
     expect(await db.select(db.importBatches).get(), hasLength(1));
     await unmountApp(tester);
   });
@@ -299,7 +307,7 @@ void main() {
         ),
       );
       expect(find.text(receiveFailed), findsOneWidget);
-      expect(find.text('compartilhada.csv'), findsOneWidget);
+      await expectFileName(tester);
       expect(await db.select(db.importBatches).get(), hasLength(1));
       expectSafeLog(logs, 'SqliteException');
       await unmountApp(tester);

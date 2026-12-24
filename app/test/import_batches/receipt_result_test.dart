@@ -10,6 +10,9 @@ import 'package:vilanance/app.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/import_batches/data/statement_file.dart';
+import 'package:vilanance/import_batches/presentation/not_found_section.dart';
+import 'package:vilanance/import_batches/presentation/pair_tiles.dart';
+import 'package:vilanance/import_batches/presentation/review_tile.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/shell/router.dart';
 
@@ -97,13 +100,25 @@ void main() {
 
   /// Rola a tela até [text] ficar inteiro: tocar num item cortado acerta o
   /// rodapé "Confirmar".
-  Future<void> see(WidgetTester tester, String text) async {
+  Future<void> seeFinder(WidgetTester tester, Finder finder) async {
     await tester.scrollUntilVisible(
-      find.text(text),
+      finder,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(find.text(text));
+    await tester.ensureVisible(finder);
+    await settle(tester);
+  }
+
+  Future<void> see(WidgetTester tester, String text) =>
+      seeFinder(tester, find.text(text));
+
+  Finder reviewTile(String text) =>
+      find.descendant(of: find.byType(ReviewTile), matching: find.text(text));
+
+  Future<void> openDetails(WidgetTester tester) async {
+    await see(tester, 'Ver todos os 4 lançamentos');
+    await tester.tap(find.textContaining('Ver todos os'));
     await settle(tester);
   }
 
@@ -143,10 +158,12 @@ void main() {
       expect(find.text(r'+ R$ 8,00'), findsOneWidget);
       await see(tester, 'Não encontrados na fatura');
       await see(tester, 'Compra online');
-      await see(tester, 'Não lançados · 1');
+      expect(find.text('Não lançados · 1'), findsNothing);
+      expect(find.text('Unidos automaticamente · 1'), findsNothing);
       expect(find.textContaining('Você não tinha lançado'), findsNothing);
-      await tester.tap(find.text('Não lançados · 1'));
-      await settle(tester);
+
+      await openDetails(tester);
+      await see(tester, 'Não lançados · 1');
       await see(
         tester,
         'Você não tinha lançado este gasto de Restaurantes e Delivery',
@@ -221,13 +238,131 @@ void main() {
 
     testWidgets('R11.10 "Separar" um par automático', (tester) async {
       await reachResult(tester, reconcileFile);
+      await openDetails(tester);
       await see(tester, 'Unidos automaticamente · 1');
-      await tester.tap(find.text('Unidos automaticamente · 1'));
-      await settle(tester);
       await see(tester, 'Separar');
       await tester.tap(find.text('Separar'));
       await settle(tester);
       expect((await importedPairedWith('cinema')).pairDeclined, isTrue);
+      expect(find.text('Ocultar detalhes'), findsOneWidget);
+      await unmountApp(tester);
+    });
+  });
+
+  group('T05 detalhes abertos e vínculos na tela real', () {
+    setUp(
+      () => seed({
+        'cinema': ('Cinema', 3750, 4),
+        'bar': ('Bar do Zé', 8000, 12),
+        'online': ('Compra online', 15000, 10),
+        'presente': ('Presente', 90000, 15),
+      }),
+    );
+
+    Future<void> link(
+      WidgetTester tester,
+      String manualName,
+      String bank,
+    ) async {
+      await see(tester, manualName);
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(manualName),
+            matching: find.byType(NotFoundTile),
+          ),
+          matching: find.text('Vincular'),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text((await imported(bank)).cleanDescription),
+        ),
+      );
+      await settle(tester);
+    }
+
+    Future<List<TransactionRow>> pairedWith(String manualId) => (db.select(
+      db.transactions,
+    )..where((t) => t.reconciledWithId.equals(manualId))).get();
+
+    testWidgets('R11.13 vincular mostra o par com a diferença fora dos '
+        'detalhes e desfazer devolve o manual', (tester) async {
+      await reachResult(tester, reconcileFile);
+      expect(find.text('Vinculados por você'), findsNothing);
+      await link(tester, 'Compra online', 'Uber *Trip');
+
+      await see(tester, 'Vinculados por você');
+      expect(find.text('Ocultar detalhes'), findsNothing);
+      expect(find.text('Lançado R\$ 150,00 em 10/10'), findsOneWidget);
+      expect(find.text('− R\$ 125,00'), findsOneWidget);
+      expect(find.text('Compra online'), findsOneWidget);
+      expect((await importedPairedWith('online')).pairKind, PairKind.linked);
+
+      await see(tester, 'Desfazer vínculo');
+      await tester.tap(find.text('Desfazer vínculo'));
+      await settle(tester);
+
+      expect(find.text('Vinculados por você'), findsNothing);
+      expect(find.text('Desfazer vínculo'), findsNothing);
+      await see(tester, 'Compra online');
+      expect(await pairedWith('online'), isEmpty);
+      expect(
+        (await row('online'))!.reconciliationStatus,
+        ReconciliationStatus.awaiting,
+      );
+      await unmountApp(tester);
+    });
+
+    testWidgets('T05 vincular com os detalhes abertos não os fecha', (
+      tester,
+    ) async {
+      await reachResult(tester, reconcileFile);
+      tester.view.physicalSize = const Size(400 * 3, 3000 * 3);
+      await settle(tester);
+      await openDetails(tester);
+      expect(find.text('Ocultar detalhes'), findsOneWidget);
+
+      await link(tester, 'Compra online', 'Uber *Trip');
+
+      await see(tester, 'Vinculados por você');
+      await see(tester, 'Ocultar detalhes');
+      await see(tester, 'Detalhes da leitura');
+      await unmountApp(tester);
+    });
+
+    testWidgets('R11.13 com dois vínculos, desfaz o primeiro e depois o '
+        'segundo', (tester) async {
+      await reachResult(tester, reconcileFile);
+      await link(tester, 'Compra online', 'Uber *Trip');
+      await link(tester, 'Presente', 'Ifd*Ifood');
+
+      await see(tester, 'Vinculados por você');
+      expect(find.text('Desfazer vínculo'), findsNWidgets(2));
+      expect((await importedPairedWith('online')).pairKind, PairKind.linked);
+      expect((await importedPairedWith('presente')).pairKind, PairKind.linked);
+
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Compra online'),
+            matching: find.byType(LinkedPairCard),
+          ),
+          matching: find.text('Desfazer vínculo'),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Desfazer vínculo'), findsOneWidget);
+      expect(await pairedWith('online'), isEmpty);
+      expect(await pairedWith('presente'), hasLength(1));
+
+      await tester.tap(find.text('Desfazer vínculo'));
+      await settle(tester);
+      expect(find.text('Desfazer vínculo'), findsNothing);
+      expect(find.text('Vinculados por você'), findsNothing);
+      expect(await pairedWith('presente'), isEmpty);
       await unmountApp(tester);
     });
   });
@@ -246,23 +381,64 @@ void main() {
         expect(find.text('Padaria Sao Jose'), findsOneWidget);
         expect(find.text('iFood'), findsNothing);
 
+        expect(find.text('Novos sem pendência · 1'), findsNothing);
+
+        await openDetails(tester);
         await see(tester, 'Novos sem pendência · 1');
-        await tester.tap(find.text('Novos sem pendência · 1'));
-        await settle(tester);
-        await see(tester, 'iFood');
+        await seeFinder(tester, reviewTile('iFood'));
         await unmountApp(tester);
       },
     );
 
     testWidgets('R5.4 desmarcar tira o item do lote', (tester) async {
       await reachResult(tester, reviewFile);
-      await see(tester, 'Novos sem pendência · 1');
-      await tester.tap(find.text('Novos sem pendência · 1'));
-      await settle(tester);
-      await see(tester, 'iFood');
+      await openDetails(tester);
+      await seeFinder(tester, reviewTile('iFood'));
       await tester.tap(find.byType(Checkbox).last);
       await settle(tester);
       expect((await imported('Ifd*Ifood')).includedInBatch, isFalse);
+      await unmountApp(tester);
+    });
+
+    testWidgets('T05 uma decisão com os detalhes abertos não os fecha nem '
+        'perde a rolagem', (tester) async {
+      await reachResult(tester, reviewFile);
+      await openDetails(tester);
+      await seeFinder(tester, reviewTile('iFood'));
+      double offset() => tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+      final before = offset();
+      expect(before, greaterThan(0));
+
+      await tester.tap(find.byType(Checkbox).last);
+      await settle(tester);
+
+      expect((await imported('Ifd*Ifood')).includedInBatch, isFalse);
+      expect(find.text('Ocultar detalhes'), findsOneWidget);
+      expect(reviewTile('iFood'), findsOneWidget);
+      expect(offset(), before);
+      await unmountApp(tester);
+    });
+
+    testWidgets('T05 rolar até o topo e voltar não fecha os detalhes', (
+      tester,
+    ) async {
+      await reachResult(tester, reconcileFile);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(400 * 3, 420 * 3);
+      await settle(tester);
+      await openDetails(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(0);
+      await settle(tester);
+      expect(find.text('Ocultar detalhes', skipOffstage: false), findsNothing);
+
+      await see(tester, 'Ocultar detalhes');
       await unmountApp(tester);
     });
 
@@ -287,6 +463,8 @@ void main() {
       tester,
     ) async {
       await reachResult(tester, reviewFile);
+      expect(find.text('Esqueceu algo? Adicionar lançamento'), findsNothing);
+      await openDetails(tester);
       await see(tester, 'Esqueceu algo? Adicionar lançamento');
       await tester.tap(find.text('Esqueceu algo? Adicionar lançamento'));
       await settle(tester);
@@ -306,6 +484,7 @@ void main() {
       expect(added.recordStatus, RecordStatus.staging);
       expect(added.amountCents, -4500);
       await see(tester, 'Adicionados agora');
+      expect(find.text('Ocultar detalhes'), findsOneWidget);
       await unmountApp(tester);
     });
 
@@ -315,6 +494,8 @@ void main() {
       await reachResult(tester, reviewFile);
       expect(find.text('4 lançamentos'), findsOneWidget);
       expect(find.text('2 unidos aos seus'), findsOneWidget);
+      expect(find.text('1 ajuste de valor'), findsNothing);
+      await openDetails(tester);
       await see(tester, '1 ajuste de valor');
       expect(find.text(r'+ R$ 8,00'), findsWidgets);
       await see(tester, '1 sem categoria vão para “Outros”');
@@ -327,10 +508,8 @@ void main() {
       tester,
     ) async {
       await reachResult(tester, reviewFile);
-      await see(tester, 'Novos sem pendência · 1');
-      await tester.tap(find.text('Novos sem pendência · 1'));
-      await settle(tester);
-      await see(tester, 'iFood');
+      await openDetails(tester);
+      await seeFinder(tester, reviewTile('iFood'));
       await tester.tap(find.byType(Checkbox).last);
       await settle(tester);
       await see(tester, '1 descartado');

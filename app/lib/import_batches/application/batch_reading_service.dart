@@ -39,6 +39,10 @@ class BatchReading {
   final List<IgnoredLineView> ignored;
 
   bool get isCard => account?.kind == AccountKind.creditCard;
+
+  int? get totalDifferenceCents => isCard && printedTotalCents != null
+      ? printedTotalCents! - readTotalCents
+      : null;
 }
 
 class BatchReadingService {

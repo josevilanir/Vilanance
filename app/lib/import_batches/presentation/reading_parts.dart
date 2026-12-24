@@ -1,8 +1,12 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../database/app_database.dart';
+import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
 import '../application/batch_reading_service.dart';
+import '../application/receipt_providers.dart';
 
 /// Linha "rótulo · valor · ação" dos detalhes da leitura.
 class InfoRow extends StatelessWidget {
@@ -41,6 +45,34 @@ class InfoRow extends StatelessWidget {
   }
 }
 
+class TotalMismatchWarning extends ConsumerWidget {
+  const TotalMismatchWarning({required this.batch, super.key});
+
+  final ImportBatchRow batch;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final difference = ref
+        .watch(batchReadingProvider(batch.id))
+        .value
+        ?.totalDifferenceCents;
+    if (difference == null || difference == 0) return const SizedBox.shrink();
+    final discreet = ref.watch(discreetModeProvider);
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(
+        discreet
+            ? 'Total da fatura com diferença'
+            : 'Total da fatura com diferença de ${formatBrl(difference.abs())}',
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium!.copyWith(color: c.warning),
+      ),
+    );
+  }
+}
+
 /// Conferência do total lido com o total impresso na fatura.
 class TotalCheck extends StatelessWidget {
   const TotalCheck({required this.reading, required this.onEdit, super.key});
@@ -53,9 +85,7 @@ class TotalCheck extends StatelessWidget {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     final printed = reading.printedTotalCents;
-    final difference = printed == null
-        ? null
-        : printed - reading.readTotalCents;
+    final difference = reading.totalDifferenceCents;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),

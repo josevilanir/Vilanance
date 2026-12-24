@@ -1,4 +1,3 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,16 +6,14 @@ import '../../database/app_database.dart';
 import '../../l10n/dates.dart';
 import '../../theme/choice_sheet.dart';
 import '../../theme/input_dialogs.dart';
+import '../../theme/components.dart';
 import '../../theme/money_input.dart';
-import '../../theme/tokens.dart';
 import '../application/batch_reading_service.dart';
 import '../application/receive_service.dart';
 import '../application/receipt_providers.dart';
 import 'reading_parts.dart';
+import 'receipt_sections.dart';
 
-/// Recolhido: a conta lida, o período, as linhas ignoradas (R4.5) e a
-/// conferência do total da fatura. Quem precisa trocar a conta ou conferir o
-/// total abre; quem não precisa nem vê.
 class ReadingDetails extends ConsumerWidget {
   const ReadingDetails({required this.batch, super.key});
 
@@ -26,20 +23,11 @@ class ReadingDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final reading = ref.watch(batchReadingProvider(batch.id)).value;
     if (reading == null) return const SizedBox.shrink();
-    final text = Theme.of(context).textTheme;
-    final c = context.colors;
-    final difference = reading.isCard && reading.printedTotalCents != null
-        ? reading.printedTotalCents! - reading.readTotalCents
-        : null;
-    return ExpansionTile(
-      title: const Text('Detalhes da leitura'),
-      subtitle: difference == null || difference == 0
-          ? Text(batch.fileName)
-          : Text(
-              'Total da fatura com diferença de ${formatBrl(difference.abs())}',
-              style: text.bodySmall!.copyWith(color: c.warning),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SectionHeader('Detalhes da leitura'),
+        MutedLine(batch.fileName),
         InfoRow(
           label: 'Conta',
           value: reading.account?.name ?? '—',

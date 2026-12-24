@@ -631,7 +631,7 @@ O resultado tem **duas camadas**. A primeira é sempre visível e traz só o que
    - **Novos para conferir:** importados sem par que estão sem categoria ou marcados como possível duplicata / já existente (R5), com checkbox, descrição limpa e original, chip de categoria e valor.
 4. **Aviso** se o total da fatura não conferir com o do arquivo.
 
-**Atrás de "Ver todos os N lançamentos"**, num botão só, que abre tudo de uma vez:
+**Atrás de "Ver todos os N lançamentos"** (N são os lidos no arquivo), num botão só, que abre tudo de uma vez:
 
 5. **Novos sem pendência** — o resto dos novos, com a mesma lista (checkbox e categoria editáveis, R5.4).
 6. **Unidos automaticamente** (R11.2) — pares com a ação "Separar" (R11.10).

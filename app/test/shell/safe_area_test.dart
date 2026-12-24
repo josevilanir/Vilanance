@@ -214,7 +214,16 @@ void main() {
     );
     await settle(tester);
     await tapAndSettle(tester, find.text('Escolher arquivo'));
-    await tapAndSettle(tester, find.text('Detalhes da leitura'));
+    final button = find.text('Ver o lançamento');
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(button, 200, scrollable: list);
+    await tapAndSettle(tester, button);
+    await tester.scrollUntilVisible(
+      find.text('Ver linhas'),
+      200,
+      scrollable: list,
+    );
+    await settle(tester);
   }
 
   Finder inSheet(Type type) => find.descendant(
@@ -450,12 +459,12 @@ void main() {
       );
       await settle(tester);
       await tapAndSettle(tester, find.text('Escolher arquivo'));
-      expect(find.text('Detalhes da leitura'), findsOneWidget);
+      expect(find.text('Confirmar e fechar período'), findsOneWidget);
 
       await tester.dragFrom(const Offset(2, 400), const Offset(300, 0));
       await settle(tester);
 
-      expect(find.text('Detalhes da leitura'), findsNothing);
+      expect(find.text('Confirmar e fechar período'), findsNothing);
       expect(find.text('Continuar recebimento'), findsOneWidget);
       final batch = await db.select(db.importBatches).getSingle();
       expect(batch.status, BatchStatus.staging);

@@ -1,28 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../categories/application/categories_provider.dart';
+import '../../database/app_database.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../theme/components.dart';
 import '../../theme/tokens.dart';
-
-/// Grupo recolhido: o que está certo e não pede decisão fica a um toque.
-class CollapsedGroup extends StatelessWidget {
-  const CollapsedGroup({
-    required this.title,
-    required this.children,
-    super.key,
-  });
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-    child: ExpansionTile(
-      title: Text(title),
-      childrenPadding: EdgeInsets.zero,
-      children: children,
-    ),
-  );
-}
+import '../application/batch_confirmation_service.dart';
+import 'confirm_parts.dart';
 
 /// Frase de apoio sob o título, em tom discreto.
 class MutedLine extends StatelessWidget {
@@ -40,4 +25,33 @@ class MutedLine extends StatelessWidget {
       ).textTheme.bodyMedium!.copyWith(color: context.colors.textVariant),
     ),
   );
+}
+
+class BudgetsSection extends ConsumerWidget {
+  const BudgetsSection({required this.title, required this.impacts, super.key});
+
+  final String title;
+  final List<BudgetImpact> impacts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (impacts.isEmpty) return const SizedBox.shrink();
+    final discreet = ref.watch(discreetModeProvider);
+    final names = {
+      for (final c in ref.watch(allCategoriesProvider).value ?? <CategoryRow>[])
+        c.id: c.name,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(title),
+        for (final b in impacts)
+          BudgetImpactTile(
+            impact: b,
+            category: names[b.categoryId] ?? '',
+            discreet: discreet,
+          ),
+      ],
+    );
+  }
 }

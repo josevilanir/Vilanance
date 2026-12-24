@@ -30,6 +30,7 @@ class ReceiptResult extends ConsumerStatefulWidget {
 class _ReceiptResultState extends ConsumerState<ReceiptResult> {
   var _reconciling = false;
   var _confirming = false;
+  var _detailsOpen = false;
   Object? _error;
 
   @override
@@ -113,6 +114,8 @@ class _ReceiptResultState extends ConsumerState<ReceiptResult> {
             staged: staged,
             summary: value,
             card: card,
+            detailsOpen: _detailsOpen,
+            onToggleDetails: () => setState(() => _detailsOpen = !_detailsOpen),
           ),
         ),
         ReceiptFooter(

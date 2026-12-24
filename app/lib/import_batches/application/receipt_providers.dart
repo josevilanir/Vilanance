@@ -53,10 +53,19 @@ final confirmationSummaryProvider = FutureProvider.autoDispose
       return ref.watch(batchConfirmationServiceProvider).summary(batchId);
     });
 
+final statementsRevisionProvider = StreamProvider.autoDispose<int>((ref) {
+  var revision = 0;
+  return ref
+      .watch(statementsRepositoryProvider)
+      .watchStatementInputs()
+      .map((_) => ++revision);
+});
+
 /// Leitura do arquivo: conta, linhas ignoradas e conferência de total.
 final batchReadingProvider = FutureProvider.autoDispose
     .family<BatchReading, String>((ref, batchId) {
       ref
+        ..watch(statementsRevisionProvider)
         ..watch(batchProvider(batchId))
         ..watch(batchRowsProvider(batchId));
       return ref.watch(batchReadingServiceProvider).reading(batchId);

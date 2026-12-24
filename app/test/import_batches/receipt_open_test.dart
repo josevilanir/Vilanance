@@ -10,9 +10,12 @@ import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/import_batches/application/batch_reading_service.dart';
 import 'package:vilanance/import_batches/application/coverage_providers.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
+import 'package:vilanance/import_batches/presentation/receipt_summary_card.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/shell/router.dart';
 
 import '../support/app_fonts.dart';
@@ -24,6 +27,11 @@ final octoberFile = cardCsv([
   '2026-09-26,Ifd*Ifood,45.90',
   '2026-10-04,Cinemark Iguatemi,37.50',
   '2026-10-12,PAG*BARDOZE,88.00',
+]);
+
+final calmFile = cardCsv([
+  '2026-09-26,Ifd*Ifood,45.90',
+  '2026-09-27,Ifd*Ifood,30.00',
 ]);
 
 const confirmLabel = 'Confirmar e fechar período';
@@ -65,12 +73,35 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> see(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(finder);
+    await settle(tester);
+  }
+
+  final detailsButton = find.textContaining('Ver todos os');
+
   Future<void> openDetails(WidgetTester tester) async {
-    await tester.tap(find.text('Detalhes da leitura'));
+    await see(tester, detailsButton);
+    await tester.tap(detailsButton);
     await settle(tester);
   }
 
   Future<ImportBatchRow> batch() => db.select(db.importBatches).getSingle();
+
+  Future<void> setPrintedTotal(WidgetTester tester, int? cents) async {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(VilananceApp)),
+    );
+    await container
+        .read(batchReadingServiceProvider)
+        .setPrintedTotal((await batch()).id, cents);
+    await settle(tester);
+  }
 
   testWidgets('R4.1 escolher o arquivo mostra o resultado, já conciliado', (
     tester,
@@ -83,13 +114,211 @@ void main() {
     expect(find.text('3 lançamentos'), findsOneWidget);
     expect(find.text(r'R$ 171,40 em gastos'), findsOneWidget);
     expect(find.textContaining('aos seus'), findsNothing);
-    expect(
-      find.text('Nenhum lançamento seu para conferir neste período.'),
-      findsOneWidget,
-    );
+    expect(find.text('Ver todos os 3 lançamentos'), findsOneWidget);
     expect(find.text(confirmLabel), findsOneWidget);
     expect((await batch()).reconciledAt, isNotNull);
     await unmountApp(tester);
+  });
+
+  testWidgets('T05 sem pendência a tela é o card, o botão e o Confirmar', (
+    tester,
+  ) async {
+    await card();
+    files.nextPick = calmFile;
+    await openReceipt(tester);
+    await pickFile(tester);
+
+    expect(find.byType(ReceiptSummaryCard), findsOneWidget);
+    expect(find.text('Ver todos os 2 lançamentos'), findsOneWidget);
+    expect(find.text(confirmLabel), findsOneWidget);
+    expect(
+      find.text('Nenhum lançamento seu para conferir neste período.'),
+      findsNothing,
+    );
+    for (final hidden in [
+      'Detalhes da leitura',
+      'Esqueceu algo? Adicionar lançamento',
+      'Depois de confirmar',
+      'Novos sem pendência · 2',
+      'Precisam de confirmação',
+      'Novos para conferir',
+    ]) {
+      expect(find.text(hidden), findsNothing, reason: hidden);
+    }
+    await unmountApp(tester);
+  });
+
+  testWidgets('T05 o botão abre tudo de uma vez e volta a recolher', (
+    tester,
+  ) async {
+    await card();
+    files.nextPick = calmFile;
+    await openReceipt(tester);
+    await pickFile(tester);
+
+    await openDetails(tester);
+    expect(find.text('Ocultar detalhes'), findsOneWidget);
+    expect(find.textContaining('Ver todos os'), findsNothing);
+    for (final shown in [
+      'Novos sem pendência · 2',
+      'Detalhes da leitura',
+      'Esqueceu algo? Adicionar lançamento',
+      'Depois de confirmar',
+    ]) {
+      await see(tester, find.text(shown));
+      expect(find.text(shown), findsOneWidget, reason: shown);
+    }
+
+    await see(tester, find.text('Ocultar detalhes'));
+    await tester.tap(find.text('Ocultar detalhes'));
+    await settle(tester);
+    expect(find.text('Ver todos os 2 lançamentos'), findsOneWidget);
+    expect(find.text('Detalhes da leitura'), findsNothing);
+    expect(find.text('Depois de confirmar'), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T05 um lançamento só diz "Ver o lançamento"', (tester) async {
+    await card();
+    files.nextPick = cardCsv(['2026-10-04,Cinemark Iguatemi,37.50']);
+    await openReceipt(tester);
+    await pickFile(tester);
+    expect(find.text('Ver o lançamento'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T05 o botão é botão, diz se está aberto e tem 48 dp', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await card();
+    await openReceipt(tester);
+    await pickFile(tester);
+
+    final closed = find.ancestor(
+      of: find.text('Ver todos os 3 lançamentos'),
+      matching: find.byType(MergeSemantics),
+    );
+    expect(
+      tester.getSemantics(closed.first),
+      isSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: false,
+      ),
+    );
+    expect(tester.getSize(closed.first).height, greaterThanOrEqualTo(48));
+
+    await openDetails(tester);
+    final open = find.ancestor(
+      of: find.text('Ocultar detalhes'),
+      matching: find.byType(MergeSemantics),
+    );
+    expect(
+      tester.getSemantics(open.first),
+      isSemantics(
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: true,
+      ),
+    );
+    handle.dispose();
+    await unmountApp(tester);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T05 o botão é legível em 320 dp a ${scale}x', (tester) async {
+      await card();
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openReceipt(tester);
+      await pickFile(tester);
+      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+      await settle(tester);
+
+      for (final label in ['Ver todos os 3 lançamentos', 'Ocultar detalhes']) {
+        final text = find.text(label);
+        await see(tester, text);
+        final paragraph = tester.renderObject<RenderParagraph>(text);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+        final word = label.split(' ').last;
+        final start = label.indexOf(word);
+        final boxes = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: start, extentOffset: start + word.length),
+        );
+        expect(boxes.map((b) => b.top.round()).toSet(), hasLength(1));
+        expect(boxes.last.right, lessThanOrEqualTo(paragraph.size.width));
+        expect(tester.takeException(), isNull);
+        if (label != 'Ocultar detalhes') await openDetails(tester);
+      }
+      await unmountApp(tester);
+    });
+  }
+
+  group('T05 total da fatura com diferença', () {
+    const warning = 'Total da fatura com diferença de R\$ 28,60';
+
+    testWidgets('o aviso fica fora dos detalhes e não se repete dentro', (
+      tester,
+    ) async {
+      await card();
+      await openReceipt(tester);
+      await pickFile(tester);
+      tester.view.physicalSize = const Size(400 * 3, 3000 * 3);
+      await settle(tester);
+      expect(
+        find.textContaining('Total da fatura com diferença'),
+        findsNothing,
+      );
+
+      await setPrintedTotal(tester, 20000);
+      await see(tester, find.text(warning));
+      expect(find.text(warning), findsOneWidget);
+      expect(find.text('Conferência de total'), findsNothing);
+
+      await openDetails(tester);
+      await see(tester, find.text('Conferência de total'));
+      expect(find.text('Diferença de R\$ 28,60'), findsOneWidget);
+      await see(tester, find.text(warning));
+      expect(find.text(warning), findsOneWidget);
+
+      await setPrintedTotal(tester, 17140);
+      expect(
+        find.textContaining('Total da fatura com diferença'),
+        findsNothing,
+      );
+
+      await setPrintedTotal(tester, 16000);
+      expect(
+        find.text('Total da fatura com diferença de R\$ 11,40'),
+        findsOneWidget,
+      );
+      await setPrintedTotal(tester, 15000);
+      expect(
+        find.text('Total da fatura com diferença de R\$ 21,40'),
+        findsOneWidget,
+      );
+      await unmountApp(tester);
+    });
+
+    testWidgets('R13.5 no modo discreto o aviso não mostra o valor', (
+      tester,
+    ) async {
+      await card();
+      await SettingsRepository(
+        db,
+      ).update(const AppSettingsCompanion(discreetMode: Value(true)));
+      await openReceipt(tester);
+      await pickFile(tester);
+      await setPrintedTotal(tester, 20000);
+      await see(tester, find.text('Total da fatura com diferença'));
+
+      expect(find.text('Total da fatura com diferença'), findsOneWidget);
+      expect(find.textContaining('28,60'), findsNothing);
+      await unmountApp(tester);
+    });
   });
 
   testWidgets('R4.5 detalhes da leitura: conta, período e linhas lidas', (
@@ -98,9 +327,11 @@ void main() {
     await card();
     await openReceipt(tester);
     await pickFile(tester);
-    expect(find.text('fatura.csv'), findsOneWidget);
+    expect(find.text('fatura.csv'), findsNothing);
 
     await openDetails(tester);
+    await see(tester, find.text('fatura.csv'));
+    expect(find.text('fatura.csv'), findsOneWidget);
     expect(find.text('3 lidos, 0 ignorados'), findsOneWidget);
     expect(find.text('26/09 a 12/10/2026'), findsAtLeastNWidgets(1));
     expect(find.text('Nubank Cartão'), findsOneWidget);
@@ -132,6 +363,9 @@ void main() {
     await pickFile(tester);
     expect(find.text('3 lançamentos'), findsOneWidget);
     expect(find.text('1 unido aos seus'), findsOneWidget);
+    expect(find.text('Unidos automaticamente · 1'), findsNothing);
+    await openDetails(tester);
+    await see(tester, find.text('Unidos automaticamente · 1'));
     expect(find.text('Unidos automaticamente · 1'), findsOneWidget);
     await unmountApp(tester);
   });
@@ -148,6 +382,7 @@ void main() {
       findsOneWidget,
     );
 
+    await see(tester, find.text('Informar'));
     await tester.tap(find.text('Informar'));
     await settle(tester);
     await tester.enterText(
@@ -174,6 +409,7 @@ void main() {
     expect((await batch()).accountId, first);
 
     await openDetails(tester);
+    await see(tester, find.text('Trocar'));
     await tester.tap(find.text('Trocar'));
     await settle(tester);
     await tester.tap(find.text('BB Cartão'));
@@ -183,6 +419,7 @@ void main() {
     expect(b.accountId, other);
     expect(b.reconciledAt, isNotNull);
     expect(find.text(confirmLabel), findsOneWidget);
+    await see(tester, find.text('Ocultar detalhes'));
     await unmountApp(tester);
   });
 
