@@ -28,6 +28,7 @@ export 'src/money/brl_format.dart';
 export 'src/reconciliation/pair_outcome.dart';
 export 'src/reconciliation/reconcile.dart';
 export 'src/reconciliation/reconciliation_models.dart';
+export 'src/shares/shares.dart';
 export 'src/summary/category_shares.dart';
 export 'src/summary/month_summary.dart';
 export 'src/summary/spending_pace.dart';

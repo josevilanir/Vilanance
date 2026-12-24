@@ -1,0 +1,190 @@
+import 'dart:math';
+
+import 'package:meta/meta.dart';
+
+import '../summary/month_summary.dart';
+import '../transactions/transaction_enums.dart';
+
+/// R19.1: a parte de uma pessoa, com o sinal do lançamento.
+@immutable
+class PersonShare {
+  const PersonShare(this.personId, this.amountCents);
+
+  final String personId;
+  final int amountCents;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PersonShare &&
+      other.personId == personId &&
+      other.amountCents == amountCents;
+
+  @override
+  int get hashCode => Object.hash(personId, amountCents);
+
+  @override
+  String toString() => 'PersonShare($personId, $amountCents)';
+}
+
+@immutable
+class ShareEntry {
+  const ShareEntry(this.entry, this.shares);
+
+  final LedgerEntry entry;
+  final List<PersonShare> shares;
+}
+
+/// R19.1.
+List<PersonShare> splitEqually(int amountCents, List<String> personIds) {
+  final people = personIds.toSet().toList();
+  final each = amountCents.abs() ~/ (people.length + 1);
+  if (each == 0) return const [];
+  final signed = amountCents.isNegative ? -each : each;
+  return [for (final id in people) PersonShare(id, signed)];
+}
+
+/// R19.1. Quem grava confere também o tipo do lançamento (R19.3, R19.4).
+bool isValidSplit(int amountCents, List<PersonShare> shares) {
+  final sign = amountCents.sign;
+  final seen = <String>{};
+  var total = 0;
+  for (final s in shares) {
+    if (s.amountCents == 0 || s.amountCents.sign != sign) return false;
+    if (!seen.add(s.personId)) return false;
+    total += s.amountCents.abs();
+  }
+  return total <= amountCents.abs();
+}
+
+/// R19.6, R19.7.
+List<PersonShare> rescaleShares(
+  List<PersonShare> shares, {
+  required int fromCents,
+  required int toCents,
+}) {
+  if (fromCents == 0 || toCents == 0) return const [];
+  final fromMagnitude = fromCents.abs();
+  final toMagnitude = toCents.abs();
+  final scaled = [
+    for (final s in shares)
+      (s.amountCents.abs() * toMagnitude) ~/ fromMagnitude,
+  ];
+  final remainders = [
+    for (final s in shares) (s.amountCents.abs() * toMagnitude) % fromMagnitude,
+  ];
+  final wholeSum = shares.fold<int>(0, (t, s) => t + s.amountCents.abs());
+  if (wholeSum == fromMagnitude) {
+    _giveLeftover(scaled, remainders, toMagnitude - _sum(scaled));
+  }
+  final sign = toCents.sign;
+  return [
+    for (var i = 0; i < shares.length; i++)
+      if (scaled[i] > 0) PersonShare(shares[i].personId, sign * scaled[i]),
+  ];
+}
+
+void _giveLeftover(List<int> scaled, List<int> remainders, int leftover) {
+  final order = List.generate(scaled.length, (i) => i)
+    ..sort((a, b) {
+      final byRemainder = remainders[b].compareTo(remainders[a]);
+      return byRemainder != 0 ? byRemainder : a.compareTo(b);
+    });
+  for (final i in order.take(leftover)) {
+    scaled[i] += 1;
+  }
+}
+
+int _sum(Iterable<int> values) => values.fold(0, (t, v) => t + v);
+
+/// R19.6: parcelas absorvidas (R11.5).
+List<PersonShare> mergeShares(Iterable<List<PersonShare>> lists) {
+  final totals = <String, int>{};
+  for (final list in lists) {
+    for (final s in list) {
+      totals.update(
+        s.personId,
+        (v) => v + s.amountCents,
+        ifAbsent: () => s.amountCents,
+      );
+    }
+  }
+  return [
+    for (final e in totals.entries)
+      if (e.value != 0) PersonShare(e.key, e.value),
+  ];
+}
+
+/// R19.3, R19.4: negativo é crédito da pessoa.
+Map<String, int> owedByPerson(Iterable<ShareEntry> entries) {
+  final owed = <String, int>{};
+  for (final e in entries) {
+    if (sideOf(e.entry) == LedgerSide.excluded) continue;
+    for (final s in e.shares) {
+      owed.update(
+        s.personId,
+        (v) => v - s.amountCents,
+        ifAbsent: () => -s.amountCents,
+      );
+    }
+  }
+  return owed;
+}
+
+/// R19.8: a nova parte da pessoa em cada lançamento que muda.
+Map<String, int> waiveBalance(String personId, Iterable<ShareEntry> entries) {
+  final counted = [
+    for (final e in entries)
+      if (sideOf(e.entry) != LedgerSide.excluded) e,
+  ];
+  var remaining = owedByPerson(counted)[personId] ?? 0;
+  if (remaining <= 0) return const {};
+  final purchases = [
+    for (final e in counted)
+      if (_shareOf(personId, e.shares) case final share when share < 0)
+        (e.entry, share),
+  ]..sort(_newestFirst);
+  final refunded = _refundedByPurchase(personId, counted, purchases);
+  final result = <String, int>{};
+  for (final (entry, share) in purchases) {
+    final cut = min(remaining, -share - (refunded[entry.id] ?? 0));
+    if (cut == 0) continue;
+    result[entry.id] = share + cut;
+    remaining -= cut;
+  }
+  return result;
+}
+
+/// R19.7: quanto de cada compra da pessoa já voltou em estorno do mesmo
+/// estabelecimento. Estorno sem compra conhecida conta como pagamento.
+Map<String, int> _refundedByPurchase(
+  String personId,
+  List<ShareEntry> counted,
+  List<(LedgerEntry, int)> purchases,
+) {
+  final refunded = <String, int>{};
+  for (final refund in counted) {
+    if (refund.entry.type != TransactionType.refund) continue;
+    var left = max(0, _shareOf(personId, refund.shares));
+    for (final (entry, share) in purchases) {
+      if (entry.accountId != refund.entry.accountId ||
+          entry.merchant != refund.entry.merchant ||
+          entry.purchaseDate.isAfter(refund.entry.purchaseDate)) {
+        continue;
+      }
+      final used = min(left, -share - (refunded[entry.id] ?? 0));
+      refunded[entry.id] = (refunded[entry.id] ?? 0) + used;
+      left -= used;
+    }
+  }
+  return refunded;
+}
+
+int _shareOf(String personId, List<PersonShare> shares) =>
+    _sum(shares.where((s) => s.personId == personId).map((s) => s.amountCents));
+
+int _newestFirst((LedgerEntry, int) a, (LedgerEntry, int) b) {
+  final byMonth = b.$1.competence.compareTo(a.$1.competence);
+  if (byMonth != 0) return byMonth;
+  final byDate = b.$1.purchaseDate.compareTo(a.$1.purchaseDate);
+  return byDate != 0 ? byDate : b.$1.id.compareTo(a.$1.id);
+}

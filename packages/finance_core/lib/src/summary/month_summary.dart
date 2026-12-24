@@ -19,6 +19,7 @@ class LedgerEntry {
     this.categoryId,
     this.merchant,
     this.ownTransfer = false,
+    this.othersCents = 0,
   });
 
   final String id;
@@ -39,6 +40,11 @@ class LedgerEntry {
 
   /// R2.2: transferência entre contas próprias, marcada pelo usuário.
   final bool ownTransfer;
+
+  /// R19.2: soma das partes de outras pessoas, com sinal.
+  final int othersCents;
+
+  int get ownCents => amountCents - othersCents;
 }
 
 /// Lado do lançamento na conta do mês (§5.2).
@@ -83,6 +89,7 @@ class MonthSummary {
     required this.spentByAccount,
     required this.spentByMerchant,
     required this.incomeByCategory,
+    this.othersSpentCents = 0,
   });
 
   final YearMonth month;
@@ -97,6 +104,9 @@ class MonthSummary {
   final Map<String, int> spentByMerchant;
   final Map<String?, int> incomeByCategory;
 
+  /// R19.3: quanto dos gastos do mês é de outras pessoas.
+  final int othersSpentCents;
+
   /// R2.3: entradas − gastos.
   int get balanceCents => incomeCents - spentCents;
 
@@ -108,6 +118,7 @@ class MonthSummary {
 MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
   var spent = 0;
   var income = 0;
+  var othersSpent = 0;
   final byCategory = <String?, int>{};
   final byAccount = <String, int>{};
   final byMerchant = <String, int>{};
@@ -116,7 +127,9 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
   for (final e in entries.where((e) => e.competence == month)) {
     switch (sideOf(e)) {
       case LedgerSide.expense:
-        final value = -e.amountCents;
+        othersSpent -= e.othersCents;
+        final value = -e.ownCents;
+        if (value == 0) break;
         spent += value;
         byCategory.update(
           e.categoryId,
@@ -132,11 +145,13 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
           );
         }
       case LedgerSide.income:
-        income += e.amountCents;
+        final value = e.ownCents;
+        if (value == 0) break;
+        income += value;
         incomeByCategory.update(
           e.categoryId,
-          (v) => v + e.amountCents,
-          ifAbsent: () => e.amountCents,
+          (v) => v + value,
+          ifAbsent: () => value,
         );
       case LedgerSide.excluded:
         break;
@@ -150,5 +165,6 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
     spentByAccount: byAccount,
     spentByMerchant: byMerchant,
     incomeByCategory: incomeByCategory,
+    othersSpentCents: othersSpent,
   );
 }

@@ -58,7 +58,7 @@ Dia 1 ─────────── durante o mês ────────�
 2. **Nada conta duas vezes.** A conciliação entre manual e fatura é a regra mais importante do app.
 3. **Os números precisam bater com o banco.** Depois do fechamento, o total do cartão confere com a fatura.
 4. **Lançar em 5 segundos.** Valor, categoria, pronto. O resto tem padrão.
-5. **Nada sai do aparelho na v0.1.** Sem backend, sem sync, sem IA na nuvem.
+5. **Nada sai do aparelho sem a pessoa mandar.** Sem backend, sem sync, sem IA na nuvem: só sai o que a pessoa compartilha ou exporta, depois de ver a prévia (R19.9).
 6. **O app aprende.** Correções de nome e categoria viram regra.
 
 ---
@@ -103,6 +103,8 @@ Dia 1 ─────────── durante o mês ────────�
 | **Aguardando fatura** | Manual feito no cartão ou numa conta que ainda não teve o arquivo recebido cobrindo aquela data. |
 | **Não encontrado** | Manual cuja data está dentro do período de um arquivo recebido, mas sem par nele. |
 | **Não lançado** | Gasto importado numa categoria acompanhada que não tinha lançamento manual (o usuário esqueceu de lançar). |
+| **Parte** | Quanto de um lançamento é de uma pessoa que não é a dona do app (R19). O resto é da dona. |
+| **A receber** | Soma das partes de uma pessoa nos lançamentos que contam, menos o que ela já pagou (R19.3). |
 | **Conta** | Origem de lançamentos: cartão de crédito, conta corrente ou Carteira (dinheiro). |
 | **Carteira** | Conta de sistema para dinheiro em espécie. Nunca recebe arquivo, então nunca concilia. |
 | **Fatura** | Lançamentos de um cartão com fechamento, vencimento e total impresso. |
@@ -164,6 +166,21 @@ Visão conceitual para guiar o modelo de dados. Os nomes de campos são sugestõ
 
 > **Como a conciliação é guardada:** o manual **não é apagado**. Ele fica com `statusConciliação = conciliado`, sai de todas as somas e aponta para o importado. Isso permite desfazer o par ou desfazer o recebimento e restaurar o manual (R11.10, R11.11).
 
+### Pessoa (`Person`)
+| Campo | Descrição |
+|---|---|
+| id, nome | O nome fica só no aparelho (R19.10) |
+| arquivada | Pessoa com partes não se apaga, só se arquiva (R19.11) |
+| criadaEm | — |
+
+### Parte de lançamento (`TransactionShare`)
+| Campo | Descrição |
+|---|---|
+| lançamentoId, pessoaId | Chave dos dois; apagar o lançamento leva as partes dele |
+| valorCentavos | Parte da pessoa no lançamento, com o **mesmo sinal** dele (R19.1): gasto dividido = negativa; Pix recebido ligado à pessoa = positiva, do valor inteiro (R19.4) |
+
+> **Do lançamento para a dona:** o lançamento guarda também `valorDeOutrosCentavos` (padrão 0), a soma das partes. O que é da dona é `valorCentavos − valorDeOutrosCentavos`, e é esse valor que entra nas somas (R19.2). Quem grava as partes grava a soma na mesma transação. O que a pessoa deve é a soma de `−valorCentavos` das partes dela nos lançamentos que contam (R19.3).
+
 ### Fatura, Lote, Grupo de parcelas, Regra
 Como antes:
 - **Fatura (`Statement`)**: id, contaId, mêsReferência, dataFechamento, dataVencimento, totalImpresso.
@@ -211,7 +228,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 
 - **R2.1** Pagamento de fatura no extrato só é ignorado se o cartão estiver cadastrado; senão conta como gasto em "Fatura não detalhada".
 - **R2.2** Transferências entre contas próprias são marcadas manualmente e saem das somas.
-- **R2.3** Saldo do mês = entradas − gastos, sem pagamentos de fatura e transferências próprias.
+- **R2.3** Saldo do mês = entradas − gastos, sem pagamentos de fatura e transferências próprias. Gastos e entradas são os da dona: a parte dos outros fica fora (R19.2, R19.4).
 - **R2.4** As entradas do mês também se somam por categoria, na mesma passada do total: a soma das categorias é igual ao total de entradas. Entrada sem categoria aparece como "Sem categoria".
 
 ### 5.3 Categorias acompanhadas
@@ -265,7 +282,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 
 - **R5.1** Mesmo arquivo (mesmo hash) → aviso "Este arquivo já foi recebido em DD/MM", sem criar lote.
 - **R5.2** Impressão digital do lançamento importado: conta + data + valor + descrição normalizada + número da parcela.
-- **R5.3** **Já existe** (mesma impressão digital de um importado confirmado): aparece desmarcado.
+- **R5.3** **Já existe** (mesma impressão digital de um importado confirmado): aparece desmarcado. No BB, a mesma data e hora no texto, com a mesma conta e valor e até 7 dias de distância, também é "Já existe": o app já usou a data do banco (R4.11).
 - **R5.4** **Possível duplicata** (outro importado da mesma conta, mesmo valor, até 1 dia, descrição diferente): aparece marcado; o usuário decide.
 - **R5.5** Deduplicação compara só a mesma conta. A comparação com **manuais** não é deduplicação: é conciliação (R11).
 
@@ -342,7 +359,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R10.1** Um teto mensal por **categoria acompanhada** (R3.3).
 - **R10.2** Tipos: **percentual** das entradas do mês ou **valor fixo**.
-- **R10.3** Base do percentual: entradas confirmadas do mês; sem entradas, a **renda de referência** (T12); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (T12).
+- **R10.3** Base do percentual: entradas confirmadas do mês, sem o Pix ligado a uma pessoa (R19.4); sem entradas, a **renda de referência** (T12); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (T12).
 - **R10.4** Consumo = gasto da categoria no mês pela competência, contando manuais `aguardando`/`naoEncontrado` e importados, **sem duplicar conciliados**.
 - **R10.5** Faixas: **Dentro** até 79% (`positive`) · **Atenção** 80–100% (`warning`) · **Estourado** acima de 100% (`danger`) · **Aguardando** sem base.
 - **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
@@ -362,7 +379,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R13.1** Biometria (ou PIN do aparelho) ao abrir.
 - **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
 - **R13.3** Conteúdo oculto fora do app, por sistema. **Android:** `FLAG_SECURE`, que esconde o conteúdo nos apps recentes e bloqueia capturas. **iOS:** uma cobertura sobre a janela (`PrivacyCover`) esconde o conteúdo no seletor de apps; o sistema não permite bloquear a captura de tela, então ela continua possível.
-- **R13.4** Dados criptografados no aparelho; nada enviado a servidor.
+- **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia.
 - **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado.
 - **R13.6** Apagar todos os dados, com confirmação dupla.
 
@@ -375,6 +392,20 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R20.5** Projeção linear em centavos inteiros: gasto até hoje × dias do mês ÷ dia de hoje, arredondada para o centavo mais próximo e nunca menor que o já lançado no mês.
 - **R20.6** Sem projeção em mês passado, sem gasto ou antes do dia 3.
 - **R20.7** `vs mês anterior` sobrepõe a curva do mês anterior ao selecionado. No modo discreto (R13.5) nenhum valor da curva aparece, nem para leitor de tela.
+
+### 5.15 De quem é essa compra?
+
+- **R19.1** Todo gasto é da pessoa dona do app, salvo marcação. Pode ser de outra pessoa por inteiro ou em parte. A parte de cada pessoa tem o sinal do lançamento, nunca é zero, uma pessoa aparece uma vez só e a soma das partes não passa do valor. Na divisão igual entre a dona e outras pessoas, as partes somam exatamente o total em centavos e a sobra do arredondamento fica com a dona.
+- **R19.2** Só a parte da dona entra em gastos, categorias, estabelecimentos, contas, tetos (R10), gráficos, ritmo (R20) e saldo (R2.3). Compra inteira de outra pessoa não cria linha em categoria nem em estabelecimento. A conferência com o banco, a conciliação, a deduplicação e o total da fatura usam sempre o valor cheio.
+- **R19.3** A parte dos outros vira **a receber**, fora de Entradas. A dívida de uma pessoa é a soma das partes dela com o sinal trocado, só nos lançamentos que contam (§5.2): staging (R4.3), manual conciliado (R11.6), transferência própria (R2.2) e pagamento de fatura ficam fora, mesmo que tenham partes gravadas. Transferência própria e pagamento de fatura não podem ter partes.
+- **R19.4** Entrada ligada a uma pessoa é sempre inteira dela: a parte é o valor todo. Ela abate a dívida, não conta como renda nem entra na base dos tetos percentuais (R10.3). Pagamento parcial deixa saldo; pagamento a mais vira crédito da pessoa (saldo negativo).
+- **R19.5** Parcelas seguintes herdam a marcação. Ao mudar, o app pergunta se vale só para esta ou para esta e as próximas.
+- **R19.6** Ao conciliar (R11), a marcação do manual passa para o importado e o manual guarda a dele. Se o valor mudou (gorjeta), as partes são refeitas na mesma proporção, com arredondamento para baixo e a sobra com a dona. Se a compra era inteira de outras pessoas, continua inteira e soma exato. Parte que chega a zero sai. Parcelas absorvidas (R11.5) somam as partes por pessoa no importado. Desfazer (R11.10, R11.11) restaura o manual com as partes originais.
+- **R19.7** Estorno abate cada parte na mesma proporção: o app propõe as partes do estorno, de sinal contrário, e a pessoa pode ajustar. Estorno maior que a dívida deixa a pessoa com crédito.
+- **R19.8** "Não vou receber" devolve o valor ao gasto da dona, no mês da compra (R1). O pagamento já feito cobre as compras mais antigas; o que falta sai das partes das compras mais novas para as mais antigas, pelo mês de competência. O que já voltou em estorno do mesmo estabelecimento não volta de novo. Com saldo zero ou crédito, não faz nada. Depois dele o saldo da pessoa é exatamente zero.
+- **R19.9** O resumo compartilhado traz só as compras daquela pessoa, nunca o total da fatura nem compras de outros, com prévia antes de enviar. No modo discreto (R13.5), o envio pede para desligá-lo antes.
+- **R19.10** Nomes ficam só no aparelho e no backup cifrado; o arquivo da IA mostra "outra pessoa".
+- **R19.11** Pessoa com partes não se apaga, só se arquiva; apagar todos os dados (R13.6) leva pessoas e partes.
 
 ---
 
