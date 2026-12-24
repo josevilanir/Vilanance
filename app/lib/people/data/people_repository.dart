@@ -48,6 +48,18 @@ class PeopleRepository {
         const PeopleCompanion(archived: Value(true)),
       );
 
+  Future<void> unarchive(String id) =>
+      (_db.update(_db.people)..where((p) => p.id.equals(id))).write(
+        const PeopleCompanion(archived: Value(false)),
+      );
+
+  Future<List<PersonRow>> all() => (_db.select(
+    _db.people,
+  )..orderBy([(p) => OrderingTerm(expression: p.createdAt)])).get();
+
+  Future<PersonRow?> byId(String id) =>
+      (_db.select(_db.people)..where((p) => p.id.equals(id))).getSingleOrNull();
+
   Future<List<TransactionShareRow>> sharesOf(Set<String> transactionIds) =>
       (_db.select(
         _db.transactionShares,
@@ -76,6 +88,40 @@ class PeopleRepository {
         await _insertShares(transactionId, shares);
       });
 
+  Future<Map<String, List<PersonShare>>> sharesByTransaction(
+    Set<String> transactionIds,
+  ) async {
+    final byTransaction = <String, List<PersonShare>>{};
+    for (final r in await sharesOf(transactionIds)) {
+      byTransaction
+          .putIfAbsent(r.transactionId, () => [])
+          .add(PersonShare(r.personId, r.amountCents));
+    }
+    return byTransaction;
+  }
+
+  Stream<List<PersonShare>> watchSharesOf(String transactionId) =>
+      (_db.select(_db.transactionShares)
+            ..where((s) => s.transactionId.equals(transactionId))
+            ..orderBy([(s) => OrderingTerm(expression: s.personId)]))
+          .watch()
+          .map(
+            (rows) => [
+              for (final r in rows) PersonShare(r.personId, r.amountCents),
+            ],
+          );
+
+  /// R19.3: tira as partes e zera `othersCents` juntos.
+  Future<void> removeShares(Set<String> transactionIds) =>
+      _db.transaction(() async {
+        await (_db.delete(
+          _db.transactionShares,
+        )..where((s) => s.transactionId.isIn(transactionIds))).go();
+        await (_db.update(_db.transactions)
+              ..where((t) => t.id.isIn(transactionIds)))
+            .write(const TransactionsCompanion(othersCents: Value(0)));
+      });
+
   /// Desfazer a exclusão: devolve as partes lidas antes de apagar, depois que
   /// o lançamento voltou. `othersCents` é refeito pela soma.
   Future<void> restoreShares(List<TransactionShareRow> rows) =>
@@ -93,6 +139,8 @@ class PeopleRepository {
 
   /// R19.3: todo lançamento que tem partes, com as partes. Staging e
   /// conciliado vêm junto: quem decide o que conta é `sideOf`.
+  Future<List<ShareEntry>> shareEntries() => watchShareEntries().first;
+
   Stream<List<ShareEntry>> watchShareEntries() {
     final s = _db.transactionShares;
     final query =

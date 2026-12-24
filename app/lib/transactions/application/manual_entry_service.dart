@@ -11,6 +11,7 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../merchant_rules/data/merchant_rules_repository.dart';
 import '../../months/application/month_status_service.dart';
+import '../../people/data/people_repository.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/transactions_repository.dart';
 
@@ -28,6 +29,7 @@ class ManualEntryDraft {
     this.income = false,
     this.ownTransfer = false,
     this.batchId,
+    this.shares = const [],
   });
 
   /// Valor digitado, sempre positivo: o sinal sai de [income].
@@ -46,6 +48,13 @@ class ManualEntryDraft {
   /// R4.10 "Esqueceu algo?": lançado dentro do recebimento. Entra em staging no
   /// lote e segue o destino dele (confirmado, descartado ou desfeito).
   final String? batchId;
+
+  /// R19.1: de quem é parte do valor total digitado, em módulo.
+  final List<PersonShare> shares;
+
+  /// R10.9: a parte que é sua, a que entra no teto.
+  int get ownAmountCents =>
+      amountCents - shares.fold(0, (sum, s) => sum + s.amountCents.abs());
 }
 
 sealed class ManualEntryResult {
@@ -72,6 +81,7 @@ final class ManualEntryRejected extends ManualEntryResult {
 class ManualEntryService {
   ManualEntryService({
     required TransactionsRepository transactions,
+    required PeopleRepository people,
     required AccountsRepository accounts,
     required CategoriesRepository categories,
     required SettingsRepository settings,
@@ -81,6 +91,7 @@ class ManualEntryService {
     required DateTime Function() clock,
     Uuid uuid = const Uuid(),
   }) : _transactions = transactions,
+       _people = people,
        _accounts = accounts,
        _categories = categories,
        _settings = settings,
@@ -91,6 +102,7 @@ class ManualEntryService {
        _uuid = uuid;
 
   final TransactionsRepository _transactions;
+  final PeopleRepository _people;
   final AccountsRepository _accounts;
   final CategoriesRepository _categories;
   final SettingsRepository _settings;
@@ -113,6 +125,9 @@ class ManualEntryService {
     if (errors.isNotEmpty) return ManualEntryRejected(errors);
     if (draft.income && draft.installments > 1) {
       throw ArgumentError('Entrada não é parcelada (R9.7)');
+    }
+    if (draft.shares.isNotEmpty && (draft.income || draft.ownTransfer)) {
+      throw ArgumentError('Só gasto tem partes de outras pessoas (R19.3)');
     }
 
     final account = await _accounts.byId(draft.accountId);
@@ -161,6 +176,14 @@ class ManualEntryService {
       createdAt: now,
     );
 
+    final totalShares = [
+      for (final s in draft.shares)
+        PersonShare(s.personId, -s.amountCents.abs()),
+    ];
+    if (totalShares.isNotEmpty && !isValidSplit(signed, totalShares)) {
+      throw ArgumentError.value(draft.shares, 'shares', 'divisão inválida');
+    }
+    final sharesOfRow = <String, List<PersonShare>>{};
     final List<TransactionsCompanion> rows;
     InstallmentGroupsCompanion? group;
     if (draft.installments > 1) {
@@ -170,6 +193,12 @@ class ManualEntryService {
         for (final p in parts)
           row(p.amountCents, installment: p.installment, groupId: groupId),
       ];
+      final perPart = splitSharesAcross(totalShares, [
+        for (final p in parts) p.amountCents,
+      ]);
+      for (var i = 0; i < parts.length; i++) {
+        sharesOfRow[rows[i].id.value] = perPart[i];
+      }
       group = InstallmentGroupsCompanion.insert(
         id: groupId,
         accountId: account.id,
@@ -180,10 +209,14 @@ class ManualEntryService {
       );
     } else {
       rows = [row(signed)];
+      sharesOfRow[rows.single.id.value] = totalShares;
     }
 
     return _transactions.atomically(() async {
       await _transactions.insertManual(rows, group: group);
+      for (final MapEntry(:key, :value) in sharesOfRow.entries) {
+        if (value.isNotEmpty) await _people.replaceShares(key, value);
+      }
       await _settings.update(
         AppSettingsCompanion(lastManualAccountId: Value(account.id)),
       );
@@ -258,6 +291,7 @@ class ManualEntryService {
 final manualEntryServiceProvider = Provider(
   (ref) => ManualEntryService(
     transactions: ref.watch(transactionsRepositoryProvider),
+    people: ref.watch(peopleRepositoryProvider),
     accounts: ref.watch(accountsRepositoryProvider),
     categories: ref.watch(categoriesRepositoryProvider),
     settings: ref.watch(settingsRepositoryProvider),

@@ -97,6 +97,7 @@ void main() {
       'parcela3',
     });
     expect(rows.values.map((r) => r.othersCents), everyElement(0));
+    expect(rows.values.map((r) => r.sharesOneOff), everyElement(isFalse));
     expect(rows['manual']!.reconciledWithId, 'importado');
     expect(rows['importado']!.reconciledWithId, 'manual');
     expect(rows['parcela2']!.installmentNumber, 2);

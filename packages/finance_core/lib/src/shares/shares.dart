@@ -83,6 +83,52 @@ List<PersonShare> rescaleShares(
   ];
 }
 
+/// R19.5: a parcela seguinte repete as partes da anterior, no valor dela.
+List<PersonShare> shareForAmount(
+  List<PersonShare> shares, {
+  required int fromCents,
+  required int toCents,
+}) => fromCents == toCents
+    ? shares
+    : rescaleShares(shares, fromCents: fromCents, toCents: toCents);
+
+/// R19.8: as mesmas pessoas com os mesmos valores, em qualquer ordem.
+bool sameShares(List<PersonShare> a, List<PersonShare> b) {
+  final left = {for (final s in a) s.personId: s.amountCents};
+  final right = {for (final s in b) s.personId: s.amountCents};
+  return left.length == right.length &&
+      left.entries.every((e) => right[e.key] == e.value);
+}
+
+/// R19.1, R9.7: as partes de cada parcela; cada pessoa soma o total dela.
+List<List<PersonShare>> splitSharesAcross(
+  List<PersonShare> shares,
+  List<int> partsCents,
+) {
+  var remaining = _sum(partsCents);
+  if (!isValidSplit(remaining, shares)) {
+    return [for (final _ in partsCents) const <PersonShare>[]];
+  }
+  var left = shares;
+  final perPart = <List<PersonShare>>[];
+  for (final part in partsCents) {
+    final mine = rescaleShares(left, fromCents: remaining, toCents: part);
+    perPart.add(mine);
+    left = _subtract(left, mine);
+    remaining -= part;
+  }
+  return perPart;
+}
+
+List<PersonShare> _subtract(List<PersonShare> from, List<PersonShare> taken) {
+  final takenBy = {for (final s in taken) s.personId: s.amountCents};
+  return [
+    for (final s in from)
+      if (s.amountCents - (takenBy[s.personId] ?? 0) != 0)
+        PersonShare(s.personId, s.amountCents - (takenBy[s.personId] ?? 0)),
+  ];
+}
+
 void _giveLeftover(List<int> scaled, List<int> remainders, int leftover) {
   final order = List.generate(scaled.length, (i) => i)
     ..sort((a, b) {

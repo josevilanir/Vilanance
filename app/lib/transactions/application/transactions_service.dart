@@ -8,6 +8,7 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../import_batches/data/import_batches_repository.dart';
 import '../../merchant_rules/data/merchant_rules_repository.dart';
+import '../../people/data/people_repository.dart';
 import '../data/transactions_repository.dart';
 
 /// Roda [body] numa transação do banco: ou tudo, ou nada.
@@ -19,13 +20,18 @@ class DeletedTransactions {
     required List<TransactionRow> rows,
     required List<InstallmentGroupRow> groups,
     required List<TransactionRow> releasedManuals,
+    List<TransactionShareRow> shares = const [],
   }) : rows = List.unmodifiable(rows),
        groups = List.unmodifiable(groups),
-       releasedManuals = List.unmodifiable(releasedManuals);
+       releasedManuals = List.unmodifiable(releasedManuals),
+       shares = List.unmodifiable(shares);
 
   final List<TransactionRow> rows;
   final List<InstallmentGroupRow> groups;
   final List<TransactionRow> releasedManuals;
+
+  /// R9.13: as partes de [rows], lidas antes de apagar (o banco as leva junto).
+  final List<TransactionShareRow> shares;
 }
 
 /// Edições de lançamentos confirmados (T03, T04). Toda regra de integridade
@@ -37,9 +43,11 @@ class TransactionsService {
     required ImportBatchesRepository batches,
     required AccountsRepository accounts,
     required MerchantRulesRepository merchantRules,
+    required PeopleRepository people,
     required InTransaction inTransaction,
     required DateTime Function() clock,
   }) : _transactions = transactions,
+       _people = people,
        _batches = batches,
        _accounts = accounts,
        _merchantRules = merchantRules,
@@ -50,6 +58,7 @@ class TransactionsService {
   final ImportBatchesRepository _batches;
   final AccountsRepository _accounts;
   final MerchantRulesRepository _merchantRules;
+  final PeopleRepository _people;
   final InTransaction _inTransaction;
   final DateTime Function() _clock;
 
@@ -60,15 +69,24 @@ class TransactionsService {
         TransactionsCompanion(categoryId: Value(categoryId)),
       );
 
-  /// T03 seleção múltipla: "Entre contas" (R2.2) sai das somas.
-  Future<void> markOwnTransfer(Set<String> ids) => _transactions.updateMany(
-    ids,
-    const TransactionsCompanion(ownTransfer: Value(true)),
-  );
+  /// T03 seleção múltipla: "Entre contas" (R2.2) sai das somas e das partes (R19.3).
+  Future<void> markOwnTransfer(Set<String> ids) => _inTransaction(() async {
+    await _transactions.updateMany(
+      ids,
+      const TransactionsCompanion(ownTransfer: Value(true)),
+    );
+    await _people.removeShares(ids);
+  });
 
   /// T04: liga ou desliga "Transferência entre contas" (R2.2).
-  Future<void> setOwnTransfer(String id, {required bool value}) => _transactions
-      .update(id, TransactionsCompanion(ownTransfer: Value(value)));
+  Future<void> setOwnTransfer(String id, {required bool value}) =>
+      _inTransaction(() async {
+        await _transactions.update(
+          id,
+          TransactionsCompanion(ownTransfer: Value(value)),
+        );
+        if (value) await _people.removeShares({id});
+      });
 
   /// T04: observação; vazia apaga.
   Future<void> setNote(String id, String note) => _transactions.update(
@@ -119,7 +137,7 @@ class TransactionsService {
     int? amountCents,
     DateTime? date,
     String? accountId,
-  }) async {
+  }) => _inTransaction(() async {
     final row = await _transactions.byId(id);
     if (row == null) throw StateError('Lançamento $id não existe');
     if (row.origin != TransactionOrigin.manual ||
@@ -138,16 +156,13 @@ class TransactionsService {
     if (accountId != null && account == null) {
       throw StateError('Conta $accountId não existe');
     }
+    final newCents = amountCents == null
+        ? row.amountCents
+        : (row.amountCents.isNegative ? -amountCents.abs() : amountCents.abs());
     await _transactions.update(
       id,
       TransactionsCompanion(
-        amountCents: amountCents == null
-            ? const Value.absent()
-            : Value(
-                row.amountCents.isNegative
-                    ? -amountCents.abs()
-                    : amountCents.abs(),
-              ),
+        amountCents: Value(newCents),
         purchaseDate: Value(purchase),
         competence: Value(competenceOf(purchase, installment: installment)),
         accountId: account == null ? const Value.absent() : Value(account.id),
@@ -155,6 +170,22 @@ class TransactionsService {
             ? const Value.absent()
             : Value(initialReconciliationStatus(account.kind)),
       ),
+    );
+    await _rescaleShares(id, from: row.amountCents, to: newCents);
+  });
+
+  /// R19.6: valor novo, mesma proporção; o resto fica com o dono.
+  Future<void> _rescaleShares(
+    String id, {
+    required int from,
+    required int to,
+  }) async {
+    if (from == to) return;
+    final shares = (await _people.sharesByTransaction({id}))[id];
+    if (shares == null) return;
+    await _people.replaceShares(
+      id,
+      rescaleShares(shares, fromCents: from, toCents: to),
     );
   }
 
@@ -189,6 +220,7 @@ class TransactionsService {
       };
       final absorbed = await _transactions.manualsAbsorbedBy(importedIds);
       deleted = DeletedTransactions(
+        shares: await _people.sharesOf(ids),
         rows: rows,
         groups: groups,
         releasedManuals: [
@@ -207,7 +239,9 @@ class TransactionsService {
     await _transactions.insertMissingInstallmentGroups(deleted.groups);
     await _transactions.insertRows(deleted.rows);
     await _awaitAgainWithoutImported(deleted.rows);
-    await _pairAgain(deleted);
+    final unpaired = await _pairAgain(deleted);
+    await _people.restoreShares(deleted.shares);
+    await _freeImportedOf(unpaired);
   });
 
   Future<void> _requireConfirmedBatches(List<TransactionRow> rows) async {
@@ -238,7 +272,8 @@ class TransactionsService {
     }
   }
 
-  Future<void> _pairAgain(DeletedTransactions deleted) async {
+  Future<List<TransactionRow>> _pairAgain(DeletedTransactions deleted) async {
+    final unpaired = <TransactionRow>[];
     for (final manual in deleted.releasedManuals) {
       final paired = await _transactions.pairIfUnpaired(
         manual.id,
@@ -248,6 +283,7 @@ class TransactionsService {
         pairKind: manual.pairKind,
       );
       if (paired) continue;
+      unpaired.add(manual);
       for (final row in deleted.rows) {
         if (row.reconciledWithId != manual.id) continue;
         await _transactions.update(
@@ -259,6 +295,7 @@ class TransactionsService {
         );
       }
     }
+    return unpaired;
   }
 
   Future<RuleProposal> proposeRule(
@@ -290,7 +327,9 @@ class TransactionsService {
   /// R11.10: devolve os manuais absorvidos por [importedIds] ao estado que a
   /// data deles pede no período do lote do importado.
   Future<void> _releaseManualsOf(Set<String> importedIds) async {
-    for (final manual in await _transactions.manualsAbsorbedBy(importedIds)) {
+    final manuals = await _transactions.manualsAbsorbedBy(importedIds);
+    await _freeImportedOf(manuals);
+    for (final manual in manuals) {
       final imported = await _transactions.byId(manual.reconciledWithId!);
       final batch = imported?.batchId == null
           ? null
@@ -302,6 +341,26 @@ class TransactionsService {
           : statusAfterUnpair(toManualEntry(manual), BatchPeriod(start, end));
       await _transactions.updateReconciliation(manual.id, status: status);
     }
+  }
+
+  /// R19.6, R11.10: o manual que se solta e tem partes leva as do importado
+  /// que continua (e a marca "só esta"); sem partes, a marcação dele fica.
+  /// [manuals] traz `reconciledWithId` de quando o par existia.
+  Future<void> _freeImportedOf(List<TransactionRow> manuals) async {
+    final shares = await _people.sharesByTransaction({
+      for (final m in manuals) m.id,
+    });
+    final imported = {
+      for (final m in manuals)
+        if (shares.containsKey(m.id) && m.reconciledWithId != null)
+          m.reconciledWithId!,
+    };
+    if (imported.isEmpty) return;
+    await _people.removeShares(imported);
+    await _transactions.updateMany(
+      imported,
+      const TransactionsCompanion(sharesOneOff: Value(false)),
+    );
   }
 
   /// O alvo e os lançamentos com a mesma descrição normalizada (R7.2).
@@ -343,6 +402,7 @@ final transactionsServiceProvider = Provider((ref) {
     batches: ref.watch(importBatchesRepositoryProvider),
     accounts: ref.watch(accountsRepositoryProvider),
     merchantRules: ref.watch(merchantRulesRepositoryProvider),
+    people: ref.watch(peopleRepositoryProvider),
     inTransaction: db.transaction,
     clock: ref.watch(clockProvider),
   );

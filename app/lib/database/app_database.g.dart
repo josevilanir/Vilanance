@@ -3380,6 +3380,21 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _sharesOneOffMeta = const VerificationMeta(
+    'sharesOneOff',
+  );
+  @override
+  late final GeneratedColumn<bool> sharesOneOff = GeneratedColumn<bool>(
+    'shares_one_off',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("shares_one_off" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3422,6 +3437,7 @@ class $TransactionsTable extends Transactions
     dedupHash,
     note,
     othersCents,
+    sharesOneOff,
     createdAt,
   ];
   @override
@@ -3623,6 +3639,15 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('shares_one_off')) {
+      context.handle(
+        _sharesOneOffMeta,
+        sharesOneOff.isAcceptableOrUnknown(
+          data['shares_one_off']!,
+          _sharesOneOffMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3771,6 +3796,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.int,
         data['${effectivePrefix}others_cents'],
       )!,
+      sharesOneOff: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}shares_one_off'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3864,8 +3893,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? note;
 
   /// R19.1: soma das partes de outras pessoas, com o sinal do lançamento.
-  /// Só `PeopleRepository.replaceShares` grava.
+  /// Quem calcula é o `PeopleRepository`, junto com as partes.
   final int othersCents;
+
+  /// R19.5: a marcação de "só esta" não passa para as parcelas seguintes.
+  final bool sharesOneOff;
   final DateTime createdAt;
   const TransactionRow({
     required this.id,
@@ -3897,6 +3929,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.dedupHash,
     this.note,
     required this.othersCents,
+    required this.sharesOneOff,
     required this.createdAt,
   });
   @override
@@ -3987,6 +4020,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       map['note'] = Variable<String>(note);
     }
     map['others_cents'] = Variable<int>(othersCents);
+    map['shares_one_off'] = Variable<bool>(sharesOneOff);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -4050,6 +4084,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : Value(dedupHash),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       othersCents: Value(othersCents),
+      sharesOneOff: Value(sharesOneOff),
       createdAt: Value(createdAt),
     );
   }
@@ -4106,6 +4141,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       dedupHash: serializer.fromJson<String?>(json['dedupHash']),
       note: serializer.fromJson<String?>(json['note']),
       othersCents: serializer.fromJson<int>(json['othersCents']),
+      sharesOneOff: serializer.fromJson<bool>(json['sharesOneOff']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4156,6 +4192,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'dedupHash': serializer.toJson<String?>(dedupHash),
       'note': serializer.toJson<String?>(note),
       'othersCents': serializer.toJson<int>(othersCents),
+      'sharesOneOff': serializer.toJson<bool>(sharesOneOff),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4190,6 +4227,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> dedupHash = const Value.absent(),
     Value<String?> note = const Value.absent(),
     int? othersCents,
+    bool? sharesOneOff,
     DateTime? createdAt,
   }) => TransactionRow(
     id: id ?? this.id,
@@ -4239,6 +4277,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     dedupHash: dedupHash.present ? dedupHash.value : this.dedupHash,
     note: note.present ? note.value : this.note,
     othersCents: othersCents ?? this.othersCents,
+    sharesOneOff: sharesOneOff ?? this.sharesOneOff,
     createdAt: createdAt ?? this.createdAt,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -4314,6 +4353,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       othersCents: data.othersCents.present
           ? data.othersCents.value
           : this.othersCents,
+      sharesOneOff: data.sharesOneOff.present
+          ? data.sharesOneOff.value
+          : this.sharesOneOff,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4350,6 +4392,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
           ..write('othersCents: $othersCents, ')
+          ..write('sharesOneOff: $sharesOneOff, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4386,6 +4429,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     dedupHash,
     note,
     othersCents,
+    sharesOneOff,
     createdAt,
   ]);
   @override
@@ -4421,6 +4465,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.dedupHash == this.dedupHash &&
           other.note == this.note &&
           other.othersCents == this.othersCents &&
+          other.sharesOneOff == this.sharesOneOff &&
           other.createdAt == this.createdAt);
 }
 
@@ -4454,6 +4499,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> dedupHash;
   final Value<String?> note;
   final Value<int> othersCents;
+  final Value<bool> sharesOneOff;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -4486,6 +4532,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
     this.othersCents = const Value.absent(),
+    this.sharesOneOff = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4519,6 +4566,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.dedupHash = const Value.absent(),
     this.note = const Value.absent(),
     this.othersCents = const Value.absent(),
+    this.sharesOneOff = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4561,6 +4609,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? dedupHash,
     Expression<String>? note,
     Expression<int>? othersCents,
+    Expression<bool>? sharesOneOff,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -4598,6 +4647,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (dedupHash != null) 'dedup_hash': dedupHash,
       if (note != null) 'note': note,
       if (othersCents != null) 'others_cents': othersCents,
+      if (sharesOneOff != null) 'shares_one_off': sharesOneOff,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4633,6 +4683,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? dedupHash,
     Value<String?>? note,
     Value<int>? othersCents,
+    Value<bool>? sharesOneOff,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -4666,6 +4717,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       dedupHash: dedupHash ?? this.dedupHash,
       note: note ?? this.note,
       othersCents: othersCents ?? this.othersCents,
+      sharesOneOff: sharesOneOff ?? this.sharesOneOff,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -4777,6 +4829,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (othersCents.present) {
       map['others_cents'] = Variable<int>(othersCents.value);
     }
+    if (sharesOneOff.present) {
+      map['shares_one_off'] = Variable<bool>(sharesOneOff.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4818,6 +4873,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('dedupHash: $dedupHash, ')
           ..write('note: $note, ')
           ..write('othersCents: $othersCents, ')
+          ..write('sharesOneOff: $sharesOneOff, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -10041,6 +10097,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> dedupHash,
       Value<String?> note,
       Value<int> othersCents,
+      Value<bool> sharesOneOff,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -10075,6 +10132,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> dedupHash,
       Value<String?> note,
       Value<int> othersCents,
+      Value<bool> sharesOneOff,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -10329,6 +10387,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<int> get othersCents => $composableBuilder(
     column: $table.othersCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sharesOneOff => $composableBuilder(
+    column: $table.sharesOneOff,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10607,6 +10670,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get sharesOneOff => $composableBuilder(
+    column: $table.sharesOneOff,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10849,6 +10917,11 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get sharesOneOff => $composableBuilder(
+    column: $table.sharesOneOff,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -11060,6 +11133,7 @@ class $$TransactionsTableTableManager
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<int> othersCents = const Value.absent(),
+                Value<bool> sharesOneOff = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -11092,6 +11166,7 @@ class $$TransactionsTableTableManager
                 dedupHash: dedupHash,
                 note: note,
                 othersCents: othersCents,
+                sharesOneOff: sharesOneOff,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -11127,6 +11202,7 @@ class $$TransactionsTableTableManager
                 Value<String?> dedupHash = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<int> othersCents = const Value.absent(),
+                Value<bool> sharesOneOff = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -11159,6 +11235,7 @@ class $$TransactionsTableTableManager
                 dedupHash: dedupHash,
                 note: note,
                 othersCents: othersCents,
+                sharesOneOff: sharesOneOff,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

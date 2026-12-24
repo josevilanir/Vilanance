@@ -174,6 +174,9 @@ class Transactions extends Table {
   /// R19.1: soma das partes de outras pessoas, com o sinal do lançamento.
   /// Quem calcula é o `PeopleRepository`, junto com as partes.
   IntColumn get othersCents => integer().withDefault(const Constant(0))();
+
+  /// R19.5: a marcação de "só esta" não passa para as parcelas seguintes.
+  BoolColumn get sharesOneOff => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override

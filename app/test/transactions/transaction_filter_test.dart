@@ -35,6 +35,7 @@ TransactionRow row(
   duplicateFlag: DedupFlag.none,
   pairDeclined: false,
   othersCents: 0,
+  sharesOneOff: false,
   reconciliationStatus: origin == TransactionOrigin.manual ? status : null,
   createdAt: DateTime.utc(2026, 10, day),
 );

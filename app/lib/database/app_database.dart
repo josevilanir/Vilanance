@@ -45,6 +45,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(people);
         await m.createTable(transactionShares);
         await m.addColumn(transactions, transactions.othersCents);
+        await m.addColumn(transactions, transactions.sharesOneOff);
         await m.createIndex(sharePerson);
       }
     },

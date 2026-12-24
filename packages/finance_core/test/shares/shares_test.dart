@@ -539,4 +539,105 @@ void main() {
       expect(waived, {'a': 0});
     });
   });
+
+  group('R19.1 e R9.7 partes de uma compra parcelada', () {
+    int total(Iterable<List<PersonShare>> parts, String personId) => parts
+        .expand((p) => p)
+        .where((s) => s.personId == personId)
+        .fold(0, (t, s) => t + s.amountCents);
+
+    test('R19.1 R9.7 a soma das parcelas é a parte da pessoa no total', () {
+      final parts = splitSharesAcross([ana(-3333)], List.filled(10, -1000));
+
+      expect(parts, hasLength(10));
+      expect(total(parts, 'ana'), -3333);
+    });
+
+    test(
+      'R19.1 R9.7 dividida ao meio entre duas pessoas, cada parcela é delas',
+      () {
+        final cents = [-3334, -3333, -3333];
+
+        final parts = splitSharesAcross([ana(-5000), bia(-5000)], cents);
+
+        expect(total(parts, 'ana'), -5000);
+        expect(total(parts, 'bia'), -5000);
+        for (var i = 0; i < cents.length; i++) {
+          expect(parts[i].fold<int>(0, (t, s) => t + s.amountCents), cents[i]);
+        }
+      },
+    );
+
+    test('R19.1 R9.7 valores minúsculos continuam válidos', () {
+      final cents = [-1, -1, -1];
+
+      final parts = splitSharesAcross([ana(-1)], cents);
+
+      expect(total(parts, 'ana'), -1);
+      for (var i = 0; i < cents.length; i++) {
+        expect(isValidSplit(cents[i], parts[i]), isTrue);
+      }
+    });
+
+    test('R19.1 R9.7 nenhuma parcela passa do valor dela', () {
+      final cents = [-3334, -3333, -3333];
+
+      final parts = splitSharesAcross([
+        ana(-3333),
+        bia(-3333),
+        cai(-3334),
+      ], cents);
+
+      for (var i = 0; i < cents.length; i++) {
+        expect(isValidSplit(cents[i], parts[i]), isTrue);
+      }
+      expect(total(parts, 'cai'), -3334);
+    });
+
+    test('R19.1 R9.7 parcela de entrada mantém o sinal', () {
+      final parts = splitSharesAcross([ana(500)], [500, 500]);
+
+      expect(total(parts, 'ana'), 500);
+      expect(parts.expand((p) => p).every((s) => s.amountCents > 0), isTrue);
+    });
+
+    test('R19.1 R9.7 divisão inválida não gera partes', () {
+      final parts = splitSharesAcross([ana(-9000)], [-1000, -1000]);
+
+      expect(parts, [isEmpty, isEmpty]);
+    });
+  });
+
+  group('R19.5 parte da parcela seguinte', () {
+    test('R19.5 mesmo valor repete as partes', () {
+      final shares = [ana(-3000)];
+
+      expect(shareForAmount(shares, fromCents: -9000, toCents: -9000), shares);
+    });
+
+    test('R19.5 valor diferente refaz na mesma proporção', () {
+      expect(shareForAmount([ana(-3000)], fromCents: -9000, toCents: -6000), [
+        ana(-2000),
+      ]);
+    });
+  });
+
+  group('R19.8 partes iguais', () {
+    test(
+      'R19.8 mesmas pessoas e valores contam como iguais, em qualquer ordem',
+      () {
+        expect(
+          sameShares([ana(-1000), bia(-500)], [bia(-500), ana(-1000)]),
+          isTrue,
+        );
+        expect(sameShares(const [], const []), isTrue);
+      },
+    );
+
+    test('R19.8 valor, pessoa ou quantidade diferente não é igual', () {
+      expect(sameShares([ana(-1000)], [ana(-900)]), isFalse);
+      expect(sameShares([ana(-1000)], [bia(-1000)]), isFalse);
+      expect(sameShares([ana(-1000)], [ana(-1000), bia(-100)]), isFalse);
+    });
+  });
 }

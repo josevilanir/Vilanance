@@ -836,6 +836,15 @@ class Transactions extends Table with TableInfo {
     $customConstraints: 'NOT NULL DEFAULT 0',
     defaultValue: const CustomExpression('0'),
   );
+  late final GeneratedColumn<int> sharesOneOff = GeneratedColumn<int>(
+    'shares_one_off',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (shares_one_off IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
   late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
     'created_at',
     aliasedName,
@@ -875,6 +884,7 @@ class Transactions extends Table with TableInfo {
     dedupHash,
     note,
     othersCents,
+    sharesOneOff,
     createdAt,
   ];
   @override

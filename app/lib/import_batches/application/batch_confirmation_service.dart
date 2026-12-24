@@ -10,6 +10,8 @@ import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
 import '../../merchant_rules/data/merchant_rules_repository.dart';
 import '../../months/application/month_status_service.dart';
+import '../../people/application/share_transfer.dart';
+import '../../people/data/people_repository.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../transactions/application/transactions_service.dart';
 import '../../transactions/data/transactions_repository.dart';
@@ -93,6 +95,20 @@ class _Plan {
       for (final sibling in value) sibling.id: acceptedByImported[key]!,
   };
 
+  /// R19.6/R19.5: as partes que cada importado terá depois de confirmar.
+  Map<String, List<PersonShare>> newShares = const {};
+
+  /// R19.6: importados que herdam a marca "só esta" do manual que absorveram.
+  final Set<String> oneOffIds = {};
+
+  /// R8.2: o grupo de cada parcela importada do lote.
+  InstallmentGrouping? grouping;
+
+  late final Map<String, TransactionRow> installmentRows = {
+    for (final r in staged.included)
+      if (r.installmentNumber != null) r.id: after(r)!,
+  };
+
   late final Set<String> excludedIds = {for (final r in staged.excluded) r.id};
   late final Set<String> addedIds = {for (final r in staged.addedManuals) r.id};
 
@@ -106,10 +122,14 @@ class _Plan {
       final merged = acceptedByImported[r.id];
       final categoryId =
           merged?.manual.categoryId ?? r.categoryId ?? categoryFallback(r.type);
+      final shares = newShares[r.id];
       return r.copyWith(
         recordStatus: RecordStatus.confirmed,
         cleanDescription: merged?.manual.cleanDescription,
         categoryId: Value(categoryId),
+        othersCents: shares == null
+            ? r.othersCents
+            : shares.fold<int>(0, (sum, s) => sum + s.amountCents),
       );
     }
     final absorbedBy = acceptedByManual[r.id];
@@ -127,6 +147,7 @@ class BatchConfirmationService {
   BatchConfirmationService({
     required ImportBatchesRepository batches,
     required TransactionsRepository transactions,
+    required PeopleRepository people,
     required CategoriesRepository categories,
     required MerchantRulesRepository merchantRules,
     required BudgetsRepository budgets,
@@ -138,6 +159,7 @@ class BatchConfirmationService {
     Uuid uuid = const Uuid(),
   }) : _batches = batches,
        _transactions = transactions,
+       _people = people,
        _categories = categories,
        _merchantRules = merchantRules,
        _budgets = budgets,
@@ -150,6 +172,7 @@ class BatchConfirmationService {
 
   final ImportBatchesRepository _batches;
   final TransactionsRepository _transactions;
+  final PeopleRepository _people;
   final CategoriesRepository _categories;
   final MerchantRulesRepository _merchantRules;
   final BudgetsRepository _budgets;
@@ -223,8 +246,13 @@ class BatchConfirmationService {
           reconciledWithId: Value(pair?.manual.id),
           pairKind: Value(pair?.pair.kind),
           pairDeclined: const Value(false),
+          sharesOneOff: plan.oneOffIds.contains(r.id)
+              ? const Value(true)
+              : const Value.absent(),
         ),
       );
+      final shares = plan.newShares[r.id];
+      if (shares != null) await _people.replaceShares(r.id, shares);
     }
     for (final p in staged.accepted) {
       for (final m in [p.manual, ...?plan.superseded[p.imported.id]]) {
@@ -273,36 +301,92 @@ class BatchConfirmationService {
       ];
     }
     final systemIds = await _categories.systemIds();
-    return _Plan(
+    final plan = _Plan(
       staged,
       superseded,
       (type) => systemIds[uncategorizedFallback(type)]!,
+    );
+    plan.grouping = await _installmentGrouping(plan);
+    plan.newShares = await _sharesAfter(plan);
+    return plan;
+  }
+
+  /// R19.6, R19.5: as partes que cada importado terá ao confirmar.
+  Future<Map<String, List<PersonShare>>> _sharesAfter(_Plan plan) async {
+    final manualIds = {
+      for (final p in plan.staged.accepted) ...[
+        p.manual.id,
+        for (final s in plan.superseded[p.imported.id] ?? <TransactionRow>[])
+          s.id,
+      ],
+    };
+    final byId = await _people.sharesByTransaction(manualIds);
+    final result = <String, List<PersonShare>>{};
+    for (final p in plan.staged.accepted) {
+      final imported = p.imported;
+      if (imported.othersCents != 0 || !canHoldShares(imported)) continue;
+      final manuals = [p.manual, ...?plan.superseded[imported.id]];
+      final carried = carriedShares(
+        manuals,
+        byId,
+        importedCents: imported.amountCents,
+      );
+      if (carried.isNotEmpty) result[imported.id] = carried;
+      if (manuals.any((m) => m.sharesOneOff)) plan.oneOffIds.add(imported.id);
+    }
+    for (final MapEntry(:key, :value) in plan.installmentRows.entries) {
+      final groupId = plan.grouping?.existing[key];
+      if (groupId == null || plan.acceptedByImported.containsKey(key)) continue;
+      final row = plan.staged.included.firstWhere((r) => r.id == key);
+      if (row.othersCents != 0 || !canHoldShares(row)) continue;
+      final previous = previousInstallment(
+        await _transactions.byInstallmentGroup(groupId),
+        value.installmentNumber!,
+      );
+      if (previous == null) continue;
+      final shares = (await _people.sharesByTransaction({
+        previous.id,
+      }))[previous.id];
+      if (shares == null) continue;
+      result[key] = shareForAmount(
+        shares,
+        fromCents: previous.amountCents,
+        toCents: value.amountCents,
+      );
+    }
+    return result;
+  }
+
+  InstallmentGroupLine _groupLine(_Plan plan, TransactionRow r) =>
+      InstallmentGroupLine(
+        id: r.id,
+        key: installmentGroupKey(
+          accountId: plan.staged.batch.accountId!,
+          cleanDescription: r.cleanDescription,
+          installment: Installment(r.installmentNumber!, r.installmentTotal!),
+          amountCents: r.amountCents,
+        ),
+        number: r.installmentNumber!,
+      );
+
+  Future<InstallmentGrouping?> _installmentGrouping(_Plan plan) async {
+    final rows = plan.installmentRows;
+    if (rows.isEmpty) return null;
+    return assignInstallmentGroups(
+      rows.values.map((r) => _groupLine(plan, r)),
+      await _transactions.importedInstallmentGroups(
+        plan.staged.batch.accountId!,
+      ),
     );
   }
 
   /// R8.2: parcelas importadas ganham grupo, e o grupo de um lote anterior é
   /// reaproveitado quando a parcela seguinte chega.
   Future<void> _groupInstallments(_Plan plan) async {
+    final grouping = plan.grouping;
+    if (grouping == null) return;
     final accountId = plan.staged.batch.accountId!;
-    final rows = {
-      for (final r in plan.staged.included)
-        if (r.installmentNumber != null) r.id: plan.after(r)!,
-    };
-    if (rows.isEmpty) return;
-    InstallmentGroupLine line(TransactionRow r) => InstallmentGroupLine(
-      id: r.id,
-      key: installmentGroupKey(
-        accountId: accountId,
-        cleanDescription: r.cleanDescription,
-        installment: Installment(r.installmentNumber!, r.installmentTotal!),
-        amountCents: r.amountCents,
-      ),
-      number: r.installmentNumber!,
-    );
-    final grouping = assignInstallmentGroups(
-      rows.values.map(line),
-      await _transactions.importedInstallmentGroups(accountId),
-    );
+    final rows = plan.installmentRows;
     final assignment = {...grouping.existing};
     final groups = <InstallmentGroupsCompanion>[];
     for (final lineIds in grouping.created) {
@@ -406,6 +490,7 @@ final batchConfirmationServiceProvider = Provider((ref) {
   return BatchConfirmationService(
     batches: ref.watch(importBatchesRepositoryProvider),
     transactions: ref.watch(transactionsRepositoryProvider),
+    people: ref.watch(peopleRepositoryProvider),
     categories: ref.watch(categoriesRepositoryProvider),
     merchantRules: ref.watch(merchantRulesRepositoryProvider),
     budgets: ref.watch(budgetsRepositoryProvider),
