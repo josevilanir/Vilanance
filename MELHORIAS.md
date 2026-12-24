@@ -689,6 +689,14 @@ deve"**. Disputar por quantidade de funções é perder.
     `INTERNET`, parar e decidir: a aposta principal depende disso.
 - **P.1 Arquivos reais:** recalibrar Nubank e BB com arquivos reais anonimizados
   (pendência §11 da spec). Sem isso, nenhuma fatia seguinte vai para o beta.
+  **Fechada só para o BB em 2026-12-24**: `nomes-do-bb` (808f514) e `leitura-do-bb` (d5e1aed). Regras
+  novas na spec: R6.4 e R4.11; a R1.2 passou a valer pela data da compra. Conferido com um
+  extrato real de 45 lançamentos, que fica fora do git; a fixture é inventada.
+  - **Falta o Nubank** (CSV e OFX): nenhum arquivo real foi visto.
+  - Pix entre contas próprias contam como gasto e entrada até a pessoa marcar cada um.
+    Uma regra que lembre "este favorecido sou eu" resolveria; pede coluna no banco.
+  - Lançamentos do BB recebidos antes desta mudança guardam o nome e a data antigos. Receber
+    de novo o mesmo período pode mostrar como novo o que foi lançado na segunda-feira.
 - **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
   - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
     o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já
