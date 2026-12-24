@@ -151,3 +151,17 @@ Formato:
 **Causa raiz**: o teste nunca foi visto falhando pela causa que diz cobrir.
 **Regra**: quando o vermelho for de compilação, quebrar o código de propósito, um ponto por vez, ver o teste certo falhar e restaurar. Conferir com `cmp` que a quebra foi mesmo aplicada: `sed` que não casa deixa tudo verde. Gesto se testa com `timedDrag`; área visível desconta `MediaQuery.padding`.
 **Corrigido**: `month_selector_test.dart`, `transactions_screen_test.dart`, `transaction_filter_test.dart` e `limit_drag_test.dart`.
+
+## [2026-12-24] — Estado guardado dentro de item de lista some ao rolar
+**Contexto**: Onda 2A, detalhes recolhidos e "Manter" no Recebimento (T05).
+**Erro**: os detalhes abertos se fechavam ao rolar para longe ou ao trocar a conta, e "Mantido" voltava a mostrar os botões. A `ValueKey` não evitava.
+**Causa raiz**: `ListView` descarta o item fora da área visível, e o `State` dele vai junto; a chave só ajuda quando o item muda de lugar.
+**Regra**: estado que precisa durar fica acima da lista ou usa `AutomaticKeepAliveClientMixin`. O teste rola até o item sair da árvore (conferir com `skipOffstage: false`) e volta.
+**Corrigido**: `receipt_result.dart` e `not_found_section.dart`, com teste.
+
+## [2026-12-24] — Fechar a folha depois de gravar pode fechar a tela de baixo
+**Contexto**: Onda 2A, folha de Vincular.
+**Erro**: se a pessoa fechava a folha durante a gravação, o `pop` seguinte tirava o Recebimento da tela.
+**Causa raiz**: `navigator.mounted` é do navegador, não da folha: continua verdadeiro depois que ela fecha.
+**Regra**: guardar `ModalRoute.of(context)` antes do `await` e só dar `pop` com `route.isCurrent`. O teste segura a gravação com um `Completer`, fecha a folha e confere a tela de baixo.
+**Corrigido**: `link_sheet.dart`, com teste. As folhas de conta, categoria, teto e regra usam `mounted`, com janela só durante a animação de saída: registradas como pendência no `MELHORIAS.md`.

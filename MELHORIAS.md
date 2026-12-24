@@ -102,11 +102,11 @@ atacar estes dois pontos:
 | **1A** | Refresh visual do tema + Home executiva com gráfico de ritmo e card de fechamento | Não (`finance_core` puro novo) | Médio |
 | **1B** | Novo `+ Lançar` em 1 tela (teclado próprio, `Gasto \| Entrada`) + menos diálogos (Desfazer + D01) | Não (fix em `detail_actions`) | Médio |
 | **1C** | Navegação em 3 abas (`Início · Extrato · Ajustes`) + FAB + Análise por Categorias (rosca/barras, filtro inline, swipe de mês, arrastar limite) | Pouco (`incomeByCategory`, sem migration) | Médio |
-| **2A** | Recebimento (T05) enxuto em 2 camadas + fila "Para revisar" com swipe | Não (UI sobre R11) | Médio |
+| **2A** | Recebimento (T05) enxuto em 2 camadas + Vincular à mão | Sim (R11.13, sem migration) | Médio |
 | **P** | Lançamento do Pro: "De quem é essa compra?", backup, "Analisar com IA", beta fechado e cobrança | Sim (R16 a R19 + 1ª migration) | Grande |
 | **2B** | Investimentos como 3º eixo + visão Investimentos (T14) + meta em anel | Sim (R15 + 2ª migration) | Médio |
 | **3A** | Widget nativo Android na tela inicial | Não (Kotlin nativo) | Médio |
-| **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) | Sim (R14 + 3ª migration + Kotlin) | Grande |
+| **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) + fila "Para revisar" com swipe | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
 Da Onda P, só seguem P.1 a P.4: o lançamento está pausado (ver a decisão no início dela).
@@ -308,7 +308,7 @@ curva e da projeção são a R20 da spec.
 
 Diferenças para o texto acima:
 - O `VCard` leva sombra difusa mínima no tema claro, como no mock.
-- A fila "Para revisar" entra no card de ação na 2A; o toque em Por categoria abre o
+- A fila "Para revisar" entra no card de ação na 3B; o toque em Por categoria abre o
   T03 até o T13 existir (1C).
 - Com fonte grande, o valor da linha do Extrato desce para baixo do nome; o
   "Acompanhar" dos Tetos também, e já com fonte normal em tela de 320 dp.
@@ -353,7 +353,9 @@ só a tela prova. Em claro e escuro:
   categoria, abaixo do gráfico, é notada em celular pequeno.
 - [ ] Ajustar limites: sensação do arrasto e da vibração (só no aparelho), valor visível
   acima do dedo, linha tracejada, motivo da recusa no teclado com fonte grande.
-- [ ] TalkBack e VoiceOver nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
+- [ ] Recebimento: card de resumo, "Ver todos os N lançamentos" com um arquivo grande,
+  Vincular e "Desfazer vínculo", em tela estreita, fonte grande e modo discreto.
+- [ ] TalkBack e VoiceOver no botão de detalhes, na folha de Vincular, nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
 comparação, arrasto e modo discreto.
@@ -519,7 +521,7 @@ Pendências achadas no caminho:
 
 ## Onda 2 — Fechamento leve e Investimentos (2ª migration, na 2B)
 
-### 2A — Recebimento (T05) em 2 camadas e fila "Para revisar"
+### 2A — Recebimento (T05) em 2 camadas e Vincular
 
 **Recebimento sem cara de auditoria (`app/lib/import_batches/`):**
 - Redesenhar o resultado de T05 (`receipt_body.dart`) em **2 camadas**:
@@ -530,24 +532,41 @@ Pendências achadas no caminho:
        / *Vincular* / *Excluir*) e itens novos sem categoria.
      - **Vincular manual a importado:** tocar em *Vincular* num "Não encontrado"
        abre uma bottom sheet já filtrada pelos importados próximos em data e
-       valor (chama o mesmo `batch_reconciliation_service.dart` da R11 — sem
-       mudar regra e sem drag em 2 colunas).
+       valor (chama o mesmo `batch_reconciliation_service.dart` da R11, sem
+       drag em 2 colunas).
      - Se não houver pendências, a tela vira basicamente **Resumo + "Confirmar"**.
   2. **Detalhes completos (recolhido num único botão):** *"Ver todos os 64
      lançamentos e detalhes da leitura"* (unidos automaticamente, novos sem
      pendência, não lançados, linhas ignoradas, conferência do total, "Esqueceu
      algo?").
 
-**Fila "Para revisar" com swipe (E4):**
-- Lista enxuta acessível pelo card de ação do Início (e reutilizada na Onda 3B
-  pelas notificações do banco):
-  - **Deslizar para a direita:** aceita categoria sugerida (ou confirma).
-  - **Deslizar para a esquerda:** ignora / mantém em Outros.
-  - **Toque / segurar:** abre seletor rápido de categoria (`CategoryBadge`).
-  - Sempre com SnackBar **Desfazer (5 s)**.
+**Spec:** atualizar T05 (estrutura em 2 camadas + ação Vincular). Sem migration.
 
-**Spec:** atualizar T05 (estrutura em 2 camadas + ação Vincular) e T02 (card
-"Para revisar"). Sem mudança de regra de negócio nem migration.
+**Fechada em 2026-12-24**, em seis fatias: `spec-e-nucleo` (3cbb5de),
+`vincular-servico` (9e71f0d), `resumo-do-recebimento` (438e8f7), `vincular-tela`
+(359363d), `detalhes-recolhidos` (8ddc71c) e `docs-windows` (ae87808). Regra nova na
+spec: R11.13. Nada visto em tela.
+
+Decidido em 2026-12-24:
+- Vincular aceita qualquer gasto do arquivo na mesma conta, sem a tolerância da R11.3,
+  que deixaria a lista quase sempre vazia. Não cria regra automática (R7.5).
+- A fila "Para revisar" foi para a 3B: precisa de coluna no banco, e só as notificações
+  trazem sugestões para aceitar.
+
+Diferenças para o texto acima:
+- "Não encontrado" manteve também "Mudar conta".
+- O card de resumo conta e soma só o que entra; desmarcados e "já existe" ficam fora. O N
+  de "Ver todos os N lançamentos" é o de lidos, e pode ser maior.
+- O vínculo feito fica à vista, em "Vinculados por você", com "Desfazer vínculo".
+
+Consertado no caminho: "Mantido" não some mais ao rolar a tela.
+
+Pendências achadas no caminho:
+- Manual vinculado que muda de conta e volta antes de confirmar reaparece vinculado. O
+  mesmo vale para os pares sugeridos.
+- Folhas de conta, categoria, teto e regra: fechar a folha no instante em que ela termina
+  de salvar pode fechar também a tela de baixo.
+- Trocar a conta do lote volta a lista ao topo.
 
 ---
 
@@ -857,8 +876,17 @@ opção não aparece, e o extrato segue como entrada.
 1. Notificação de pacote permitido (Nubank, BB) chega → parser local extrai
    valor, estabelecimento, data e conta.
 2. Grava como **sugestão** (tabela própria fora dos números, como staging R4.3).
-3. Entra na fila **"Para revisar"** (Onda 2A): swipe direita aceita (vira manual
+3. Entra na fila **"Para revisar"**: swipe direita aceita (vira manual
    `aguardando`, entrando em R11 no fechamento); swipe esquerda descarta.
+
+**Fila "Para revisar" com swipe (E4, vinda da 2A):**
+- Lista enxuta acessível pelo card de ação do Início (atualizar T02 na spec):
+  - **Deslizar para a direita:** aceita a sugestão.
+  - **Deslizar para a esquerda:** descarta.
+  - **Toque / segurar:** abre seletor rápido de categoria (`CategoryBadge`).
+  - Sempre com SnackBar **Desfazer (5 s)**.
+- Se incluir também os importados que caíram em Outros, precisa de uma coluna que lembre
+  o que já foi revisado.
 
 **Spec — nova regra R14:**
 - **R14.1** Só pacotes da lista permitida são lidos; demais descartados sem gravar.
