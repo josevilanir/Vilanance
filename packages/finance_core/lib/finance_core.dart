@@ -19,6 +19,7 @@ export 'src/dedup/dedup.dart';
 export 'src/installments/installment.dart';
 export 'src/installments/installment_group.dart';
 export 'src/merchants/apply_scope.dart';
+export 'src/merchants/bank_descriptor.dart';
 export 'src/merchants/merchant_normalizer.dart';
 export 'src/merchants/merchant_rule.dart';
 export 'src/merchants/system_merchant_rules.dart';

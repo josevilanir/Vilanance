@@ -1,5 +1,6 @@
 import '../installments/installment.dart';
 import '../text/text_folding.dart';
+import 'bank_descriptor.dart';
 
 /// Prefixos de adquirentes e subadquirentes (R6.2). Lista expansível.
 const acquirerPrefixes = [
@@ -95,7 +96,10 @@ String stripTrailingLocation(String normalized) {
 /// Núcleo do estabelecimento: normalizado, sem adquirente, sem parcela e sem
 /// localização. É o texto comparado com as regras de sistema.
 String merchantCore(String original) {
-  var text = stripAcquirerPrefix(normalizeDescription(original));
+  final normalized = normalizeDescription(original);
+  final descriptor = parseBankDescriptor(normalized);
+  if (descriptor != null && descriptor.isPerson) return descriptor.text;
+  var text = stripAcquirerPrefix(descriptor?.text ?? normalized);
   text = parseInstallment(text)?.descriptionWithoutMarker ?? text;
   text = text.replaceAll(RegExp(r'[*\-\s]+$'), '');
   return stripTrailingLocation(text);

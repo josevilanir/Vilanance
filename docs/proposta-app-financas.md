@@ -315,6 +315,11 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R6.1** A descrição original é sempre guardada.
 - **R6.2** Ordem: regra do usuário → normalização (maiúsculas, sem acento, espaços) → remoção de prefixos de adquirentes (`IFD*`, `PAG*`, `MP*`, `MERCADOPAGO*`, `PG *`, `EC *`, `SUMUP *`, `PICPAY*`, `EBN*`, `HTM*`, lista expansível) → remoção de marcadores de parcela → remoção de cidade/UF final → regra de sistema (`IFD*IFOOD` → "iFood") → Title Case.
 - **R6.3** Lançamento conciliado mantém a descrição limpa do manual (R11.6).
+- **R6.4** Do nome limpo saem o tipo, a data, a hora e o CPF que o BB põe na descrição; a original continua guardada (R6.1). Só vale para o formato exato do BB (data e hora presentes); qualquer outro texto fica igual. Adquirente e cidade seguem a R6.2.
+  - `Compra com Cartão - 05/12 19:40 LOJA` → "Loja".
+  - `Pix - Enviado - …` → só o favorecido; `Pix - Recebido - …` → "Pix de Fulano"; `Pix-Recebimento devolvido - …` → "Pix Devolvido a Fulano" (Title Case da R6.2); `Proventos TED - …` → "Proventos".
+  - Enviado e recebido não têm o mesmo núcleo: a regra de um não dá categoria da natureza errada ao outro (R7.6).
+  - Nome de pessoa em Pix não passa pela remoção de cidade/UF: "Bezerra MA" fica inteiro.
 
 ### 5.10 Categorização e regras de memória
 
