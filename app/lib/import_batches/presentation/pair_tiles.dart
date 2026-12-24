@@ -9,12 +9,81 @@ import '../application/batch_reconciliation_service.dart';
 import '../application/staged_batch.dart';
 import 'reconcile_texts.dart';
 
+const _unlinkFailed = 'Não consegui desfazer o vínculo.';
+
 /// "Precisam de confirmação" (R11.3/R11.5): o que foi lançado ao lado do que veio do
 /// banco, com a diferença destacada. "Unir" vem pré-selecionado.
 class SuggestedPairCard extends ConsumerWidget {
   const SuggestedPairCard({required this.pair, super.key});
 
   final StagedPair pair;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _PairCard(
+      pair: pair,
+      action: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Unir')),
+          ButtonSegment(value: true, label: Text('São gastos diferentes')),
+        ],
+        selected: {pair.declined},
+        onSelectionChanged: (s) => ref
+            .read(batchReconciliationServiceProvider)
+            .setPairDeclined(pair.imported.id, declined: s.single),
+      ),
+    );
+  }
+}
+
+class LinkedPairCard extends ConsumerStatefulWidget {
+  const LinkedPairCard({required this.pair, super.key});
+
+  final StagedPair pair;
+
+  @override
+  ConsumerState<LinkedPairCard> createState() => _LinkedPairCardState();
+}
+
+class _LinkedPairCardState extends ConsumerState<LinkedPairCard> {
+  var _busy = false;
+
+  Future<void> _unlink() async {
+    if (_busy) return;
+    _busy = true;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(batchReconciliationServiceProvider)
+          .unlink(widget.pair.imported.id);
+    } on Object catch (error, stack) {
+      debugPrint('Falha ao desfazer o vínculo: ${error.runtimeType}\n$stack');
+      messenger.showSnackBar(const SnackBar(content: Text(_unlinkFailed)));
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _PairCard(
+      pair: widget.pair,
+      action: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: _unlink,
+          child: const Text('Desfazer vínculo'),
+        ),
+      ),
+    );
+  }
+}
+
+class _PairCard extends ConsumerWidget {
+  const _PairCard({required this.pair, required this.action});
+
+  final StagedPair pair;
+  final Widget action;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,8 +114,6 @@ class SuggestedPairCard extends ConsumerWidget {
           Text(
             '${side('Fatura', pair.imported.amountCents, pair.imported.purchaseDate)}'
             ' · ${pair.imported.originalDescription}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
           Text(
@@ -62,17 +129,7 @@ class SuggestedPairCard extends ConsumerWidget {
               style: text.bodySmall!.copyWith(color: c.textVariant),
             ),
           const SizedBox(height: 8),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: Text('Unir')),
-              ButtonSegment(value: true, label: Text('São gastos diferentes')),
-            ],
-            selected: {pair.declined},
-            onSelectionChanged: (s) => ref
-                .read(batchReconciliationServiceProvider)
-                .setPairDeclined(pair.imported.id, declined: s.single),
-          ),
+          action,
         ],
       ),
     );

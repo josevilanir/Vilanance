@@ -9,6 +9,9 @@ import '../../settings/application/settings_providers.dart';
 import '../../theme/choice_sheet.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/application/transactions_service.dart';
+import '../application/import_batch_providers.dart';
+import '../application/receipt_providers.dart';
+import 'link_sheet.dart';
 
 /// "Não encontrados" (R11.8): manual dentro do período sem par no arquivo.
 /// "Manter" não grava nada: ao confirmar, ele vira "Não encontrado" e
@@ -32,6 +35,10 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile> {
     final m = widget.manual;
     final c = context.colors;
     final discreet = ref.watch(discreetModeProvider);
+    final batchId = ref.watch(stagingBatchProvider).value?.id;
+    final staged = batchId == null
+        ? null
+        : ref.watch(stagedBatchProvider(batchId)).value;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
       child: Column(
@@ -64,6 +71,17 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile> {
                 TextButton(
                   onPressed: () => setState(() => _kept = true),
                   child: const Text('Manter'),
+                ),
+                TextButton(
+                  onPressed: staged == null
+                      ? null
+                      : () => showLinkSheet(
+                          context,
+                          batchId: batchId!,
+                          manual: m,
+                          candidates: staged.linkCandidatesFor(m),
+                        ),
+                  child: const Text('Vincular'),
                 ),
                 TextButton(
                   onPressed: _changeAccount,
