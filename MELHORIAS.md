@@ -316,8 +316,6 @@ Diferenças para o texto acima:
   fatura", "Não encontrado"): ver na conferência final.
 
 Pendências achadas no caminho:
-- Barra inferior, para a 1C: com recebimento pendente, o ícone "Receber" sai do centro
-  e o selo fica longe dele; em 320 dp com fonte a 200% a barra estoura.
 - Cinco telas (Início, Extrato e Tetos entre elas) mostram o carregamento por até
   ~38 s antes da mensagem de erro, por causa das novas tentativas do Riverpod 3.
 - Se o app passa da meia-noite em segundo plano, o gráfico segue dizendo "hoje" com o
@@ -345,6 +343,17 @@ só a tela prova. Em claro e escuro:
 - [ ] "Desfazer" depois de salvar, de excluir no detalhe e de excluir no Extrato: some em
   5 s e não cobre nada importante.
 - [ ] `+ detalhes` com o teclado do sistema aberto.
+- [ ] Barra flutuante e "+": degradê, sombra e pílula ativa; sobre o indicador do iPhone
+  e os 3 botões do Android; sumindo com o teclado; deitado, onde ocupam quase metade.
+- [ ] Mês: arrasto do cabeçalho sem brigar com o voltar do iOS, números animando, seletor
+  empilhado do Extrato com fonte grande e cabeçalho do Início em 320 dp a 200%.
+- [ ] Extrato: em celular pequeno os filtros rolam sozinhos, com barra de rolagem à vista;
+  decidir se devem rolar junto com a lista. Pílulas e contador de Conferir no escuro.
+- [ ] Análise: cores e legenda da rosca, marca do limite, linha de estornos; se a lista da
+  categoria, abaixo do gráfico, é notada em celular pequeno.
+- [ ] Ajustar limites: sensação do arrasto e da vibração (só no aparelho), valor visível
+  acima do dedo, linha tracejada, motivo da recusa no teclado com fonte grande.
+- [ ] TalkBack e VoiceOver nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
 comparação, arrasto e modo discreto.
@@ -467,6 +476,45 @@ Pendências achadas no caminho:
 **Spec:** reescrever §7 "Navegação principal" (3 abas + FAB + mermaid), atualizar
 T02, T03 (rótulo Extrato), T05 (novos pontos de entrada), T07 (ganha T11), criar
 **T13 — Análise por Categorias e Limites** e regra R10.x do snap.
+
+**Fechada em 2026-12-24**, em nove fatias de código: `spec-e-nucleo` (4a66f9f),
+`portas-do-recebimento` (33d8805), `graficos` (2c49cc8), `tres-abas` (da4eefa),
+`mes-sincronizado` (3ac687a), `extrato-regras` (8133973), `extrato-tela` (b4c89a9),
+`analise-t13` (0f4e79f) e `ajustar-limites` (b7b8caa). Regras novas na spec: R2.4 e
+R10.12. Nada visto em tela.
+
+Diferenças para o texto acima:
+- O "+" some na seleção múltipla do Extrato e com o teclado aberto.
+- A fatia que junta o resto chama-se "Demais", porque "Outros" já é uma categoria.
+- O Extrato ganhou os filtros do mock. "Transferências" fica nos avançados: um Pix a
+  terceiros aparece em Gastos e também lá.
+- O percentual de Por categoria, no Início, é sobre as categorias com gasto positivo.
+  Cada um é arredondado sozinho; a soma pode não dar 100.
+- "Estornos além dos gastos" é uma linha a mais no T13. Uma acompanhada com teto e saldo
+  negativo aparece nela e também nas Barras, onde se ajusta o limite.
+- Em teto percentual o valor gravado pode diferir do passo por centavos.
+- Par marcado como "São gastos diferentes": no Recebimento fica só na seção de pares; depois
+  de confirmado, o Extrato pode mostrá-lo como "Não lançado".
+
+Consertado no caminho: arquivo compartilhado com o Recebimento já aberto empilhava uma
+segunda tela; "Entradas" e Por categoria com uma linha só não abriam pelo leitor de tela.
+
+Pendências achadas no caminho:
+- **Decidir:** em teto percentual a base é qualquer entrada do mês. Com R$ 50 de entrada,
+  arrastar até R$ 500 grava 1.000%, e o teto vai a R$ 50.000 quando chega um salário de
+  R$ 5.000. Sugestão: não passar de 100% das entradas no arrasto.
+- **Decidir:** "Não lançado" só considera compra; um restaurante pago por Pix não entra,
+  no Recebimento nem em Conferir.
+- Com o app aberto na virada do mês, "Próximo mês" segue desabilitado até a tela se
+  atualizar; arrastar o cabeçalho funciona.
+- Depois de "Ver no Extrato", o voltar do Android sai do app em vez de voltar ao T13.
+- Repetir no Início a mesma categoria acompanhada não rola de novo a fileira do Extrato.
+- Mês sem nenhum lançamento esconde Entradas e Por categoria, as portas do T13: no dia 1º,
+  o limite só se ajusta pelos Tetos.
+- Ao trocar o mês, o Extrato mostra por um instante a lista anterior sob o mês novo (os
+  totais somem na hora); o Início anima e o T13 mostra o carregamento.
+- Limpeza: o Extrato filtrado abre de dois jeitos (rota, por Acompanhados; filtro direto,
+  pelo T13) e há dois segmentados parecidos (`KindSegments` e `AnalysisToggle`).
 
 ---
 

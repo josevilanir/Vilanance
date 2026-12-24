@@ -137,3 +137,17 @@ Formato:
 **Causa raiz**: provável, porque o log não guarda o comando. A mesma causa se reproduz com `rg <termo> <caminho absoluto do próprio worktree>`: a regra que barra caminho fora do worktree nega todo argumento que começa com `/`.
 **Regra**: pedido de fatia para o Gemini manda buscar só com caminho relativo à raiz do worktree (`rg termo app/lib`).
 **Corrigido**: nada no projeto. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-24): em `scripts/lib/frota.mjs`, manter a regra e fazer a mensagem de negação por caminho absoluto mandar usar o relativo; teste que falha antes: `respostaDoHookDaFrota` com `rg x /abs/worktree/app/lib` traz essa orientação. Segue pendente também a de 2026-12-22 (worker roda o `verificar-diff` antes das suítes), que deve valer para o Gemini: a fatia `detalhe-sem-dialogo` caiu no mesmo gate.
+
+## [2026-12-24] — Botão com o `InkWell` por fora de `Semantics` não abre pelo leitor de tela
+**Contexto**: Onda 1C, "Entradas" e Por categoria no Início (fatia `analise-t13`).
+**Erro**: o toque com o dedo funcionava e os testes passavam, mas no leitor de tela "Entradas" era botão sem ação, e ativar o card de gastos abria a tela de Entradas.
+**Causa raiz**: `InkWell` > `MergeSemantics` > `Semantics(button)`: a ação de toque nasce no nó de fora, que se funde com o card, e o nó com o rótulo fica sem ela. `tester.tap` não passa pela semântica.
+**Regra**: a ordem é `MergeSemantics` > `Semantics(button: true)` > `InkWell` > conteúdo. Todo botão feito à mão tem teste com `isSemantics(isButton: true, hasTapAction: true)`.
+**Corrigido**: `month_totals.dart` e `category_spend_row.dart`, com teste. Busca em `app/lib` por `InkWell`/`GestureDetector` com `Semantics` dentro: nenhuma outra ocorrência (as que restam usam `ExcludeSemantics` de propósito).
+
+## [2026-12-24] — Teste novo cujo primeiro vermelho é só de compilação não prova nada
+**Contexto**: Onda 1C; em quase toda fatia o tipo ou a tela ainda não existia, e o vermelho do TDD foi erro de compilação.
+**Erro**: testes verdes que passariam com o código errado: `drag` manda só dois movimentos e não pegava "vários meses por gesto"; "dois toques" cobria contas e não categorias; altura da lista incluía a parte atrás da barra; `bySemanticsLabel` depois de um só `pump` lia rótulo velho.
+**Causa raiz**: o teste nunca foi visto falhando pela causa que diz cobrir.
+**Regra**: quando o vermelho for de compilação, quebrar o código de propósito, um ponto por vez, ver o teste certo falhar e restaurar. Conferir com `cmp` que a quebra foi mesmo aplicada: `sed` que não casa deixa tudo verde. Gesto se testa com `timedDrag`; área visível desconta `MediaQuery.padding`.
+**Corrigido**: `month_selector_test.dart`, `transactions_screen_test.dart`, `transaction_filter_test.dart` e `limit_drag_test.dart`.

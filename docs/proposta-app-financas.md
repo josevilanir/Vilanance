@@ -411,7 +411,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | T02 | Início (Dashboard) | Aba | Barra inferior |
 | T03 | Extrato | Aba | Barra inferior; atalhos do Início e do T13 |
 | T04 | Detalhe do lançamento | Tela empilhada | T03, Recebimento |
-| T05 | Recebimento (escolher arquivo + resultado numa tela) | Tela cheia | Início; "Importar extrato" no T08; share sheet |
+| T05 | Recebimento (escolher arquivo + resultado numa tela) | Tela cheia | Início; "Importar extrato" no T08; T11 (retomar); T01; share sheet |
 | T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão "+"** acima da barra, nas 3 abas |
 | T07 | Ajustes | Aba | Barra inferior |
 | T08 | Contas | Tela empilhada | T07 |
@@ -598,7 +598,7 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 
 **Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão — em **duas telas**: escolher o arquivo e ver o resultado.
 
-**Como se chega:** no Início, pelo botão "Receber" do card de ação, pela pílula de cobertura, por "e mais N" ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
+**Como se chega:** no Início, pelo botão "Receber" do card de ação, pela pílula de cobertura, por "e mais N" ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; no Histórico (T11), ao retomar um lote; no fim do T01; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
 
 **Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e "Continuar recebimento" (card no Início, botão no T08) reabre o resultado; menu → "Descartar recebimento".
 
@@ -724,12 +724,13 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 - **Rosca:** total líquido do mês no centro; as 6 maiores categorias e **"Demais"**, que junta o resto e não é a categoria "Outros" nem "Sem categoria". O percentual é sobre a soma das categorias positivas; categoria zerada ou negativa (estorno maior que o gasto) fica fora.
 - **Barras:** valor por categoria, acompanhadas e maiores primeiro, com a marca do limite (R10). Acompanhada com teto e sem gasto também aparece.
 - **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Tocar no centro ou fora do anel não seleciona nada.
+- **Estornos além dos gastos:** quando alguma categoria fica negativa, uma linha abaixo do gráfico traz a soma delas e lista os lançamentos. Somada às categorias positivas, dá o total do mês.
 
 **Ajustar limites** (só no mês corrente): cada categoria acompanhada com teto ganha uma alça arrastável (R10.12), com vibração a cada passo, o valor acima do dedo e uma linha tracejada no gasto atual. Tocar no valor abre o teclado próprio (T06) para digitar o valor; em valor fixo, grava o exato. Acompanhada sem teto mostra "Definir limite". Falha ao gravar volta ao limite anterior e avisa; trocar de mês sai do ajuste.
 
 **Regras:** R2, R2.4, R10.5, R10.6, R10.12, R11.6, R13.5.
 
-**Estados:** mês sem valores mostra mensagem; no modo discreto nenhum valor aparece. Cada fatia tem rótulo de acessibilidade com nome, valor e percentual; a alça tem 44 dp e ações de aumentar e diminuir.
+**Estados:** mês sem valores mostra mensagem; no modo discreto nenhum valor aparece. Cada fatia tem rótulo de acessibilidade com nome, valor e percentual; a alça tem 48 dp e ações de aumentar e diminuir.
 
 ---
 
