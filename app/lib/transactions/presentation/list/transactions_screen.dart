@@ -12,7 +12,9 @@ import '../../../settings/application/settings_providers.dart';
 import '../../../shell/routes.dart';
 import '../../../theme/components.dart';
 import '../../../theme/tokens.dart';
+import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
+import 'empty_statement.dart';
 import 'filter_bar.dart';
 import 'selection_app_bar.dart';
 import 'statement_app_bar.dart';
@@ -80,6 +82,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         x.id: x,
     };
     final selecting = selection.isNotEmpty;
+    final isFiltered =
+        ref.watch(transactionFilterProvider) != TransactionFilter();
     final isStacked = StatementAppBar.stacksIn(context);
 
     void open(String id) => selecting
@@ -97,7 +101,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             child: Text('Não foi possível carregar os lançamentos.'),
           ),
           AsyncValue(:final value?) when value.groups.isEmpty =>
-            value.month == month ? const _EmptyList() : const SizedBox.shrink(),
+            value.month == month
+                ? EmptyStatement(isFiltered: isFiltered && !value.isMonthEmpty)
+                : const SizedBox.shrink(),
           AsyncValue(:final value?) => ListView(
             key: ValueKey(value.month),
             padding: EdgeInsets.only(
@@ -144,20 +150,4 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       ),
     );
   }
-}
-
-class _EmptyList extends StatelessWidget {
-  const _EmptyList();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Text(
-      'Nenhum lançamento encontrado.',
-      textAlign: TextAlign.center,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium!.copyWith(color: context.colors.textVariant),
-    ),
-  );
 }

@@ -350,7 +350,7 @@ void main() {
       await settle(tester);
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Nenhum lançamento encontrado.'), findsOneWidget);
+      expect(find.text('Nenhum lançamento neste mês.'), findsOneWidget);
       expect(await db.select(db.transactions).get(), isEmpty);
       expect(find.text('Lançamento excluído'), findsOneWidget);
 
@@ -396,7 +396,7 @@ void main() {
       await settle(tester);
 
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Nenhum lançamento encontrado.'), findsOneWidget);
+      expect(find.text('Nenhum lançamento neste mês.'), findsOneWidget);
       expect(await db.select(db.transactions).get(), isEmpty);
       expect(find.text('Lançamento excluído'), findsOneWidget);
 

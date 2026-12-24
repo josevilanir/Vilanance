@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/transactions/presentation/list/account_filter_row.dart';
 import 'package:vilanance/months/presentation/month_selector.dart';
 
 import '../support/app_fonts.dart';
@@ -208,16 +209,15 @@ void main() {
     await tester.longPress(find.text('Pizza'));
     await settle(tester);
     expect(find.text('1 selecionado'), findsOneWidget);
-    await tapAndSettle(tester, find.widgetWithText(FilterChip, 'Conta'));
-    await tapAndSettle(tester, find.text('Nubank Cartão').last);
+    Finder pill(String label) => find.descendant(
+      of: find.byType(AccountFilterRow),
+      matching: find.text(label),
+    );
+    await tapAndSettle(tester, pill('Nubank Cartão'));
     expect(find.text('1 selecionado'), findsNothing);
 
     await tapAndSettle(tester, find.byTooltip('Mês anterior'));
-    await tapAndSettle(
-      tester,
-      find.widgetWithText(FilterChip, 'Nubank Cartão'),
-    );
-    await tapAndSettle(tester, find.text('Todas as contas'));
+    await tapAndSettle(tester, pill('Todas as contas'));
     expect(shownMonth('Setembro'), findsOneWidget);
     await unmountApp(tester);
   });

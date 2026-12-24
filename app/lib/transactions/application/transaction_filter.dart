@@ -98,6 +98,7 @@ class TransactionList {
     required this.spentCents,
     required this.incomeCents,
     required this.reviewCount,
+    required this.isMonthEmpty,
     required this.pairedImportedIds,
     required this.trackedIds,
   });
@@ -108,6 +109,7 @@ class TransactionList {
   final int spentCents;
   final int incomeCents;
   final int reviewCount;
+  final bool isMonthEmpty;
   final Set<String> pairedImportedIds;
   final Set<String> trackedIds;
 
@@ -142,10 +144,15 @@ TransactionList listTransactions(
               _needsReview(reconciliationOf(r, pairedImportedIds, trackedIds)),
         )
         .length,
+    isMonthEmpty: rows.every(_isAbsorbed),
     pairedImportedIds: pairedImportedIds,
     trackedIds: trackedIds,
   );
 }
+
+bool _isAbsorbed(TransactionRow r) =>
+    r.origin == TransactionOrigin.manual &&
+    r.reconciliationStatus == ReconciliationStatus.reconciled;
 
 bool _needsReview(ReconciliationFilter? state) => switch (state) {
   ReconciliationFilter.awaiting ||
@@ -201,8 +208,7 @@ List<DayGroup> filterAndGroup(
     if (!inSegment) return false;
     if (filter.reconciliation != null) {
       if (state != filter.reconciliation) return false;
-    } else if (r.origin == TransactionOrigin.manual &&
-        state == ReconciliationFilter.reconciled) {
+    } else if (_isAbsorbed(r)) {
       return false;
     }
     if (query.isEmpty) return true;

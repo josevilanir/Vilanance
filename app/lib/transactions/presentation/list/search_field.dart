@@ -32,25 +32,22 @@ class _SearchFieldState extends ConsumerState<SearchField> {
     final c = context.colors;
     OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(VRadius.search),
+          borderRadius: BorderRadius.circular(VRadius.pill),
           borderSide: side,
         );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: TextField(
-        key: const Key('transactions-search'),
-        controller: _controller,
-        onChanged: ref.read(transactionFilterProvider.notifier).setQuery,
-        decoration: InputDecoration(
-          hintText: 'Buscar lançamentos',
-          prefixIcon: Icon(Icons.search_rounded, color: c.textVariant),
-          filled: true,
-          fillColor: c.surface1,
-          border: border(),
-          enabledBorder: border(),
-          focusedBorder: border(BorderSide(color: c.primary)),
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        ),
+    return TextField(
+      key: const Key('transactions-search'),
+      controller: _controller,
+      onChanged: ref.read(transactionFilterProvider.notifier).setQuery,
+      decoration: InputDecoration(
+        hintText: 'Buscar descrição ou valor',
+        prefixIcon: Icon(Icons.search_rounded, color: c.textVariant),
+        filled: true,
+        fillColor: c.surface1,
+        border: border(),
+        enabledBorder: border(),
+        focusedBorder: border(BorderSide(color: c.primary)),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
   }

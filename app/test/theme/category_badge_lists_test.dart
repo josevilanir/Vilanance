@@ -14,6 +14,7 @@ import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/category_badge.dart';
 import 'package:vilanance/transactions/presentation/detail/apply_scope_dialog.dart';
+import 'package:vilanance/transactions/presentation/list/category_filter_row.dart';
 import 'package:vilanance/transactions/presentation/list/transaction_tile.dart';
 import 'package:vilanance/transactions/presentation/list/transactions_screen.dart';
 
@@ -181,22 +182,20 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T03 na escolha de categoria, "Todas" alinha com as outras', (
+  testWidgets('T03 na fileira de categorias, "Todas" alinha com as outras', (
     tester,
   ) async {
     await pumpApp(tester, db);
     await tapAndSettle(tester, find.text('Extrato').last);
-    await tapAndSettle(tester, find.widgetWithText(FilterChip, 'Categoria'));
 
-    double titleLeft(String label) => tester
-        .getTopLeft(
-          find.descendant(
-            of: find.widgetWithText(ListTile, label),
-            matching: find.text(label),
-          ),
-        )
-        .dx;
-    expect(titleLeft('Todas as categorias'), titleLeft('Lazer'));
+    final row = find.byType(CategoryFilterRow);
+    final all = find.descendant(of: row, matching: find.text('Todas'));
+    final leisure = find.descendant(of: row, matching: find.text('Lazer'));
+    expect(tester.getTopLeft(all).dy, tester.getTopLeft(leisure).dy);
+    expect(
+      tester.getSize(badgeIn(row, Icons.local_activity_rounded)),
+      const Size.square(48),
+    );
     await unmountApp(tester);
   });
 
