@@ -71,6 +71,7 @@ List<RuleProposal> proposeLearnedRules(
   final userRules = existingRules.where((r) => r.isUserLevel).toList();
   final proposals = <String, RuleProposal>{};
   for (final pair in pairs) {
+    if (pair.kind == PairKind.linked) continue;
     final original = pair.imported.originalDescription;
     final pattern = normalizeDescription(original);
     if (pattern.isEmpty || proposals.containsKey(pattern)) continue;

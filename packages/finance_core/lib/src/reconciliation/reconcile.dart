@@ -126,9 +126,7 @@ _Edge? _evaluate(ManualEntry manual, ImportedEntry imported, int index) {
 /// não podem formar par. Também reconstrói um par já gravado (diferenças e
 /// aviso de parcelamento) sem rodar a conciliação inteira de novo.
 ReconciliationPair? evaluatePair(ManualEntry manual, ImportedEntry imported) {
-  if (manual.accountId != imported.accountId) return null;
-  if (imported.type == TransactionType.billPayment) return null;
-  if (manual.amountCents.sign != imported.amountCents.sign) return null;
+  if (!_mayPair(manual, imported)) return null;
 
   final comparison = _compare(manual, imported);
   if (comparison == null) return null;
@@ -150,6 +148,53 @@ ReconciliationPair? evaluatePair(ManualEntry manual, ImportedEntry imported) {
     warning: warning,
   );
 }
+
+ReconciliationPair? linkPair(ManualEntry manual, ImportedEntry imported) {
+  if (!_mayPair(manual, imported)) return null;
+
+  final comparison = _compare(manual, imported);
+  if (comparison == null) return null;
+  final (manualValue, importedValue, warning) = comparison;
+
+  return ReconciliationPair(
+    manual: manual,
+    imported: imported,
+    kind: PairKind.linked,
+    dayDifference: _dayDifference(manual, imported),
+    spendDifferenceCents: importedValue.abs() - manualValue.abs(),
+    warning: warning,
+  );
+}
+
+List<ReconciliationPair> linkCandidates(
+  ManualEntry manual,
+  Iterable<ImportedEntry> imported,
+) {
+  final edges = <_Edge>[];
+  var index = 0;
+  for (final entry in imported) {
+    final pair = linkPair(manual, entry);
+    if (pair != null) edges.add(_Edge(pair, index));
+    index++;
+  }
+  edges.sort(_byProximity);
+  return [for (final edge in edges) edge.pair];
+}
+
+int _byProximity(_Edge a, _Edge b) {
+  final byDays = a.pair.dayDifference.compareTo(b.pair.dayDifference);
+  if (byDays != 0) return byDays;
+  final byAmount = a.pair.spendDifferenceCents.abs().compareTo(
+    b.pair.spendDifferenceCents.abs(),
+  );
+  if (byAmount != 0) return byAmount;
+  return a.importedIndex.compareTo(b.importedIndex);
+}
+
+bool _mayPair(ManualEntry manual, ImportedEntry imported) =>
+    manual.accountId == imported.accountId &&
+    imported.type != TransactionType.billPayment &&
+    manual.amountCents.sign == imported.amountCents.sign;
 
 /// R11.5: valores comparáveis do par (parcela com parcela, total com total) e
 /// o aviso quando os modos de parcelamento diferem. Nulo = não podem formar par.

@@ -93,7 +93,7 @@ class BatchPeriod {
 }
 
 /// §4 Transaction.tipoPar.
-enum PairKind { automatic, suggested }
+enum PairKind { automatic, suggested, linked }
 
 /// Avisos de um par que junta modos diferentes de parcelamento (R11.5).
 enum PairWarning {

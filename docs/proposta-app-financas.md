@@ -99,7 +99,7 @@ Dia 1 ─────────── durante o mês ────────�
 | **Lançamento manual** | Lançamento criado pelo usuário no "+ Lançar". |
 | **Lançamento importado** | Lançamento lido de um arquivo do banco. |
 | **Conciliação** | Processo que une um lançamento manual ao lançamento importado correspondente, para contar uma vez só. |
-| **Par** | Um manual + um importado que representam o mesmo gasto. Pode ser **automático** ou **sugerido**. |
+| **Par** | Um manual + um importado que representam o mesmo gasto. Pode ser **automático**, **sugerido** ou **vinculado** pela pessoa (R11.13). |
 | **Aguardando fatura** | Manual feito no cartão ou numa conta que ainda não teve o arquivo recebido cobrindo aquela data. |
 | **Não encontrado** | Manual cuja data está dentro do período de um arquivo recebido, mas sem par nele. |
 | **Não lançado** | Gasto importado numa categoria acompanhada que não tinha lançamento manual (o usuário esqueceu de lançar). |
@@ -159,7 +159,7 @@ Visão conceitual para guiar o modelo de dados. Os nomes de campos são sugestõ
 | incluídoNoLote, marcaDuplicata, duplicataDeId | Revisão do lote |
 | **statusConciliação** | Só manuais: `semConciliação` (Carteira), `aguardando`, `conciliado`, `naoEncontrado` |
 | **conciliadoComId** | No manual conciliado: o importado que o substituiu. No importado: o manual que ele absorveu. |
-| **tipoPar** | `automatico` ou `sugerido` (para auditoria e desfazer) |
+| **tipoPar** | `automatico`, `sugerido` ou `vinculado` (para auditoria e desfazer) |
 | hashDedup, observação, criadoEm | — |
 
 > **Como a conciliação é guardada:** o manual **não é apagado**. Ele fica com `statusConciliação = conciliado`, sai de todas as somas e aponta para o importado. Isso permite desfazer o par ou desfazer o recebimento e restaurar o manual (R11.10, R11.11).
@@ -253,7 +253,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R4.5** Linhas não entendidas não somem em silêncio: "X lidos, Y ignorados".
 - **R4.6** Lote confirmado pode ser **desfeito** no histórico (R11.11).
 - **R4.7** Só existe **um lote em staging por vez**.
-- **R4.8** O lote em staging e as decisões do usuário (pares recusados, itens desmarcados, categorias) são salvos a cada alteração; sair não perde nada, e o Recebimento reabre no resultado.
+- **R4.8** O lote em staging e as decisões do usuário (pares recusados, vínculos, itens desmarcados, categorias) são salvos a cada alteração; sair não perde nada, e o Recebimento reabre no resultado.
 - **R4.9** Formatos da v0.1 (sujeitos a confirmação com arquivos reais):
   - Nubank: CSV da fatura; CSV e/ou OFX do extrato da conta.
   - Banco do Brasil: OFX do extrato da conta corrente.
@@ -291,11 +291,16 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R11.7 Valor divergente.** Se o par uniu valores diferentes, o gasto passa a valer o da fatura e a diferença aparece no resumo ("Ajuste de + R$ 2,50 em 3 lançamentos"). Tetos são recalculados com o valor real.
 - **R11.8 Manual sem par.**
   - Data do manual **depois do fim do período do lote** → continua `aguardando` ("Aguardando próxima fatura"). É o caso normal das compras depois do fechamento.
-  - Data **dentro do período** → vira `naoEncontrado` e aparece em "Não encontrados" com as ações: **"Manter"** (pode ter ido para outra conta ou ainda não ter sido processado), **"Mudar conta"**, **"Excluir"** (compra cancelada). Continua contando nos números enquanto existir.
+  - Data **dentro do período** → vira `naoEncontrado` e aparece em "Não encontrados" com as ações: **"Manter"** (pode ter ido para outra conta ou ainda não ter sido processado), **"Vincular"** (R11.13), **"Mudar conta"**, **"Excluir"** (compra cancelada). Continua contando nos números enquanto existir.
 - **R11.9 Não lançado.** Compra ou Pix a terceiros importado numa **categoria acompanhada**, sem par manual, é marcado **"Não lançado"** no resultado do Recebimento. É informativo: conta normalmente no teto, e mostra ao usuário o que escapou do controle diário.
 - **R11.10 Desfazer um par.** No detalhe do lançamento (T04) ou no resultado do Recebimento, "Separar": o manual volta a `aguardando`/`naoEncontrado` e os dois passam a contar separados (o usuário decide o que excluir).
 - **R11.11 Desfazer recebimento.** Apaga os importados do lote e **restaura** todos os manuais que eles tinham absorvido para `aguardando`. Nenhum lançamento manual é perdido.
 - **R11.12 Carteira.** Manuais na Carteira nunca entram na conciliação.
+- **R11.13 Vincular.** Num manual "Não encontrado" (R11.8), **"Vincular"** deixa a pessoa escolher qualquer gasto do arquivo, **da mesma conta**, mesmo fora da tolerância de data e valor da R11.3. A lista traz primeiro os mais próximos em data e, em empate, em valor.
+  - Valem as exigências do par: mesmo sinal, não ser pagamento de fatura e parcelas comparáveis (R11.5, com o mesmo aviso). Não entram na lista o importado desmarcado, o "já existe" (R5) e o que já está unido, nem o manual que já tem par.
+  - O vínculo é um par de tipo próprio: une como os demais (R11.6), conta uma vez só e a diferença de valor entra no ajuste (R11.7). Fica no bloco "Vinculados por você", com a diferença e **"Desfazer vínculo"**, que devolve o manual a "Não encontrados" (R11.10).
+  - Não cria regra automática (R7.5) e a conciliação nunca o sugere sozinha.
+  - Trocar a conta do lote (R11.1) desfaz os vínculos.
 
 ### 5.8 Cobertura e mês completo
 
@@ -317,7 +322,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R7.2** Ao mudar categoria (ou renomear), se há outros lançamentos com o mesmo nome, o app pergunta: **Só este / Este e os próximos / Todos**. "Este e os próximos" cria regra; "Todos" cria e atualiza os confirmados com a mesma descrição limpa. Sem outros, aplica só neste e oferece **"Criar regra"** num aviso. Dentro do Recebimento, continua perguntando e também aplica aos itens do lote.
 - **R7.3** Regras do usuário vencem as de sistema; excluir regra não altera lançamentos.
 - **R7.4** Lançamento sem categoria ao confirmar o lote vai para "Outros" (com aviso antes).
-- **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa.
+- **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa. Par vinculado pela pessoa (R11.13) não cria regra: a escolha foi pontual.
 - **R7.6** Só se escolhe categoria da mesma natureza do lançamento: gasto ou entrada. Estorno é da natureza de gasto.
 
 ### 5.11 Parcelas
@@ -613,22 +618,30 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 #### Resultado ⭐
 **Objetivo:** garantir que nada conte duas vezes, mostrar o que escapou do controle e deixar a pessoa fechar o período — pedindo decisão **só** do que precisa dela.
 
-De cima para baixo:
+O resultado tem **duas camadas**. A primeira é sempre visível e traz só o que pede a atenção da pessoa; a segunda, atrás de um botão, guarda o que já está certo.
 
-1. **Uma frase de resumo:** "87 lidos · 12 unidos aos seus lançamentos · 3 novos". Em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
-2. **Pedem decisão** (cada bloco só aparece se tiver itens):
+**Sempre visível**, de cima para baixo:
+
+1. **Card de resumo:** lançamentos lidos, quantos foram unidos aos seus e o total de gastos do arquivo (sem pagamento de fatura nem transferência própria). Em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
+2. **Impacto nos tetos** (R10.8): antes → depois, só se algum teto mudar de faixa.
+3. **Decisões da pessoa** (cada bloco só aparece se tiver itens):
    - **Precisam de confirmação** (pares sugeridos, R11.3/R11.5): lado a lado o que o usuário lançou e o que veio do banco, com a diferença destacada ("Lançado R$ 80,00 em 12/10 · Fatura R$ 82,50 em 12/10 · + R$ 2,50"). Pré-selecionado "Unir"; ação "São gastos diferentes".
-   - **Não encontrados na fatura** (R11.8): manuais dentro do período sem par, com Manter / Mudar conta / Excluir (com confirmação, R9.13).
+   - **Vinculados por você** (R11.13): o par com a diferença de data e de valor e a ação "Desfazer vínculo".
+   - **Não encontrados na fatura** (R11.8): manuais dentro do período sem par, com Manter / Vincular / Mudar conta / Excluir (com confirmação, R9.13).
    - **Novos para conferir:** importados sem par que estão sem categoria ou marcados como possível duplicata / já existente (R5), com checkbox, descrição limpa e original, chip de categoria e valor.
-3. **Recolhidos** (já estão certos; um toque abre):
-   - **Novos sem pendência** — o resto dos novos, com a mesma lista (checkbox e categoria editáveis, R5.4).
-   - **Unidos automaticamente** (R11.2) — pares com a ação "Separar" (R11.10).
-   - **Não lançados** (R11.9) — gastos de categorias acompanhadas que vieram só na fatura. Informativo: "Você não tinha lançado estes 3 gastos de Restaurantes e Delivery".
-   - **Detalhes da leitura** — conta (com "Trocar"; a conciliação roda de novo, R5.5), período, "87 lidos, 2 ignorados" com as linhas ignoradas (R4.5) e a conferência do total da fatura. O subtítulo avisa se o total tem diferença.
-4. Botão de texto "Esqueceu algo? Adicionar lançamento" (R4.10) e os lançamentos adicionados agora.
-5. **Ao confirmar:** ajustes de valor (R11.7), descartados, regras novas (R7.5) e itens sem categoria que vão para "Outros" (R7.4) — só as linhas com valor. O resumo se recalcula a cada decisão.
-6. **Impacto nos tetos** (R10.8): antes → depois, destacando quem muda de faixa — só aparece se algum teto mudar.
-7. **Depois de confirmar:** status de cada mês do período (R12): "Outubro: falta a fatura de novembro para os dias 26 a 31" ou "Outubro completo".
+4. **Aviso** se o total da fatura não conferir com o do arquivo.
+
+**Atrás de "Ver todos os N lançamentos"**, num botão só, que abre tudo de uma vez:
+
+5. **Novos sem pendência** — o resto dos novos, com a mesma lista (checkbox e categoria editáveis, R5.4).
+6. **Unidos automaticamente** (R11.2) — pares com a ação "Separar" (R11.10).
+7. **Não lançados** (R11.9) — gastos de categorias acompanhadas que vieram só na fatura. Informativo: "Você não tinha lançado estes 3 gastos de Restaurantes e Delivery".
+8. **Detalhes da leitura** — conta (com "Trocar"; a conciliação roda de novo e desfaz os vínculos, R5.5/R11.13), período, "87 lidos, 2 ignorados" com as linhas ignoradas (R4.5) e a conferência do total da fatura.
+9. Botão de texto "Esqueceu algo? Adicionar lançamento" (R4.10) e os lançamentos adicionados agora.
+10. **O que confirmar faz:** ajustes de valor (R11.7), descartados, regras novas (R7.5) e itens sem categoria que vão para "Outros" (R7.4) — só as linhas com valor. O resumo se recalcula a cada decisão.
+11. **Impacto nos tetos** (R10.8) completo, e o **status de cada mês do período** (R12), depois de confirmar: "Outubro: falta a fatura de novembro para os dias 26 a 31" ou "Outubro completo".
+
+Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lançamentos" e "Confirmar e fechar período".
 
 **Rodapé fixo:** **"Confirmar e fechar período"** → confirma o lote, aplica os pares, cria as regras da R7.5, abre o Início no mês.
 
@@ -742,7 +755,7 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 3. **Dias 5 a 24:** a pessoa segue lançando saídas e compras; acompanha Lazer chegando a R$ 280 e Restaurantes a 92% (Atenção).
 4. **Dia 12:** pizza paga em dinheiro → pílula da conta: Dinheiro. Não será conferida.
 5. **Dia 25:** a fatura do Nubank fecha. A pessoa exporta o CSV e compartilha com o app.
-6. **Recebimento:** o resultado abre com "64 lidos · 14 unidos aos seus lançamentos · 50 novos": 12 unidos automaticamente (recolhidos), 2 para confirmar (um com gorjeta), 3 "Não lançados" de delivery (recolhidos). A pessoa categoriza os 4 itens novos que pedem atenção e toca em "Confirmar e fechar período".
+6. **Recebimento:** o resultado abre com o resumo (64 lançamentos, 14 unidos aos seus) e o que pede decisão: 2 pares para confirmar (um com gorjeta) e 4 itens novos. Os 12 unidos automaticamente e os 3 "Não lançados" de delivery ficam em "Ver todos os 64 lançamentos". A pessoa categoriza os 4 itens e toca em "Confirmar e fechar período".
 7. **Resultado:** Uber, gasolina e mercado entram como gastos não acompanhados; os 14 lançamentos manuais contam uma vez só; outubro fica **Parcial** ("falta a fatura de novembro para os dias 26 a 31").
 8. **Dias 26 a 31:** novos lançamentos ficam "Aguardando fatura" e serão conciliados pela fatura de novembro, que deixa outubro **Completo**.
 
