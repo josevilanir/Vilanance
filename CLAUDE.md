@@ -60,6 +60,18 @@ APK para o celular, dentro de `app/`: `flutter build apk --release` e depois
   `keyAlias`, `keyPassword`), fora do git. Sem ele o APK sai sem assinatura e não
   instala. Perder a chave obriga a desinstalar o app, o que apaga o banco.
 
+No Windows, no Git Bash (conferido em 2026-12-24: `analyze`, as três suítes e o
+APK de debug):
+
+```bash
+export PATH="$HOME/development/flutter/bin:$PATH"   # Flutter 3.50.3; o gate do kit usa este caminho
+export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
+export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
+```
+
+- APK de release: copie do Mac o `key.properties` e a mesma chave.
+- iOS (build, simulador e testes Swift) só no Mac.
+
 iOS (simulador), dentro de `app/`: `flutter build ios --simulator` e depois
 `xcrun simctl install <udid> build/ios/iphonesimulator/Runner.app` (o `<udid>` sai
 de `xcrun simctl list devices`). Instalar por cima preserva o banco; desinstalar
