@@ -82,6 +82,7 @@ class MonthSummary {
     required this.spentByCategory,
     required this.spentByAccount,
     required this.spentByMerchant,
+    required this.incomeByCategory,
   });
 
   final YearMonth month;
@@ -94,6 +95,7 @@ class MonthSummary {
   final Map<String?, int> spentByCategory;
   final Map<String, int> spentByAccount;
   final Map<String, int> spentByMerchant;
+  final Map<String?, int> incomeByCategory;
 
   /// R2.3: entradas − gastos.
   int get balanceCents => incomeCents - spentCents;
@@ -109,6 +111,7 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
   final byCategory = <String?, int>{};
   final byAccount = <String, int>{};
   final byMerchant = <String, int>{};
+  final incomeByCategory = <String?, int>{};
 
   for (final e in entries.where((e) => e.competence == month)) {
     switch (sideOf(e)) {
@@ -130,6 +133,11 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
         }
       case LedgerSide.income:
         income += e.amountCents;
+        incomeByCategory.update(
+          e.categoryId,
+          (v) => v + e.amountCents,
+          ifAbsent: () => e.amountCents,
+        );
       case LedgerSide.excluded:
         break;
     }
@@ -141,5 +149,6 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
     spentByCategory: byCategory,
     spentByAccount: byAccount,
     spentByMerchant: byMerchant,
+    incomeByCategory: incomeByCategory,
   );
 }

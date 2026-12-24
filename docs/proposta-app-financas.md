@@ -212,6 +212,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R2.1** Pagamento de fatura no extrato só é ignorado se o cartão estiver cadastrado; senão conta como gasto em "Fatura não detalhada".
 - **R2.2** Transferências entre contas próprias são marcadas manualmente e saem das somas.
 - **R2.3** Saldo do mês = entradas − gastos, sem pagamentos de fatura e transferências próprias.
+- **R2.4** As entradas do mês também se somam por categoria, na mesma passada do total: a soma das categorias é igual ao total de entradas. Entrada sem categoria aparece como "Sem categoria".
 
 ### 5.3 Categorias acompanhadas
 
@@ -224,7 +225,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 
 ### 5.4 Lançamento manual
 
-- **R9.1** Criado pelo botão central **"+ Lançar"**, de qualquer tela.
+- **R9.1** Criado pelo botão **"+"** (+ Lançar), que fica acima da barra inferior nas 3 abas.
 - **R9.2** Campos: **valor**, **categoria**, **como pagou** (conta) e **data**. O tipo (**Gasto** ou **Entrada**) se escolhe no topo. Opcionais: descrição, parcelas, observação, transferência própria.
 - **R9.3** Padrões para lançar em 5 segundos: data = hoje; conta = última usada; tipo = gasto; descrição = nome da categoria se ficar vazia.
 - **R9.4** **Como pagou** define se o lançamento será conciliado:
@@ -246,7 +247,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 ### 5.5 Recebimento e lotes
 
 - **R4.1** Cada Recebimento gera um **lote** em staging.
-- **R4.2** Banco e formato detectados pelo conteúdo do arquivo. A conta é identificada, nesta ordem: pelo identificador de conta do OFX já lembrado numa conta; pela única conta do mesmo banco e tipo, se o arquivo identificou o banco e essa conta não lembra outro identificador; pelo botão "Receber" de uma conta (aba Receber), que sugere essa conta e vale se o arquivo não a contradisser (outro banco, outro identificador). Nos demais casos, o usuário escolhe, e o identificador do arquivo fica lembrado na conta escolhida.
+- **R4.2** Banco e formato detectados pelo conteúdo do arquivo. A conta é identificada, nesta ordem: pelo identificador de conta do OFX já lembrado numa conta; pela única conta do mesmo banco e tipo, se o arquivo identificou o banco e essa conta não lembra outro identificador; pelo botão "Receber" de uma conta (cobertura no T05) ou "Importar extrato" no detalhe dela (T08), que sugerem essa conta; a sugestão vale se o arquivo não a contradisser (outro banco, outro identificador). Nos demais casos, o usuário escolhe, e o identificador do arquivo fica lembrado na conta escolhida.
 - **R4.3** Nada em staging aparece nos números fora do Recebimento.
 - **R4.4** Um lote é **confirmado** (passa a valer) ou **descartado** (tudo apagado; nenhum manual é afetado).
 - **R4.5** Linhas não entendidas não somem em silêncio: "X lidos, Y ignorados".
@@ -339,6 +340,11 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R10.9** **Prévia no "+ Lançar"**: consumo atual → depois de salvar. Conta só o que pesa no mês: em compra parcelada, a primeira parcela; em transferência própria, nada.
 - **R10.10** Avisos visuais dentro do app na v0.1; notificações ficam para depois.
 - **R10.11** Sem acúmulo de sobra entre meses.
+- **R10.12** **Ajuste arrastando** (T13, "Ajustar limites"): só no mês corrente, porque mudar o teto vale dele em diante (R10.6).
+  - O valor anda em passos de **R$ 10** até R$ 1.000 e de **R$ 50** acima, sempre no passo mais próximo, com mínimo de R$ 10.
+  - A régua termina no maior entre o dobro do limite, 1,5 vez o gasto e R$ 200, arredondado para cima no passo, e não muda durante o arrasto.
+  - Grava uma vez, ao soltar.
+  - Em teto percentual grava o percentual equivalente sobre a base (R10.3) e mostra o valor recalculado dele, que pode diferir do passo por centavos. Sem base, avisa e oferece trocar para valor fixo.
 
 ### 5.13 Privacidade e segurança
 
@@ -403,24 +409,27 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | T00 | Bloqueio | Tela cheia | Ao abrir e ao voltar do segundo plano |
 | T01 | Onboarding | Fluxo em 3 passos | Primeira execução |
 | T02 | Início (Dashboard) | Aba | Barra inferior |
-| T03 | Transações | Aba | Barra inferior; atalhos do Início |
+| T03 | Extrato | Aba | Barra inferior; atalhos do Início e do T13 |
 | T04 | Detalhe do lançamento | Tela empilhada | T03, Recebimento |
-| T05 | Recebimento (escolher arquivo + resultado numa tela) | Tela cheia | Aba Receber; share sheet; aviso no Início |
-| T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão central da barra**, de qualquer aba |
+| T05 | Recebimento (escolher arquivo + resultado numa tela) | Tela cheia | Início; "Importar extrato" no T08; share sheet |
+| T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão "+"** acima da barra, nas 3 abas |
 | T07 | Ajustes | Aba | Barra inferior |
 | T08 | Contas | Tela empilhada | T07 |
 | T09 | Categorias | Tela empilhada | T07 |
 | T10 | Regras de estabelecimentos | Tela empilhada | T07 |
-| T11 | Histórico de recebimentos | Tela empilhada | Aba Receber |
+| T11 | Histórico de recebimentos | Tela empilhada | T07 |
 | T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
+| T13 | Análise por Categorias e Limites | Tela empilhada | Início |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
 ### Navegação principal
 
-Barra inferior com 5 itens: **Início · Transações · [+ Lançar] · Receber · Ajustes**.
+Barra inferior flutuante com 3 abas, **Início · Extrato · Ajustes**, e o botão **"+"** acima dela, à direita.
 
-- **+ Lançar** é o botão central em destaque: é a ação do dia a dia.
-- **Receber** é uma aba comum: é a ação do fechamento. Mostra um badge quando há lote pendente.
+- **"+"** é a ação do dia a dia: abre o T06 nas 3 abas. Some apenas durante a seleção múltipla do Extrato, para não cobrir a lista.
+- Não há aba de recebimento. Importar o arquivo do banco, a ação do fechamento, começa no Início (card de ação pendente e pílula de cobertura), no detalhe de uma conta (T08, "Importar extrato") ou no compartilhamento do sistema.
+- Lote pendente aparece no card "Continuar recebimento" do Início.
+- O mês é um só para Início, Extrato e T13: trocar numa tela troca nas outras.
 
 ```mermaid
 flowchart TD
@@ -432,15 +441,17 @@ flowchart TD
     Share([Share sheet do Android ou do iOS]) --> T00
     T00 -.->|arquivo recebido| T05
 
-    NAV{{Barra inferior}}
+    NAV{{Barra inferior: 3 abas}}
     T02 --> NAV
-    NAV --> T03[T03 Transações]
-    NAV -->|+ Lançar| T06[T06 Lançar]
-    NAV -->|Receber| T05[T05 Recebimento]
+    NAV --> T02
+    NAV --> T03[T03 Extrato]
     NAV --> T07[T07 Ajustes]
+    NAV -->|+| T06[T06 Lançar]
 
-    T02 -->|Continuar recebimento| T05
-    T02 -->|Tetos| T12
+    T02 -->|Receber, cobertura, Continuar| T05[T05 Recebimento]
+    T02 -->|Gerenciar| T12
+    T02 -->|Por categoria, Entradas| T13[T13 Análise]
+    T13 -->|Ver no Extrato| T03
     T03 --> T04[T04 Detalhe]
     T04 --> D01[D01 Aplicar para outros]
 
@@ -452,8 +463,9 @@ flowchart TD
     T07 --> T08[T08 Contas]
     T07 --> T09[T09 Categorias]
     T07 --> T10[T10 Regras]
-    T05 --> T11[T11 Histórico]
+    T07 --> T11[T11 Histórico]
     T07 --> T12[T12 Tetos]
+    T08 -->|Importar extrato| T05
 ```
 
 ---
@@ -502,7 +514,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 **Como se chega:** aba Início; após confirmar um lote ou salvar um lançamento.
 
 **O que mostra (cards, de cima para baixo, nesta ordem em todo status):**
-1. **Cabeçalho:** mês (seletor), pílula de cobertura (`2/4 extratos`), que abre T05, e botão de modo discreto.
+1. **Cabeçalho:** mês (seletor por setas ou arrastando, um mês por gesto, até o corrente; o mesmo do Extrato e do T13), pílula de cobertura (`2/4 extratos`), que abre T05, e botão de modo discreto.
 2. **Hero, todos os bancos:**
    - Gastos totais com o status: **Em andamento** · **Parcial** · **Completo** (R12).
    - Entradas e saldo.
@@ -515,10 +527,10 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
    - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
    - Contagem discreta: "6 lançamentos aguardando fatura".
-5. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). Com mais de 5, "Ver todas" abre T03 no mês.
+5. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
 6. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
 
-**Ações:** trocar mês; modo discreto; tocar numa categoria → T03 filtrada; "Ver todas" → T03 no mês; pílula de cobertura e "Receber" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
+**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
 
 **Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R20.
 
@@ -529,21 +541,30 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 ---
 
-### T03 — Transações
+### T03 — Extrato
 
 **Objetivo:** encontrar, conferir e corrigir lançamentos.
 
-**O que mostra:**
-- Busca (descrição limpa e original).
-- Filtros à vista: mês, conta, categoria. No chip **"Mais filtros"**, que mostra quantos estão ativos: tipo, origem (manual, importado), **situação da conciliação** (aguardando fatura, não encontrado, não lançado, conciliado).
+**Como se chega:** aba Extrato; linha de Acompanhados no Início; "Ver no Extrato" no T13.
+
+**O que mostra (de cima para baixo):**
+- Cabeçalho com o mês, o mesmo do Início e do T13.
+- Busca (descrição limpa, original e valor) e botão de **filtros avançados**, com o número de filtros ativos.
+- **Tipo**, em segmentos: `Tudo · Gastos · Entradas · Conferir`. Gastos e Entradas seguem o §5.2: Pix a terceiros e estorno ficam em Gastos; pagamento de fatura e transferência própria, em nenhum. **Conferir** reúne Aguardando fatura, Não encontrado e Não lançado, com contador em `warning`. "Não lançado", aqui e nos filtros avançados, é o da R11.9: gasto importado sem par, em categoria acompanhada.
+- **Categorias:** fileira rolável de badges com o nome embaixo, incluindo "Sem categoria"; aceita várias, com check nas escolhidas e "Todas" quando nenhuma filtra. Categoria arquivada que está em filtro aparece na fileira.
+- **Contas:** fileira de pílulas com ponto de cor; aceita várias.
+- **Filtros avançados** (folha): origem (manual, importado), situação da conciliação (aguardando fatura, não encontrado, não lançado, conciliado) e "Transferências" (enviadas, recebidas, entre contas e pagamento de fatura). Situação da conciliação e "Conferir" se excluem. Não há filtro de data: o mês já é o recorte.
+- Faixa de resultado ("N lançamentos · gastos R$ X", gastos líquidos; no segmento Entradas, "entradas R$ X"; em Tudo e Conferir, os gastos) e "Limpar filtros", que não muda o mês; estado vazio quando nada passa.
 - Lista agrupada por dia, com total do dia.
 - Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
 
-**Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir). Um só selecionado é excluído na hora, com "Desfazer"; vários pedem confirmação (R9.13). Com gastos e entradas juntos, trocar categoria só avisa "Selecione só gastos ou só entradas" (R7.6).
+Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre fileiras, cruzam (categoria **e** conta).
 
-> Sem FAB: o "+ Lançar" está na barra inferior.
+**Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir). Um só selecionado é excluído na hora, com "Desfazer"; vários pedem confirmação (R9.13). Com gastos e entradas juntos, trocar categoria só avisa "Selecione só gastos ou só entradas" (R7.6). Trocar o mês ou qualquer filtro limpa a seleção.
 
-**Regras:** R2.2, R7.2, R7.6, R9.6, R9.13, R11.
+> O "+ Lançar" é o botão "+" acima da barra inferior; ele some durante a seleção múltipla.
+
+**Regras:** R2, R2.2, R7.2, R7.6, R9.6, R9.13, R11.
 
 ---
 
@@ -577,11 +598,11 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 
 **Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão — em **duas telas**: escolher o arquivo e ver o resultado.
 
-**Como se chega:** aba Receber; share sheet; card "Continuar recebimento" no Início.
+**Como se chega:** no Início, pelo botão "Receber" do card de ação, pela pílula de cobertura, por "e mais N" ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
 
-**Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e "Continuar recebimento" (card no Início, faixa na aba Receber) reabre o resultado; menu → "Descartar recebimento".
+**Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e "Continuar recebimento" (card no Início, botão no T08) reabre o resultado; menu → "Descartar recebimento".
 
-> **Aba Receber sem lote pendente:** mostra "Escolher arquivo" e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10"), cada uma com o seu botão **Receber**, que já chega com a conta sugerida (R4.2), e o atalho para o Histórico (T11). Com lote pendente, a faixa "Continuar recebimento" substitui "Escolher arquivo" e as contas ficam sem o botão (R4.7).
+> **Sem lote pendente**, a tela mostra "Escolher arquivo" e, abaixo, a cobertura de cada conta ("Nubank Cartão: recebido até 25/10"), cada uma com o seu botão **Receber**, que sugere a conta (R4.2). Com lote pendente, ela abre no resultado (R4.8) e não se começa outro (R4.7).
 
 #### Escolher arquivo
 - "Escolher arquivo" (CSV, OFX) ou arquivo vindo do share sheet.
@@ -617,7 +638,7 @@ De cima para baixo:
 
 **Objetivo:** registrar um gasto acompanhado em **5 segundos**.
 
-**Como se chega:** botão central da barra inferior (de qualquer aba); "+" numa linha do bloco Acompanhados (categoria já preenchida).
+**Como se chega:** botão "+" acima da barra inferior (nas 3 abas); "+" numa linha do bloco Acompanhados (categoria já preenchida).
 
 **O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber; com o celular deitado ou fonte muito grande, rola a folha inteira):
 1. **Gasto | Entrada** no topo, com o fechar.
@@ -639,14 +660,15 @@ De cima para baixo:
 
 ### T07 — Ajustes
 
-Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**. O Histórico de recebimentos (T11) fica na aba Receber.
+Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
 
 ---
 
 ### T08 — Contas
 
-- Lista de contas com o tipo; a cobertura fica na aba Receber (T05). Carteira com etiqueta "Sistema" e "sem conferência".
+- Lista de contas com o tipo; a cobertura fica no Recebimento (T05). Carteira com etiqueta "Sistema" e "sem conferência".
 - Criar, editar, arquivar.
+- Detalhe da conta importável: **"Importar extrato"**, que abre o T05 com a conta sugerida (R4.2); com lote pendente, "Continuar recebimento" (R4.7). A Carteira não tem o botão.
 - Detalhe do cartão: faturas por mês com total lido × total impresso e status.
 
 ---
@@ -687,6 +709,27 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 - Editor de teto (bottom sheet): Percentual / Valor fixo, conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6).
 
 **Regras:** R3, R10.
+
+---
+
+### T13 — Análise por Categorias e Limites
+
+**Objetivo:** ver para onde foi (ou de onde veio) o dinheiro do mês e ajustar os limites.
+
+**Como se chega:** Início, por "Por categoria" (linha ou "Ver todas") ou por Entradas. Abre no mês que o Início mostra.
+
+**O que mostra:**
+- Cabeçalho com o mês, o mesmo do Início e do Extrato.
+- Segmentos `Gastos | Entradas` (R2, R2.4) e `Rosca | Barras`. Os totais são os mesmos do Início.
+- **Rosca:** total líquido do mês no centro; as 6 maiores categorias e **"Demais"**, que junta o resto e não é a categoria "Outros" nem "Sem categoria". O percentual é sobre a soma das categorias positivas; categoria zerada ou negativa (estorno maior que o gasto) fica fora.
+- **Barras:** valor por categoria, acompanhadas e maiores primeiro, com a marca do limite (R10). Acompanhada com teto e sem gasto também aparece.
+- **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Tocar no centro ou fora do anel não seleciona nada.
+
+**Ajustar limites** (só no mês corrente): cada categoria acompanhada com teto ganha uma alça arrastável (R10.12), com vibração a cada passo, o valor acima do dedo e uma linha tracejada no gasto atual. Tocar no valor abre o teclado próprio (T06) para digitar o valor; em valor fixo, grava o exato. Acompanhada sem teto mostra "Definir limite". Falha ao gravar volta ao limite anterior e avisa; trocar de mês sai do ajuste.
+
+**Regras:** R2, R2.4, R10.5, R10.6, R10.12, R11.6, R13.5.
+
+**Estados:** mês sem valores mostra mensagem; no modo discreto nenhum valor aparece. Cada fatia tem rótulo de acessibilidade com nome, valor e percentual; a alça tem 44 dp e ações de aumentar e diminuir.
 
 ---
 
@@ -761,4 +804,4 @@ Agrupados: **Seus bancos** (Contas, T08) · **Categorias e regras** (Categorias,
 - [ ] Confirmar os formatos reais de exportação de cada banco (R4.9).
 - [ ] Confirmar com arquivos reais **qual data a fatura do Nubank traz** (data da compra ou do processamento). Isso calibra a tolerância de 3 dias da R11.3.
 - [ ] Juntar arquivos reais anonimizados como fixtures do parser e da conciliação, incluindo casos de gorjeta, parcelado, cancelamento e compra depois do fechamento.
-- [ ] Atualizar os protótipos: barra inferior com "+ Lançar" no centro, Início com o bloco Acompanhados, tela de resultado do Recebimento com as seções de conciliação, formulário "+ Lançar" e onboarding de 3 passos (T01).
+- [ ] Atualizar os protótipos: barra inferior com 3 abas e o botão "+", Início com o bloco Acompanhados, tela de resultado do Recebimento com as seções de conciliação, formulário "+ Lançar" e onboarding de 3 passos (T01).

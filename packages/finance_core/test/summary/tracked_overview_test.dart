@@ -113,6 +113,7 @@ void main() {
       spentByCategory: const {},
       spentByAccount: const {},
       spentByMerchant: const {},
+      incomeByCategory: const {},
     );
 
     test('só entre meses completos', () {

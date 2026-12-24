@@ -127,4 +127,43 @@ void main() {
     expect(s.spentByAccount, {'nu': 1000, 'bb': 2000});
     expect(s.spentByMerchant, {'iFood': 3000});
   });
+
+  test('R2.4 entradas por categoria somam exatamente o total de entradas', () {
+    final s = summarizeMonth(oct, [
+      e(450000, TransactionType.income, category: 'salario'),
+      e(20000, TransactionType.transferIn, category: 'outras'),
+      e(5000, TransactionType.income, category: 'salario'),
+      e(99999, TransactionType.income, record: RecordStatus.staging),
+      e(
+        7000,
+        TransactionType.income,
+        origin: TransactionOrigin.manual,
+        reconciliation: ReconciliationStatus.reconciled,
+      ),
+      e(50000, TransactionType.transferIn, ownTransfer: true),
+      e(3000, TransactionType.refund, category: 'compras'),
+      e(100, TransactionType.income, month: YearMonth(2026, 11)),
+    ]);
+    expect(s.incomeByCategory, {'salario': 455000, 'outras': 20000});
+    expect(
+      s.incomeByCategory.values.fold<int>(0, (a, b) => a + b),
+      s.incomeCents,
+    );
+  });
+
+  test('R2.4 entrada sem categoria fica na chave nula', () {
+    final s = summarizeMonth(oct, [
+      LedgerEntry(
+        id: 'sem',
+        accountId: 'nu',
+        competence: oct,
+        purchaseDate: oct.firstDay,
+        amountCents: 1200,
+        type: TransactionType.income,
+        origin: TransactionOrigin.imported,
+        recordStatus: RecordStatus.confirmed,
+      ),
+    ]);
+    expect(s.incomeByCategory, {null: 1200});
+  });
 }
