@@ -49,7 +49,11 @@ class StagedBatch {
       final manual = openManuals[i.reconciledWithId];
       if (!i.includedInBatch || manual == null) continue;
       if (!linkedManuals.add(manual.id)) continue;
-      final pair = evaluatePair(toManualEntry(manual), toImportedEntry(i));
+      final manualEntry = toManualEntry(manual);
+      final importedEntry = toImportedEntry(i);
+      final pair = i.pairKind == PairKind.linked
+          ? linkPair(manualEntry, importedEntry)
+          : evaluatePair(manualEntry, importedEntry);
       if (pair == null) {
         linkedManuals.remove(manual.id);
         continue;
@@ -101,6 +105,28 @@ class StagedBatch {
   /// "Unidos automaticamente" (R11.2).
   Iterable<StagedPair> get automatic =>
       pairs.where((p) => p.pair.kind == PairKind.automatic);
+
+  Iterable<StagedPair> get linked =>
+      pairs.where((p) => p.pair.kind == PairKind.linked);
+
+  List<StagedPair> linkCandidatesFor(TransactionRow manual) {
+    if (!notFoundOnConfirm.any((m) => m.id == manual.id)) return const [];
+    final paired = {for (final p in accepted) p.imported.id};
+    final byId = {
+      for (final r in imported)
+        if (r.includedInBatch &&
+            r.duplicateFlag != DedupFlag.alreadyExists &&
+            !paired.contains(r.id))
+          r.id: r,
+    };
+    return [
+      for (final pair in linkCandidates(
+        toManualEntry(manual),
+        byId.values.map(toImportedEntry),
+      ))
+        StagedPair(manual, byId[pair.imported.id]!, pair),
+    ];
+  }
 
   Iterable<TransactionRow> get included =>
       imported.where((r) => r.includedInBatch);

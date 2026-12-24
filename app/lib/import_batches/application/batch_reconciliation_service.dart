@@ -73,6 +73,63 @@ class BatchReconciliationService {
         TransactionsCompanion(pairDeclined: Value(declined)),
       );
 
+  Future<void> link({
+    required String batchId,
+    required String importedId,
+    required String manualId,
+  }) => _inTransaction(() async {
+    final batch = await _requireStaging(batchId);
+    if (batch.reconciledAt == null) {
+      throw StateError('Lote $batchId ainda não foi conciliado');
+    }
+    final staged = await read(batchId);
+    final manual = await _transactions.byId(manualId);
+    if (manual == null) {
+      throw StateError('Lançamento $manualId não existe');
+    }
+    final candidate = staged
+        .linkCandidatesFor(manual)
+        .where((c) => c.imported.id == importedId);
+    if (candidate.isEmpty) {
+      throw StateError('Importado $importedId não pode ser vinculado');
+    }
+    for (final r in staged.imported) {
+      if (r.id != importedId && r.reconciledWithId == manualId) {
+        await _clearPair(r.id);
+      }
+    }
+    await _transactions.update(
+      importedId,
+      TransactionsCompanion(
+        reconciledWithId: Value(manualId),
+        pairKind: const Value(PairKind.linked),
+        pairDeclined: const Value(false),
+      ),
+    );
+  });
+
+  Future<void> unlink(String importedId) => _inTransaction(() async {
+    final row = await _transactions.byId(importedId);
+    final batchId = row?.batchId;
+    if (row == null || batchId == null) {
+      throw StateError('Importado $importedId não está num lote');
+    }
+    await _requireStaging(batchId);
+    if (row.pairKind != PairKind.linked) {
+      throw StateError('Importado $importedId não tem vínculo');
+    }
+    await _clearPair(importedId);
+  });
+
+  Future<void> _clearPair(String importedId) => _transactions.update(
+    importedId,
+    const TransactionsCompanion(
+      reconciledWithId: Value(null),
+      pairKind: Value(null),
+      pairDeclined: Value(false),
+    ),
+  );
+
   /// Marcar ou desmarcar um importado. Desmarcado não entra no
   /// lote e é apagado ao confirmar (R5.3/R5.4: quem decide é o usuário).
   Future<void> setIncluded(String importedId, {required bool included}) =>
