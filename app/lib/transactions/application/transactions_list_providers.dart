@@ -71,6 +71,10 @@ class SelectionController extends Notifier<Set<String>> {
     return const {};
   }
 
+  void keepOnly(Set<String> ids) {
+    if (!ids.containsAll(state)) state = state.intersection(ids);
+  }
+
   void toggle(String id) =>
       state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
 

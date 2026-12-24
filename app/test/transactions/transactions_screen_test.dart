@@ -441,6 +441,32 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('T03 a seleção solta o lançamento que saiu da lista', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+    await tester.longPress(find.text('Pizza'));
+    await settle(tester);
+    await tapAndSettle(tester, find.text('Livro'));
+    expect(find.text('2 selecionados'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Início'));
+    await (db.delete(db.transactions)..where((t) => t.id.equals('m2'))).go();
+    await settle(tester);
+    await tapAndSettle(tester, find.text('Extrato').last);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Pizza'), findsNothing);
+    expect(find.text('1 selecionado'), findsOneWidget);
+
+    await (db.delete(db.transactions)..where((t) => t.id.equals('m3'))).go();
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(containerOf(tester).read(selectionProvider), isEmpty);
+    expect(find.text('Limpar filtros'), findsNothing);
+    expect(find.byKey(const Key('bottom-bar-launch')), findsOneWidget);
+    await unmountApp(tester);
+  });
+
   testWidgets('T03 a faixa respeita o modo discreto', (tester) async {
     await pumpApp(
       tester,
@@ -793,16 +819,17 @@ void main() {
     for (final change in changes.entries) {
       container.read(selectionProvider.notifier).toggle('m2');
       change.value();
-      await settle(tester);
       expect(container.read(selectionProvider), isEmpty, reason: change.key);
+      await settle(tester);
     }
 
     filter.setCategories({cat[SystemCategory.leisure]});
-    container.read(selectionProvider.notifier).toggle('m2');
+    await settle(tester);
+    container.read(selectionProvider.notifier).toggle('i1');
     filter.setCategories({cat[SystemCategory.leisure]});
     filter.setSegment(KindSegment.all);
     await settle(tester);
-    expect(container.read(selectionProvider), {'m2'}, reason: 'nada mudou');
+    expect(container.read(selectionProvider), {'i1'}, reason: 'nada mudou');
     await unmountApp(tester);
   });
 

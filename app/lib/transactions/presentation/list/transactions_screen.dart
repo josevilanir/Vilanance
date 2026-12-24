@@ -64,6 +64,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(transactionGroupsProvider, (_, next) {
+      final list = next.value;
+      if (next.isLoading || next.hasError || list == null) return;
+      ref.read(selectionProvider.notifier).keepOnly({
+        for (final group in list.groups)
+          for (final row in group.items) row.id,
+      });
+    });
     final selection = ref.watch(selectionProvider);
     final data = ref.watch(transactionGroupsProvider);
     final month = ref.watch(selectedMonthProvider);
