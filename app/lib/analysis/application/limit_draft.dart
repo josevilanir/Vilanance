@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:finance_core/finance_core.dart';
 
 import '../../budgets/application/tracking_service.dart';
@@ -9,10 +11,21 @@ BudgetTarget targetOf(Budget budget) => switch (budget.kind) {
   BudgetKind.fixedAmount => BudgetTarget.fixed(budget.amountCents!),
 };
 
-int draggedLimit({required int start, required int raw}) {
-  final snapped = snapLimit(raw);
+int? limitCeiling(BudgetTarget? current, int? baseCents) =>
+    current?.kind == BudgetKind.percentOfIncome && baseCents != null
+    ? max(baseCents, snapLimit(0))
+    : null;
+
+int draggedLimit({required int start, required int raw, int? ceiling}) {
+  final snapped = _capped(
+    snapLimit(raw),
+    ceiling == null ? null : max(ceiling, start),
+  );
   return (raw - start).abs() <= (raw - snapped).abs() ? start : snapped;
 }
+
+int _capped(int cents, int? ceiling) =>
+    ceiling == null ? cents : min(cents, ceiling);
 
 bool refusesPercent(
   BudgetTarget? current, {
@@ -50,7 +63,10 @@ LimitChange? nudgedLimit({
 }) {
   var cents = limitCents;
   while (true) {
-    final next = nudgeLimit(cents, up: up);
+    final stepped = nudgeLimit(cents, up: up);
+    final next = up
+        ? _capped(stepped, limitCeiling(current, baseCents))
+        : stepped;
     if (up ? next <= cents : next >= cents) return null;
     final change = limitChange(
       current: current,
@@ -93,6 +109,9 @@ class LimitDrafts {
       band: bandFor(line.spentCents, limit),
     );
   }
+
+  int? ceilingFor(TrackedLine line, int? baseCents) =>
+      limitCeiling(targetFor(line), baseCents);
 
   LimitChange? changeTo(TrackedLine line, int cents, int? baseCents) =>
       limitChange(current: targetFor(line), cents: cents, baseCents: baseCents);

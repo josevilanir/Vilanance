@@ -17,6 +17,7 @@ class LimitRow extends StatelessWidget {
     required this.upCents,
     required this.downCents,
     required this.discreet,
+    required this.ceilingCents,
     required this.currentLimit,
     required this.onRelease,
     required this.onNudge,
@@ -35,6 +36,7 @@ class LimitRow extends StatelessWidget {
   final int? upCents;
   final int? downCents;
   final bool discreet;
+  final int? ceilingCents;
   final int Function() currentLimit;
   final ValueChanged<int> onRelease;
   final void Function({required bool up}) onNudge;
@@ -79,6 +81,7 @@ class LimitRow extends StatelessWidget {
               upCents: upCents,
               downCents: downCents,
               discreet: discreet,
+              ceilingCents: ceilingCents,
               currentLimit: currentLimit,
               onRelease: onRelease,
               onNudge: onNudge,

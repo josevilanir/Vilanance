@@ -161,6 +161,7 @@ class _LimitsPanelState extends ConsumerState<LimitsPanel> {
       upCents: _drafts.nudge(line, base, up: true)?.limitCents,
       downCents: _drafts.nudge(line, base, up: false)?.limitCents,
       discreet: widget.discreet,
+      ceilingCents: _drafts.ceilingFor(line, base),
       currentLimit: () => _drafts.limitFor(line)!,
       onRelease: (cents) => _apply(id, cents),
       onNudge: ({required up}) =>

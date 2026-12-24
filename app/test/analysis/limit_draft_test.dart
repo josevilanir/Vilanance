@@ -25,6 +25,44 @@ void main() {
     expect(draggedLimit(start: 45679, raw: 46000), 46000);
   });
 
+  test('R10.12 o arrasto do percentual para em 100% das entradas', () {
+    expect(limitCeiling(percent, base), base);
+    expect(limitCeiling(percent, null), isNull);
+    expect(limitCeiling(const BudgetTarget.fixed(5000), base), isNull);
+
+    int dragged(int start, int raw) =>
+        draggedLimit(start: start, raw: raw, ceiling: 5000);
+    expect(dragged(3000, 4100), 4000);
+    expect(dragged(3000, 50000), 5000);
+    expect(dragged(50000, 50000), 50000);
+    expect(dragged(50000, 60000), 50000);
+    expect(dragged(50000, 45000), 45000);
+    expect(dragged(50000, 9000), 9000);
+    expect(limitCeiling(percent, 300), 1000);
+    expect(
+      limitChange(
+        current: percent,
+        cents: base * 2,
+        baseCents: base,
+      )!.target.value,
+      20000,
+    );
+  });
+
+  test('R10.12 aumentar para em 100% das entradas; acima dele, só diminui', () {
+    LimitChange? nudged(int points, int limit, {required bool up}) =>
+        nudgedLimit(
+          current: BudgetTarget.percent(points),
+          limitCents: limit,
+          baseCents: 5500,
+          up: up,
+        );
+    expect(nudged(9091, 5000, up: true)!.target.value, 10000);
+    expect(nudged(10000, 5500, up: true), isNull);
+    expect(nudged(90000, 49500, up: true), isNull);
+    expect(nudged(90000, 49500, up: false)!.limitCents, lessThan(49500));
+  });
+
   test('R10.12 teto percentual vira o percentual equivalente', () {
     final changed = limitChange(
       current: const BudgetTarget.percent(1000),

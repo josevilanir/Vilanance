@@ -450,6 +450,23 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('R10.12 com entrada pequena o arrasto não passa de 100% dela', (
+    tester,
+  ) async {
+    await income(5000, 'Rendimento');
+    await adjusting(tester);
+
+    final gesture = await grab(tester, leisure);
+    await move(tester, gesture, 280);
+    expect(bubbleText(tester, leisure), formatBrl(5000));
+    await gesture.up();
+    await settle(tester);
+
+    expect(await writes(), [(null, 10000)]);
+    expect(valueText(tester, leisure), formatBrl(5000));
+    await unmountApp(tester);
+  });
+
   testWidgets('R10.12 teto percentual sem base não tem alça e oferece valor '
       'fixo', (tester) async {
     await adjusting(tester);

@@ -19,6 +19,7 @@ class LimitDragBar extends StatefulWidget {
     required this.upCents,
     required this.downCents,
     required this.discreet,
+    required this.ceilingCents,
     required this.currentLimit,
     required this.onRelease,
     required this.onNudge,
@@ -32,6 +33,7 @@ class LimitDragBar extends StatefulWidget {
   final int? upCents;
   final int? downCents;
   final bool discreet;
+  final int? ceilingCents;
   final int Function() currentLimit;
   final ValueChanged<int> onRelease;
   final void Function({required bool up}) onNudge;
@@ -72,6 +74,7 @@ class _LimitDragBarState extends State<LimitDragBar> {
     final cents = draggedLimit(
       start: drag.start,
       raw: raw.clamp(0, drag.scale),
+      ceiling: widget.ceilingCents,
     );
     if (cents == drag.cents) return;
     unawaited(HapticFeedback.selectionClick());
