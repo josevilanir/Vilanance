@@ -328,7 +328,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R7.2** Ao mudar categoria (ou renomear), se há outros lançamentos com o mesmo nome, o app pergunta: **Só este / Este e os próximos / Todos**. "Este e os próximos" cria regra; "Todos" cria e atualiza os confirmados com a mesma descrição limpa. Sem outros, aplica só neste e oferece **"Criar regra"** num aviso. Dentro do Recebimento, continua perguntando e também aplica aos itens do lote.
 - **R7.3** Regras do usuário vencem as de sistema; excluir regra não altera lançamentos.
 - **R7.4** Lançamento sem categoria ao confirmar o lote vai para "Outros" (com aviso antes).
-- **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa. Par vinculado pela pessoa (R11.13) não cria regra: a escolha foi pontual.
+- **R7.5** Quando um par une manual e importado, o app **cria automaticamente uma regra** "descrição original do banco → descrição limpa e categoria do manual", se ainda não existir. Assim, na próxima fatura, o mesmo estabelecimento já vem com o nome e a categoria que o usuário usa. Par vinculado pela pessoa (R11.13) não cria regra: a escolha foi pontual. No BB, a regra guarda só o estabelecimento, sem data e hora (R6.4).
 - **R7.6** Só se escolhe categoria da mesma natureza do lançamento: gasto ou entrada. Estorno é da natureza de gasto.
 
 ### 5.11 Parcelas

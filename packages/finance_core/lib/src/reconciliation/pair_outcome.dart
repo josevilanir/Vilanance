@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../merchants/apply_scope.dart';
+import '../merchants/bank_descriptor.dart';
 import '../merchants/merchant_normalizer.dart';
 import '../merchants/merchant_rule.dart';
 import '../transactions/transaction_enums.dart';
@@ -73,7 +74,10 @@ List<RuleProposal> proposeLearnedRules(
   for (final pair in pairs) {
     if (pair.kind == PairKind.linked) continue;
     final original = pair.imported.originalDescription;
-    final pattern = normalizeDescription(original);
+    final normalized = normalizeDescription(original);
+    final pattern = parseBankDescriptor(normalized) == null
+        ? normalized
+        : merchantCore(original);
     if (pattern.isEmpty || proposals.containsKey(pattern)) continue;
     if (userRules.any((r) => r.matches(original))) continue;
     proposals[pattern] = RuleProposal(

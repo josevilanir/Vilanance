@@ -69,6 +69,32 @@ void main() {
       expect(proposeLearnedRules([pair], [existing]), isEmpty);
     });
 
+    test('R7.5 a regra aprendida de uma compra do BB vale na seguinte', () {
+      final pair = pairOf(
+        manual(8000, date: d(10, 12), description: 'Bar do Zé'),
+        imported(
+          8000,
+          date: d(10, 12),
+          description: 'Compra com Cartão - 12/10 20:15 BARDOZE',
+        ),
+      );
+      final rule = proposeLearnedRules([pair], const []).single;
+      final learned = MerchantRule(
+        id: 'r1',
+        pattern: rule.pattern,
+        matchType: rule.matchType,
+        origin: rule.origin,
+        cleanName: rule.cleanName,
+        createdAt: d(10, 13),
+      );
+      expect(
+        resolveMerchant('Compra com Cartão - 19/10 21:40 BARDOZE', [
+          learned,
+        ]).cleanName,
+        'Bar do Zé',
+      );
+    });
+
     test('uma regra só por estabelecimento', () {
       final pairs = [
         pairOf(
