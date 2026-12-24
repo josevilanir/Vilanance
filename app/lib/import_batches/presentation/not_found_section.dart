@@ -25,13 +25,18 @@ class NotFoundTile extends ConsumerStatefulWidget {
   ConsumerState<NotFoundTile> createState() => _NotFoundTileState();
 }
 
-class _NotFoundTileState extends ConsumerState<NotFoundTile> {
+class _NotFoundTileState extends ConsumerState<NotFoundTile>
+    with AutomaticKeepAliveClientMixin {
   var _kept = false;
+
+  @override
+  bool get wantKeepAlive => _kept;
 
   TransactionsService get _service => ref.read(transactionsServiceProvider);
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final m = widget.manual;
     final c = context.colors;
     final discreet = ref.watch(discreetModeProvider);
@@ -69,7 +74,10 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile> {
             Wrap(
               children: [
                 TextButton(
-                  onPressed: () => setState(() => _kept = true),
+                  onPressed: () {
+                    setState(() => _kept = true);
+                    updateKeepAlive();
+                  },
                   child: const Text('Manter'),
                 ),
                 TextButton(

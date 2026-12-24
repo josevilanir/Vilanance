@@ -236,6 +236,26 @@ void main() {
       await unmountApp(tester);
     });
 
+    testWidgets('R11.8 "Mantido" continua depois de rolar a tela', (
+      tester,
+    ) async {
+      await reachResult(tester, reconcileFile);
+      await see(tester, 'Manter');
+      await tester.tap(find.text('Manter'));
+      await openDetails(tester);
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await settle(tester);
+      position.jumpTo(0);
+      await settle(tester);
+
+      await see(tester, 'Mantido: continua contando');
+      expect(find.text('Manter'), findsNothing);
+      await unmountApp(tester);
+    });
+
     testWidgets('R11.10 "Separar" um par automático', (tester) async {
       await reachResult(tester, reconcileFile);
       await openDetails(tester);
