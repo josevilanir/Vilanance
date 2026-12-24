@@ -18,6 +18,7 @@ import 'not_found_section.dart';
 import 'pair_tiles.dart';
 import 'reading_details.dart';
 import 'receipt_sections.dart';
+import 'receipt_summary_card.dart';
 import 'reconcile_texts.dart';
 import 'review_tile.dart';
 
@@ -39,7 +40,6 @@ class ReceiptBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
     final known = ref.watch(knownMerchantsProvider).value ?? const <String>{};
     final rows = reviewRows(staged);
     final attention = [
@@ -60,12 +60,15 @@ class ReceiptBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(
-            receiptHeadline(read: batch.readCount, summary: summary),
-            style: text.headlineSmall,
-          ),
+        ReceiptSummaryCard(
+          entryCount: summary.newCount + summary.mergedCount,
+          mergedCount: summary.mergedCount,
+          spentCents: summary.fileSpentCents,
+        ),
+        ..._budgets(
+          ref,
+          'Impacto nos tetos',
+          summary.budgets.where((b) => b.preview.changesBand),
         ),
         if (staged.awaitingNext.isNotEmpty)
           MutedLine(
@@ -147,6 +150,28 @@ class ReceiptBody extends ConsumerWidget {
     ];
   }
 
+  List<Widget> _budgets(
+    WidgetRef ref,
+    String title,
+    Iterable<BudgetImpact> impacts,
+  ) {
+    if (impacts.isEmpty) return const [];
+    final discreet = ref.watch(discreetModeProvider);
+    final names = {
+      for (final c in ref.watch(allCategoriesProvider).value ?? <CategoryRow>[])
+        c.id: c.name,
+    };
+    return [
+      SectionHeader(title),
+      for (final b in impacts)
+        BudgetImpactTile(
+          impact: b,
+          category: names[b.categoryId] ?? '',
+          discreet: discreet,
+        ),
+    ];
+  }
+
   /// O que confirmar vai fazer: ajustes, descartes, regras novas, impacto nos
   /// tetos (R10.8) e o status do mês depois (R12).
   List<Widget> _summary(WidgetRef ref) {
@@ -176,25 +201,17 @@ class ReceiptBody extends ConsumerWidget {
           '${summary.uncategorizedCount} sem categoria vão para “Outros”',
         ),
     ];
-    final names = {
-      for (final c in ref.watch(allCategoriesProvider).value ?? <CategoryRow>[])
-        c.id: c.name,
-    };
     final accounts = {
       for (final a in ref.watch(allAccountsProvider).value ?? <AccountRow>[])
         a.id: a,
     };
     return [
       if (lines.isNotEmpty) ...[const SectionHeader('Ao confirmar'), ...lines],
-      if (summary.budgets.isNotEmpty) ...[
-        const SectionHeader('Impacto nos tetos'),
-        for (final b in summary.budgets)
-          BudgetImpactTile(
-            impact: b,
-            category: names[b.categoryId] ?? '',
-            discreet: discreet,
-          ),
-      ],
+      ..._budgets(
+        ref,
+        'Outros tetos',
+        summary.budgets.where((b) => !b.preview.changesBand),
+      ),
       const SectionHeader('Depois de confirmar'),
       for (final MapEntry(:key, :value) in summary.months.entries)
         SummaryLine(monthAfterText(key, value, accounts)),

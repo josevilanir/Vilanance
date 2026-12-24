@@ -622,7 +622,7 @@ O resultado tem **duas camadas**. A primeira é sempre visível e traz só o que
 
 **Sempre visível**, de cima para baixo:
 
-1. **Card de resumo:** lançamentos lidos, quantos foram unidos aos seus e o total de gastos do arquivo (sem pagamento de fatura nem transferência própria). Em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
+1. **Card de resumo:** quantos lançamentos do arquivo entram, quantos foram unidos aos seus e o total de gastos deles (sem pagamento de fatura nem transferência própria). Os desmarcados e os "já existe" (R5.3) não contam; o total lido fica em Detalhes da leitura. Em uma linha: "5 lançamentos depois de 25/10 aguardam a próxima fatura".
 2. **Impacto nos tetos** (R10.8): antes → depois, só se algum teto mudar de faixa.
 3. **Decisões da pessoa** (cada bloco só aparece se tiver itens):
    - **Precisam de confirmação** (pares sugeridos, R11.3/R11.5): lado a lado o que o usuário lançou e o que veio do banco, com a diferença destacada ("Lançado R$ 80,00 em 12/10 · Fatura R$ 82,50 em 12/10 · + R$ 2,50"). Pré-selecionado "Unir"; ação "São gastos diferentes".

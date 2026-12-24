@@ -40,6 +40,7 @@ class ConfirmationSummary {
     required this.uncategorizedCount,
     required this.budgets,
     required this.months,
+    required this.fileSpentCents,
   });
 
   /// Importados que não vieram de par.
@@ -64,6 +65,8 @@ class ConfirmationSummary {
 
   /// Status de cada mês do período depois da confirmação (R12).
   final Map<YearMonth, MonthCompleteness> months;
+
+  final int fileSpentCents;
 }
 
 /// O que confirmar faz, calculado uma vez e usado tanto pela prévia do resultado
@@ -177,6 +180,19 @@ class BatchConfirmationService {
       uncategorizedCount: newRows.where((r) => r.categoryId == null).length,
       budgets: await _budgetImpacts(plan),
       months: await _monthsAfter(staged),
+      fileSpentCents: _fileSpentCents(plan),
+    );
+  }
+
+  int _fileSpentCents(_Plan plan) {
+    final byMonth = <YearMonth, List<LedgerEntry>>{};
+    for (final r in plan.staged.included) {
+      final after = toLedgerEntry(plan.after(r)!);
+      (byMonth[after.competence] ??= []).add(after);
+    }
+    return byMonth.entries.fold(
+      0,
+      (sum, e) => sum + summarizeMonth(e.key, e.value).spentCents,
     );
   }
 

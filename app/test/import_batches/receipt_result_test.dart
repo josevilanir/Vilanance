@@ -133,10 +133,8 @@ void main() {
       tester,
     ) async {
       await reachResult(tester, reconcileFile);
-      expect(
-        find.text('4 lidos · 2 unidos aos seus lançamentos · 2 novos'),
-        findsOneWidget,
-      );
+      expect(find.text('4 lançamentos'), findsOneWidget);
+      expect(find.text('2 unidos aos seus'), findsOneWidget);
       expect(
         find.text('1 lançamento depois de 20/10 aguarda a próxima fatura'),
         findsOneWidget,
@@ -315,10 +313,8 @@ void main() {
       tester,
     ) async {
       await reachResult(tester, reviewFile);
-      expect(
-        find.text('4 lidos · 2 unidos aos seus lançamentos · 2 novos'),
-        findsOneWidget,
-      );
+      expect(find.text('4 lançamentos'), findsOneWidget);
+      expect(find.text('2 unidos aos seus'), findsOneWidget);
       await see(tester, '1 ajuste de valor');
       expect(find.text(r'+ R$ 8,00'), findsWidgets);
       await see(tester, '1 sem categoria vão para “Outros”');

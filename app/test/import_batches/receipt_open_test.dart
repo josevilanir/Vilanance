@@ -80,7 +80,9 @@ void main() {
     expect(find.text('Receber arquivo'), findsOneWidget);
 
     await pickFile(tester);
-    expect(find.text('3 lidos · 3 novos'), findsOneWidget);
+    expect(find.text('3 lançamentos'), findsOneWidget);
+    expect(find.text(r'R$ 171,40 em gastos'), findsOneWidget);
+    expect(find.textContaining('aos seus'), findsNothing);
     expect(
       find.text('Nenhum lançamento seu para conferir neste período.'),
       findsOneWidget,
@@ -128,10 +130,8 @@ void main() {
         );
     await openReceipt(tester);
     await pickFile(tester);
-    expect(
-      find.text('3 lidos · 1 unido aos seus lançamentos · 2 novos'),
-      findsOneWidget,
-    );
+    expect(find.text('3 lançamentos'), findsOneWidget);
+    expect(find.text('1 unido aos seus'), findsOneWidget);
     expect(find.text('Unidos automaticamente · 1'), findsOneWidget);
     await unmountApp(tester);
   });

@@ -1,23 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-import '../application/batch_confirmation_service.dart';
-
-/// "87 lidos · 12 unidos aos seus lançamentos · 3 novos": o que o arquivo
-/// trouxe, numa linha só.
-String receiptHeadline({
-  required int read,
-  required ConfirmationSummary summary,
-}) {
-  String plural(int n, String one, String many) => n == 1 ? one : many;
-  return [
-    '$read ${plural(read, 'lido', 'lidos')}',
-    if (summary.mergedCount > 0)
-      '${summary.mergedCount} ${plural(summary.mergedCount, 'unido', 'unidos')} '
-          'aos seus lançamentos',
-    '${summary.newCount} ${plural(summary.newCount, 'novo', 'novos')}',
-  ].join(' · ');
-}
 
 /// Grupo recolhido: o que está certo e não pede decisão fica a um toque.
 class CollapsedGroup extends StatelessWidget {
