@@ -43,6 +43,7 @@ class ConfirmationSummary {
     required this.budgets,
     required this.months,
     required this.fileSpentCents,
+    required this.inheritedShares,
   });
 
   /// Importados que não vieram de par.
@@ -69,6 +70,8 @@ class ConfirmationSummary {
   final Map<YearMonth, MonthCompleteness> months;
 
   final int fileSpentCents;
+
+  final Map<String, List<PersonShare>> inheritedShares;
 }
 
 /// O que confirmar faz, calculado uma vez e usado tanto pela prévia do resultado
@@ -97,6 +100,8 @@ class _Plan {
 
   /// R19.6/R19.5: as partes que cada importado terá depois de confirmar.
   Map<String, List<PersonShare>> newShares = const {};
+
+  final Map<String, List<PersonShare>> inheritedShares = {};
 
   /// R19.6: importados que herdam a marca "só esta" do manual que absorveram.
   final Set<String> oneOffIds = {};
@@ -204,6 +209,10 @@ class BatchConfirmationService {
       budgets: await _budgetImpacts(plan),
       months: await _monthsAfter(staged),
       fileSpentCents: _fileSpentCents(plan),
+      inheritedShares: Map.unmodifiable({
+        for (final MapEntry(:key, :value) in plan.inheritedShares.entries)
+          key: List<PersonShare>.unmodifiable(value),
+      }),
     );
   }
 
@@ -324,7 +333,7 @@ class BatchConfirmationService {
     final result = <String, List<PersonShare>>{};
     for (final p in plan.staged.accepted) {
       final imported = p.imported;
-      if (imported.othersCents != 0 || !canHoldShares(imported)) continue;
+      if (!_takesShares(imported)) continue;
       final manuals = [p.manual, ...?plan.superseded[imported.id]];
       final carried = carriedShares(
         manuals,
@@ -338,7 +347,7 @@ class BatchConfirmationService {
       final groupId = plan.grouping?.existing[key];
       if (groupId == null || plan.acceptedByImported.containsKey(key)) continue;
       final row = plan.staged.included.firstWhere((r) => r.id == key);
-      if (row.othersCents != 0 || !canHoldShares(row)) continue;
+      if (!_takesShares(row)) continue;
       final previous = previousInstallment(
         await _transactions.byInstallmentGroup(groupId),
         value.installmentNumber!,
@@ -348,7 +357,7 @@ class BatchConfirmationService {
         previous.id,
       }))[previous.id];
       if (shares == null) continue;
-      result[key] = shareForAmount(
+      result[key] = plan.inheritedShares[key] = shareForAmount(
         shares,
         fromCents: previous.amountCents,
         toCents: value.amountCents,
@@ -356,6 +365,9 @@ class BatchConfirmationService {
     }
     return result;
   }
+
+  bool _takesShares(TransactionRow row) =>
+      row.othersCents == 0 && !row.sharesOneOff && canHoldShares(row);
 
   InstallmentGroupLine _groupLine(_Plan plan, TransactionRow r) =>
       InstallmentGroupLine(

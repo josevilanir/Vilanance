@@ -31,22 +31,32 @@ class ShareRefusedException implements Exception {
   String toString() => 'ShareRefusedException(${reason.name})';
 }
 
-/// R19.8: uma compra que o perdão mudou, com o estado em que ele a deixou.
 @immutable
-class WaivedEntry {
-  const WaivedEntry({
+class ShareChange {
+  ShareChange({
     required this.transactionId,
-    required this.before,
-    required this.after,
+    required List<PersonShare> before,
+    required List<PersonShare> after,
     required this.amountCents,
     required this.oneOffBefore,
-  });
+    required this.oneOffAfter,
+  }) : before = List.unmodifiable(before),
+       after = List.unmodifiable(after);
 
   final String transactionId;
   final List<PersonShare> before;
   final List<PersonShare> after;
   final int amountCents;
   final bool oneOffBefore;
+  final bool oneOffAfter;
+}
+
+@immutable
+class AssignResult {
+  AssignResult(List<ShareChange> entries)
+    : entries = List.unmodifiable(entries);
+
+  final List<ShareChange> entries;
 }
 
 /// R19.8: o que "Não vou receber" mudou, para o desfazer devolver.
@@ -55,12 +65,12 @@ class WaiveResult {
   WaiveResult({
     required this.personId,
     required this.waivedCents,
-    required List<WaivedEntry> entries,
+    required List<ShareChange> entries,
   }) : entries = List.unmodifiable(entries);
 
   final String personId;
   final int waivedCents;
-  final List<WaivedEntry> entries;
+  final List<ShareChange> entries;
 }
 
 /// R19: de quem é a compra, recebimento vinculado e saldo perdoado.
@@ -117,7 +127,7 @@ class PeopleService {
       _transactions.atomically(() => _people.archive(id));
 
   /// R19.1, R19.5: lista vazia desmarca; [andNext] leva às parcelas seguintes.
-  Future<void> assign(
+  Future<AssignResult> assign(
     String transactionId,
     List<PersonShare> shares, {
     bool andNext = false,
@@ -127,12 +137,21 @@ class PeopleService {
     if (!isValidSplit(row.amountCents, shares)) {
       throw const ShareRefusedException(ShareRefusal.invalidSplit);
     }
-    await _people.replaceShares(transactionId, shares);
-    if (row.installmentGroupId != null) {
-      await _setOneOff({transactionId}, !andNext);
-    }
-    if (andNext) await _applyToNext(row, shares);
+    final onlyThis =
+        !andNext ||
+        (shares.isEmpty && row.recordStatus == RecordStatus.staging);
+    final changes = [
+      await _change(
+        row,
+        shares,
+        oneOff: row.installmentNumber == null ? row.sharesOneOff : onlyThis,
+      ),
+    ];
+    if (andNext) changes.addAll(await _applyToNext(row, shares));
+    return AssignResult(changes);
   });
+
+  Future<void> undoAssign(AssignResult result) => _revert(result.entries);
 
   /// R19.4: o recebimento inteiro é da pessoa e abate a dívida dela.
   Future<void> linkPayment(String transactionId, String personId) =>
@@ -167,7 +186,7 @@ class PeopleService {
     final rows = {
       for (final r in await _transactions.byIds(changes.keys.toSet())) r.id: r,
     };
-    final done = <WaivedEntry>[];
+    final done = <ShareChange>[];
     var waived = 0;
     for (final e in entries) {
       final newShare = changes[e.entry.id];
@@ -181,35 +200,13 @@ class PeopleService {
           else if (newShare != 0)
             PersonShare(personId, newShare),
       ];
-      await _people.replaceShares(e.entry.id, after);
-      final row = rows[e.entry.id]!;
-      await _setOneOff({row.id}, true);
-      done.add(
-        WaivedEntry(
-          transactionId: row.id,
-          before: e.shares,
-          after: after,
-          amountCents: row.amountCents,
-          oneOffBefore: row.sharesOneOff,
-        ),
-      );
+      done.add(await _change(rows[e.entry.id]!, after, oneOff: true));
     }
     return WaiveResult(personId: personId, waivedCents: waived, entries: done);
   });
 
   /// R19.8: só devolve o que ficou como o perdão deixou.
-  Future<void> undoWaive(WaiveResult result) =>
-      _transactions.atomically(() async {
-        for (final e in result.entries) {
-          final row = await _transactions.byId(e.transactionId);
-          if (row == null || !_accepts(row)) continue;
-          if (row.amountCents != e.amountCents) continue;
-          final now = await _people.sharesByTransaction({row.id});
-          if (!sameShares(now[row.id] ?? const [], e.after)) continue;
-          await _people.replaceShares(row.id, e.before);
-          await _setOneOff({row.id}, e.oneOffBefore);
-        }
-      });
+  Future<void> undoWaive(WaiveResult result) => _revert(result.entries);
 
   /// R19.7: as partes da última compra dividida do mesmo lugar e conta.
   Future<List<PersonShare>> suggestRefundShares(String transactionId) async {
@@ -266,35 +263,78 @@ class PeopleService {
     return row;
   }
 
-  Future<void> _applyToNext(
+  Future<List<ShareChange>> _applyToNext(
     TransactionRow row,
     List<PersonShare> shares,
   ) async {
     final absorbed = row.origin == TransactionOrigin.manual
         ? const <TransactionRow>[]
         : await _transactions.manualsAbsorbedBy({row.id});
-    for (final r in [row, ...absorbed]) {
-      await _applyToLater(r, row.amountCents, shares);
-    }
+    return [
+      for (final r in [row, ...absorbed])
+        ...await _applyToLater(r, row.amountCents, shares),
+    ];
   }
 
-  Future<void> _applyToLater(
+  Future<List<ShareChange>> _applyToLater(
     TransactionRow from,
     int fromCents,
     List<PersonShare> shares,
   ) async {
     final groupId = from.installmentGroupId;
     final number = from.installmentNumber;
-    if (groupId == null || number == null) return;
+    if (groupId == null || number == null) return const [];
+    final changes = <ShareChange>[];
     for (final next in await _transactions.byInstallmentGroup(groupId)) {
       if ((next.installmentNumber ?? 0) <= number || !_accepts(next)) continue;
-      await _people.replaceShares(
-        next.id,
-        shareForAmount(shares, fromCents: fromCents, toCents: next.amountCents),
+      changes.add(
+        await _change(
+          next,
+          shareForAmount(
+            shares,
+            fromCents: fromCents,
+            toCents: next.amountCents,
+          ),
+          oneOff: false,
+        ),
       );
-      await _setOneOff({next.id}, false);
     }
+    return changes;
   }
+
+  Future<ShareChange> _change(
+    TransactionRow row,
+    List<PersonShare> shares, {
+    required bool oneOff,
+  }) async {
+    final before = await _sharesOf(row.id);
+    await _people.replaceShares(row.id, shares);
+    await _setOneOff({row.id}, oneOff);
+    return ShareChange(
+      transactionId: row.id,
+      before: before,
+      after: shares,
+      amountCents: row.amountCents,
+      oneOffBefore: row.sharesOneOff,
+      oneOffAfter: oneOff,
+    );
+  }
+
+  Future<void> _revert(List<ShareChange> changes) =>
+      _transactions.atomically(() async {
+        for (final c in changes) {
+          final row = await _transactions.byId(c.transactionId);
+          if (row == null || !_accepts(row)) continue;
+          if (row.amountCents != c.amountCents) continue;
+          if (row.sharesOneOff != c.oneOffAfter) continue;
+          if (!sameShares(await _sharesOf(row.id), c.after)) continue;
+          await _people.replaceShares(row.id, c.before);
+          await _setOneOff({row.id}, c.oneOffBefore);
+        }
+      });
+
+  Future<List<PersonShare>> _sharesOf(String id) async =>
+      (await _people.sharesByTransaction({id}))[id] ?? const [];
 
   Future<void> _setOneOff(Set<String> ids, bool value) => _transactions
       .updateMany(ids, TransactionsCompanion(sharesOneOff: Value(value)));

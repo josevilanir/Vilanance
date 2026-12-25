@@ -276,6 +276,79 @@ void main() {
       expect((await repo.byId('jantar'))!.sharesOneOff, isFalse);
     });
 
+    test('R19.5 compra à vista em staging desmarcada não ganha a '
+        'marca', () async {
+      await insertManualEntry(
+        db,
+        id: 'jantar',
+        accountId: wallet,
+        cents: 9000,
+        date: DateTime.utc(2026, 10, 5),
+        status: RecordStatus.staging,
+      );
+      await service.assign('jantar', const []);
+
+      expect((await repo.byId('jantar'))!.sharesOneOff, isFalse);
+    });
+
+    test('R19.5 desfazer devolve partes e marca de todas as linhas', () async {
+      final ids = await installments();
+      await service.assign(ids[1], [PersonShare(bia, -500)]);
+
+      final result = await service.assign(ids[0], [
+        PersonShare(ana, -1500),
+      ], andNext: true);
+      expect(await oneOff(ids), [false, false, false]);
+
+      await service.undoAssign(result);
+
+      expect(await sharesByPerson(db, ids[0]), isEmpty);
+      expect(await sharesByPerson(db, ids[1]), {bia: -500});
+      expect(await sharesByPerson(db, ids[2]), isEmpty);
+      expect(await oneOff(ids), [false, true, false]);
+      expect((await repo.byId(ids[0]))!.othersCents, 0);
+      expect((await repo.byId(ids[1]))!.othersCents, -500);
+    });
+
+    test('R19.5 desfazer não mexe no que mudou depois', () async {
+      final ids = await installments(total: 6, cents: 18000);
+      final result = await service.assign(ids[0], [
+        PersonShare(ana, -1500),
+      ], andNext: true);
+      await service.assign(ids[0], [PersonShare(bia, -1000)]);
+      await service.assign(ids[1], [PersonShare(ana, -1500)]);
+      await repo.update(
+        ids[2],
+        const TransactionsCompanion(amountCents: Value(-4000)),
+      );
+      await repo.updateReconciliation(
+        ids[3],
+        status: ReconciliationStatus.reconciled,
+      );
+      await transactions.delete({ids[4]});
+
+      await service.undoAssign(result);
+
+      expect(await sharesByPerson(db, ids[0]), {bia: -1000});
+      expect(await sharesByPerson(db, ids[1]), {ana: -1500});
+      expect(await sharesByPerson(db, ids[2]), {ana: -1500});
+      expect(await sharesByPerson(db, ids[3]), {ana: -1500});
+      expect(await sharesByPerson(db, ids[4]), isEmpty);
+      expect(await sharesByPerson(db, ids[5]), isEmpty);
+    });
+
+    test('R19.5 o retrato da marcação não muda', () async {
+      await purchase('jantar', 9000);
+      final shares = [PersonShare(ana, -3000)];
+      final result = await service.assign('jantar', shares);
+      shares.clear();
+
+      expect(result.entries.single.after, [PersonShare(ana, -3000)]);
+      expect(result.entries.clear, throwsUnsupportedError);
+      expect(result.entries.single.after.clear, throwsUnsupportedError);
+      expect(result.entries.single.before.clear, throwsUnsupportedError);
+    });
+
     test('R19.1 falha no meio das próximas não deixa nada gravado', () async {
       final ids = await installments();
       await db.customStatement(
@@ -530,6 +603,18 @@ void main() {
         expect(await sharesByPerson(db, 'e'), isEmpty);
       },
     );
+
+    test('R19.8 desfazer o perdão respeita a marca mudada depois', () async {
+      final ids = await installments();
+      await service.assign(ids[0], [PersonShare(ana, -3000)]);
+      final result = await service.waive(ana);
+      await service.assign(ids[0], const [], andNext: true);
+
+      await service.undoWaive(result);
+
+      expect(await sharesByPerson(db, ids[0]), isEmpty);
+      expect((await repo.byId(ids[0]))!.sharesOneOff, isFalse);
+    });
   });
 
   group('R19.11 pessoas', () {

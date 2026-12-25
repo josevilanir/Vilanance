@@ -610,6 +610,140 @@ void main() {
     });
   });
 
+  group('R19.5 marcar antes de confirmar', () {
+    Future<(String, String)> staged(String line) async {
+      final batchId = await reconciled(cardCsv([line]));
+      return (batchId, (await repo.byBatch(batchId)).single.id);
+    }
+
+    test('R19.5 só esta em staging continua depois de confirmar e a '
+        'seguinte não herda', () async {
+      final (batchId, first) = await staged('2026-10-15,Loja X 1/10,120.00');
+      await people.assign(first, [PersonShare(ana, -6000)]);
+
+      await confirmation.confirm(batchId);
+      final second = await confirmed('2026-11-15,Loja X 2/10,120.00');
+
+      expect((await row(first)).sharesOneOff, isTrue);
+      expect(await sharesByPerson(db, first), {ana: -6000});
+      expect(await sharesByPerson(db, second), isEmpty);
+    });
+
+    for (final andNext in [false, true]) {
+      test('R19.5 parcela desmarcada em staging não herda da anterior '
+          '(andNext: $andNext)', () async {
+        final first = await confirmed('2026-10-15,Loja X 1/10,120.00');
+        await people.assign(first, [PersonShare(ana, -6000)], andNext: true);
+        final (batchId, second) = await staged('2026-11-15,Loja X 2/10,120.00');
+
+        await people.assign(second, const [], andNext: andNext);
+        final summary = await confirmation.summary(batchId);
+        await confirmation.confirm(batchId);
+        final third = await confirmed('2026-12-15,Loja X 3/10,120.00');
+
+        expect(summary.inheritedShares, isEmpty);
+        expect(summary.fileSpentCents, 12000);
+        expect(await sharesByPerson(db, second), isEmpty);
+        expect((await row(second)).sharesOneOff, isTrue);
+        expect(await sharesByPerson(db, third), {ana: -6000});
+      });
+    }
+
+    test('R19.5 esta e as próximas em staging: a seguinte herda', () async {
+      final (batchId, first) = await staged('2026-10-15,Loja X 1/10,120.00');
+      await people.assign(first, [PersonShare(ana, -6000)], andNext: true);
+
+      await confirmation.confirm(batchId);
+      final second = await confirmed('2026-11-15,Loja X 2/10,120.00');
+
+      expect((await row(first)).sharesOneOff, isFalse);
+      expect(await sharesByPerson(db, second), {ana: -6000});
+    });
+
+    test('R19.6 parcela desmarcada em staging não recebe a cópia do manual '
+        'que absorve', () async {
+      final manuals = await launch(
+        24000,
+        DateTime.utc(2026, 10, 15),
+        installments: 2,
+        description: 'Loja X',
+        shares: [PersonShare(ana, 6000)],
+      );
+      final (batchId, bar) = await staged('2026-10-15,Loja X 1/2,120.00');
+      await people.assign(bar, const []);
+
+      await confirmation.confirm(batchId);
+
+      expect((await row(manuals[0])).reconciledWithId, bar);
+      expect(await sharesByPerson(db, bar), isEmpty);
+      expect((await row(bar)).sharesOneOff, isTrue);
+    });
+
+    test('R19.5 a prévia informa as partes herdadas da parcela '
+        'anterior', () async {
+      final first = await confirmed('2026-10-15,Loja X 1/10,120.00');
+      await people.assign(first, [PersonShare(ana, -6000)], andNext: true);
+      final (batchId, second) = await staged('2026-11-15,Loja X 2/10,120.00');
+
+      final summary = await confirmation.summary(batchId);
+
+      expect(summary.inheritedShares, {
+        second: [PersonShare(ana, -6000)],
+      });
+      expect(summary.inheritedShares.clear, throwsUnsupportedError);
+      expect(summary.inheritedShares[second]!.clear, throwsUnsupportedError);
+      expect(await sharesByPerson(db, second), isEmpty);
+    });
+
+    test('R19.6 a cópia do manual unido não conta como herdada', () async {
+      await launch(8000, barDay, shares: [PersonShare(ana, 4000)]);
+      final batchId = await reconciled(barFile);
+
+      final summary = await confirmation.summary(batchId);
+
+      expect(summary.inheritedShares, isEmpty);
+    });
+  });
+
+  group('R19.5 desfazer a marcação', () {
+    test('R19.5 desfazer esta e as próximas devolve também as seguintes do '
+        'manual absorvido', () async {
+      final manuals = await launch(
+        12000,
+        DateTime.utc(2026, 10, 15),
+        installments: 3,
+        description: 'Loja X',
+        shares: [PersonShare(ana, 6000)],
+      );
+      await people.assign(manuals[2], [PersonShare(bia, -500)]);
+      final imported = await confirmed('2026-10-15,Loja X 1/3,40.00');
+      final ids = [imported, ...manuals];
+      Future<List<(Map<String, int>, bool, int)>> state() async => [
+        for (final id in ids)
+          (
+            await sharesByPerson(db, id),
+            (await row(id)).sharesOneOff,
+            (await row(id)).othersCents,
+          ),
+      ];
+      final before = await state();
+
+      final result = await people.assign(imported, [
+        PersonShare(ana, -1000),
+      ], andNext: true);
+      expect(await sharesByPerson(db, manuals[2]), {ana: -1000});
+
+      await people.undoAssign(result);
+
+      final after = await state();
+      for (final (i, expected) in before.indexed) {
+        expect(after[i].$1, expected.$1);
+        expect(after[i].$2, expected.$2);
+        expect(after[i].$3, expected.$3);
+      }
+    });
+  });
+
   group('R19.6 confirmação atômica', () {
     test(
       'R19.6 falha ao gravar as partes não deixa nada pela metade',
