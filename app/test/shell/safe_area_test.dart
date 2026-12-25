@@ -438,12 +438,12 @@ void main() {
   ) async {
     await pumpApp(tester, db);
     await openDetail(tester);
-    expect(find.text('Lançado por você em 19/10'), findsOneWidget);
+    expect(find.byTooltip('Excluir'), findsOneWidget);
 
     await tester.dragFrom(const Offset(2, 400), const Offset(300, 0));
     await settle(tester);
 
-    expect(find.text('Lançado por você em 19/10'), findsNothing);
+    expect(find.byTooltip('Excluir'), findsNothing);
     expect(find.text(installmentLabel), findsOneWidget);
     await unmountApp(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

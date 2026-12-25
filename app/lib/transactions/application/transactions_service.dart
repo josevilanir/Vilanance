@@ -34,6 +34,21 @@ class DeletedTransactions {
   final List<TransactionShareRow> shares;
 }
 
+@immutable
+class OwnTransferChange {
+  OwnTransferChange({
+    required this.transactionId,
+    required this.amountCents,
+    required this.sharesOneOff,
+    required List<TransactionShareRow> shares,
+  }) : shares = List.unmodifiable(shares);
+
+  final String transactionId;
+  final int amountCents;
+  final bool sharesOneOff;
+  final List<TransactionShareRow> shares;
+}
+
 /// Edições de lançamentos confirmados (T03, T04). Toda regra de integridade
 /// fica aqui, não na tela: R11 (nada conta duas vezes, manual nunca é
 /// perdido) e o que só manual aberto pode mudar.
@@ -79,13 +94,49 @@ class TransactionsService {
   });
 
   /// T04: liga ou desliga "Transferência entre contas" (R2.2).
-  Future<void> setOwnTransfer(String id, {required bool value}) =>
+  Future<OwnTransferChange?> setOwnTransfer(
+    String id, {
+    required bool value,
+  }) async {
+    OwnTransferChange? change;
+    await _inTransaction(() async {
+      final row = await _transactions.byId(id);
+      final shares = value
+          ? await _people.sharesOf({id})
+          : const <TransactionShareRow>[];
+      await _transactions.update(
+        id,
+        TransactionsCompanion(ownTransfer: Value(value)),
+      );
+      if (!value) return;
+      await _people.removeShares({id});
+      if (row == null || shares.isEmpty) return;
+      change = OwnTransferChange(
+        transactionId: id,
+        amountCents: row.amountCents,
+        sharesOneOff: row.sharesOneOff,
+        shares: shares,
+      );
+    });
+    return change;
+  }
+
+  Future<void> undoOwnTransfer(OwnTransferChange change) =>
       _inTransaction(() async {
+        final id = change.transactionId;
+        final row = await _transactions.byId(id);
+        if (row == null ||
+            row.amountCents != change.amountCents ||
+            row.sharesOneOff != change.sharesOneOff ||
+            row.reconciliationStatus == ReconciliationStatus.reconciled ||
+            (await _people.sharesOf({id})).isNotEmpty) {
+          return;
+        }
         await _transactions.update(
           id,
-          TransactionsCompanion(ownTransfer: Value(value)),
+          const TransactionsCompanion(ownTransfer: Value(false)),
         );
-        if (value) await _people.removeShares({id});
+        await _people.restoreShares(change.shares);
       });
 
   /// T04: observação; vazia apaga.

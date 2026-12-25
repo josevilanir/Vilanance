@@ -6,9 +6,11 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/import_batches/application/batch_history_service.dart';
+import 'package:vilanance/people/data/people_repository.dart';
 import 'package:vilanance/transactions/application/transactions_service.dart';
 import 'package:vilanance/transactions/data/transactions_repository.dart';
 
+import '../support/share_fixtures.dart';
 import '../support/test_database.dart';
 
 final today = DateTime.utc(2026, 10, 19, 12);
@@ -97,6 +99,88 @@ void main() {
   Future<TransactionRow?> find(String id) => (db.select(
     db.transactions,
   )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  group('R2.2 desfazer a transferência devolve as partes', () {
+    late PeopleRepository people;
+    late String ana;
+    late String bia;
+
+    setUp(() async {
+      people = PeopleRepository(db);
+      ana = await people.create(name: 'Ana', now: today);
+      bia = await people.create(name: 'Bia', now: today);
+      await insert('m');
+      await people.replaceShares('m', [PersonShare(ana, -3000)]);
+    });
+
+    Future<OwnTransferChange> mark() async =>
+        (await service.setOwnTransfer('m', value: true))!;
+
+    test('R2.2 devolve partes, soma e desliga a transferência', () async {
+      final change = await mark();
+      expect(await sharesByPerson(db, 'm'), isEmpty);
+
+      await service.undoOwnTransfer(change);
+
+      expect((await find('m'))!.ownTransfer, isFalse);
+      expect((await find('m'))!.othersCents, -3000);
+      expect(await sharesByPerson(db, 'm'), {ana: -3000});
+    });
+
+    test('R2.2 sem partes não há o que desfazer', () async {
+      await insert('n');
+
+      expect(await service.setOwnTransfer('n', value: true), isNull);
+      expect(await service.setOwnTransfer('m', value: false), isNull);
+    });
+
+    test('R2.2 não pisa em marcação feita depois', () async {
+      final change = await mark();
+      await service.setOwnTransfer('m', value: false);
+      await people.replaceShares('m', [PersonShare(bia, -1000)]);
+
+      await service.undoOwnTransfer(change);
+
+      expect(await sharesByPerson(db, 'm'), {bia: -1000});
+    });
+
+    test('R2.2 não pisa em valor mudado depois', () async {
+      final change = await mark();
+      await service.editManual('m', amountCents: 2000);
+
+      await service.undoOwnTransfer(change);
+
+      expect((await find('m'))!.ownTransfer, isTrue);
+      expect(await sharesByPerson(db, 'm'), isEmpty);
+    });
+
+    test('R19.5 não pisa em "só esta" mudada depois', () async {
+      final change = await mark();
+      await (db.update(db.transactions)..where((t) => t.id.equals('m'))).write(
+        const TransactionsCompanion(sharesOneOff: Value(true)),
+      );
+
+      await service.undoOwnTransfer(change);
+
+      expect((await find('m'))!.ownTransfer, isTrue);
+      expect(await sharesByPerson(db, 'm'), isEmpty);
+    });
+
+    test('R2.2 falha ao marcar não apaga as partes', () async {
+      await db.customStatement(
+        'CREATE TRIGGER fail_delete BEFORE DELETE ON transaction_shares '
+        "BEGIN SELECT RAISE(ABORT, 'falha'); END",
+      );
+
+      await expectLater(
+        service.setOwnTransfer('m', value: true),
+        throwsA(anything),
+      );
+
+      expect((await find('m'))!.ownTransfer, isFalse);
+      expect(await sharesByPerson(db, 'm'), {ana: -3000});
+    });
+  });
 
   group('invariante 2: excluir o importado devolve o manual', () {
     test(

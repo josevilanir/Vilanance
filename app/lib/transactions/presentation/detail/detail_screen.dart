@@ -1,7 +1,9 @@
+import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/dates.dart';
+import '../../../people/application/share_transfer.dart';
 import '../../../settings/application/settings_providers.dart';
 import '../../../theme/components.dart';
 import '../../../theme/tokens.dart';
@@ -9,6 +11,7 @@ import '../../application/detail_providers.dart';
 import '../../application/transaction_filter.dart';
 import 'detail_actions.dart';
 import 'detail_sections.dart';
+import 'owner_row.dart';
 import 'reconciliation_block.dart';
 
 /// T04 Detalhe, empilhado sobre a barra.
@@ -81,14 +84,17 @@ class _Detail extends ConsumerWidget {
                   KindFilter.transfer => 'Transferência',
                 }, style: text.bodyMedium!.copyWith(color: c.textVariant)),
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    MoneyDisplay(
-                      cents: row.amountCents,
-                      style: text.displayLarge!,
-                      discreet: discreet,
-                      color: kind == KindFilter.income ? c.positive : null,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: MoneyDisplay(
+                          cents: row.amountCents,
+                          style: text.displayLarge!,
+                          discreet: discreet,
+                          color: kind == KindFilter.income ? c.positive : null,
+                        ),
+                      ),
                     ),
                     if (!detail.coreEditable) ...[
                       const SizedBox(width: 8),
@@ -103,6 +109,9 @@ class _Detail extends ConsumerWidget {
               ],
             ),
           ),
+          if (canHoldShares(row) &&
+              row.reconciliationStatus != ReconciliationStatus.reconciled)
+            OwnerRow(row: row),
           ReconciliationBlock(detail: detail, actions: actions),
           const SizedBox(height: 16),
           ...editableSection(detail, actions),

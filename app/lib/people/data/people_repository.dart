@@ -139,36 +139,40 @@ class PeopleRepository {
 
   /// R19.3: todo lançamento que tem partes, com as partes. Staging e
   /// conciliado vêm junto: quem decide o que conta é `sideOf`.
-  Future<List<ShareEntry>> shareEntries() => watchShareEntries().first;
+  Future<List<ShareEntry>> shareEntries() async =>
+      _toShareEntries(await _shareEntriesQuery().get());
 
-  Stream<List<ShareEntry>> watchShareEntries() {
+  Stream<List<ShareEntry>> watchShareEntries() =>
+      _shareEntriesQuery().watch().map(_toShareEntries);
+
+  JoinedSelectStatement<HasResultSet, dynamic> _shareEntriesQuery() {
     final s = _db.transactionShares;
-    final query =
-        _db.select(s).join([
-          innerJoin(
-            _db.transactions,
-            _db.transactions.id.equalsExp(s.transactionId),
-          ),
-          innerJoin(_db.people, _db.people.id.equalsExp(s.personId)),
-        ])..orderBy([
-          OrderingTerm(expression: _db.people.createdAt),
-          OrderingTerm(expression: s.personId),
-        ]);
-    return query.watch().map((rows) {
-      final entries = <String, LedgerEntry>{};
-      final shares = <String, List<PersonShare>>{};
-      for (final r in rows) {
-        final share = r.readTable(s);
-        final tx = r.readTable(_db.transactions);
-        entries[tx.id] = toLedgerEntry(tx);
-        shares
-            .putIfAbsent(tx.id, () => [])
-            .add(PersonShare(share.personId, share.amountCents));
-      }
-      return [
-        for (final e in entries.entries) ShareEntry(e.value, shares[e.key]!),
-      ];
-    });
+    return _db.select(s).join([
+      innerJoin(
+        _db.transactions,
+        _db.transactions.id.equalsExp(s.transactionId),
+      ),
+      innerJoin(_db.people, _db.people.id.equalsExp(s.personId)),
+    ])..orderBy([
+      OrderingTerm(expression: _db.people.createdAt),
+      OrderingTerm(expression: s.personId),
+    ]);
+  }
+
+  List<ShareEntry> _toShareEntries(List<TypedResult> rows) {
+    final entries = <String, LedgerEntry>{};
+    final shares = <String, List<PersonShare>>{};
+    for (final r in rows) {
+      final share = r.readTable(_db.transactionShares);
+      final tx = r.readTable(_db.transactions);
+      entries[tx.id] = toLedgerEntry(tx);
+      shares
+          .putIfAbsent(tx.id, () => [])
+          .add(PersonShare(share.personId, share.amountCents));
+    }
+    return [
+      for (final e in entries.entries) ShareEntry(e.value, shares[e.key]!),
+    ];
   }
 
   Future<void> _insertShares(

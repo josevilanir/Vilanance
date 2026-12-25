@@ -162,8 +162,18 @@ class DetailActions {
     }
   }
 
-  Future<void> setOwnTransfer(bool value) =>
-      _service.setOwnTransfer(_id, value: value);
+  Future<void> setOwnTransfer(bool value) async {
+    final service = _service;
+    final messenger = ScaffoldMessenger.of(context);
+    final change = await service.setOwnTransfer(_id, value: value);
+    if (change == null || !messenger.mounted) return;
+    showUndoSnackBar(
+      messenger,
+      message: 'Marcação de pessoa removida',
+      actionLabel: 'Desfazer',
+      action: () => service.undoOwnTransfer(change),
+    );
+  }
 
   /// R11.8 "Manter".
   Future<void> keepWaiting() => _service.keepWaiting(_id);
