@@ -623,10 +623,17 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
   - Manual não encontrado: "Não apareceu na fatura de outubro" + ações Manter / Mudar conta / Excluir.
   - Importado conciliado: "Lançado por você em 12/10 como R$ 80,00 · Cinema" + ação **"Separar"** (R11.10).
 - Origem: lote e data do recebimento, ou "Lançado por você em DD/MM".
+- **De quem é** (R19), logo abaixo do valor; em entrada, "De quem veio": "Sua" (entrada: "De ninguém"), "De Ana", "Ana deve R$ 40,00" (estorno: "Abate R$ 40,00 de Ana") ou "Dividida com 3 pessoas". Tocar abre a folha "De quem é essa compra?".
 
 **Ações:** editar descrição e categoria (→ D01 quando há outros com o mesmo nome, R7.2; categorias só da natureza do lançamento, R7.6); editar valor, data e conta **só em manuais não conciliados**; marcar transferência própria; observação; excluir, sem diálogo: fecha o detalhe e avisa "Lançamento excluído" com "Desfazer" (R9.13).
 
-**Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10, R11.12.
+**Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10, R11.12, R19.
+
+**Folha "De quem é essa compra?"** (T04, T05 e T06):
+- "Minha", as pessoas ativas (e a arquivada que já está na compra), "Nova pessoa" e "Dividir". Um toque numa pessoa leva a compra inteira para ela; a pessoa criada ali já fica escolhida, e nome repetido usa a que existe (R19.11).
+- **Dividir:** marcar quem participa. Partes iguais, com a sobra na sua parte, ou um valor por pessoa; "Concluir" não libera se a soma passar do valor (a folha diz quanto passou) ou faltar um valor. Sem valor digitado ainda, só partes iguais.
+- Em entrada: "De quem veio?", com "De ninguém", as pessoas e "Nova pessoa", sem "Dividir" (R19.4).
+- No modo discreto os valores ficam escondidos.
 
 ---
 
@@ -641,6 +648,8 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 **Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão — em **duas telas**: escolher o arquivo e ver o resultado.
 
 **Como se chega:** no Início, pelo botão "Receber" do card de ação, pela pílula de cobertura, por "e mais N" ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; no Histórico (T11), ao retomar um lote; no fim do T01; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
+
+**De quem é a compra** (R19): os novos do arquivo têm um chip ao lado do de categoria, que abre a folha do T04. A parcela que herda a marcação já mostra de quem é antes de confirmar.
 
 **Estrutura comum:** sem indicador de etapas; Sair (X) mantém o lote em staging (R4.8) e "Continuar recebimento" (card no Início, botão no T08) reabre o resultado; menu → "Descartar recebimento".
 
@@ -698,7 +707,7 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 5. **Pílulas:** conta (a última usada), data ("Hoje" por padrão; Hoje, Ontem ou "Outro dia") e **"+ detalhes"**.
 6. **Teclado próprio:** 1 a 9, 00, 0 e apagar (segurar limpa tudo); embaixo, "Salvar e outro" e "Salvar".
 
-**"+ detalhes"** abre uma segunda folha: descrição (com sugestões), parcelas (só em gasto), observação e transferência própria. Ao reabrir, mostra o que já foi preenchido.
+**"+ detalhes"** abre uma segunda folha: descrição (com sugestões), parcelas (só em gasto), observação, transferência própria e, em gasto, "De quem é" (R19, folha do T04; a pílula "+ detalhes" fica marcada quando há pessoa). Ao reabrir, mostra o que já foi preenchido.
 
 **Ações:** "Salvar" fecha e mostra um aviso de 5 s com "Desfazer". "Salvar e outro" mantém a folha aberta com conta, data e categoria e confirma dentro dela ("Lazer: R$ 12,50 salvo · Desfazer") até a próxima tecla.
 
