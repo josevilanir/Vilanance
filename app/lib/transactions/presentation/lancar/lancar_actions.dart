@@ -7,6 +7,7 @@ import '../../application/lancar_controller.dart';
 import '../../application/manual_entry_service.dart';
 import '../undo_snack_bar.dart';
 import 'amount_keypad.dart';
+import 'owner_field.dart';
 import 'saved_line.dart';
 
 const _saveFailedMessage = 'Não consegui salvar.';
@@ -89,16 +90,24 @@ class _LancarActionsState extends ConsumerState<LancarActions> {
     }
   }
 
+  String? _problem() {
+    if (_hasFailed) return _saveFailedMessage;
+    final isOwnerRefused = ref.watch(
+      lancarControllerProvider(widget.args).select((f) => f.showsOwnerProblem),
+    );
+    return isOwnerRefused ? ownerTooSmallMessage : null;
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_hasFailed)
+      if (_problem() case final problem?)
         Semantics(
           liveRegion: true,
           child: Text(
-            _saveFailedMessage,
+            problem,
             textAlign: TextAlign.center,
             style: Theme.of(
               context,

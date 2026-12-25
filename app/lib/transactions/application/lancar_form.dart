@@ -1,6 +1,8 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../people/application/owner_choice.dart';
+
 @immutable
 class LancarForm {
   const LancarForm({
@@ -14,6 +16,8 @@ class LancarForm {
     this.note = '',
     this.income = false,
     this.ownTransfer = false,
+    this.owner = const OwnerMine(),
+    this.ownerRefused = false,
     this.errors = const [],
   });
 
@@ -29,19 +33,36 @@ class LancarForm {
   final String note;
   final bool income;
   final bool ownTransfer;
+  final OwnerChoice owner;
+  final bool ownerRefused;
   final List<ManualEntryError> errors;
 
   bool get hasDetails =>
       description.trim().isNotEmpty ||
       note.trim().isNotEmpty ||
       installments > 1 ||
-      ownTransfer;
+      ownTransfer ||
+      owner is! OwnerMine;
+
+  bool get ownerFits =>
+      amountCents == 0 ||
+      owner.sharesFor(amountCents).length == owner.personIds.length;
+
+  bool get showsOwnerProblem => ownerRefused && !ownerFits;
 
   int get budgetImpactCents {
     if (ownTransfer) return 0;
-    if (installments < 2) return amountCents;
-    return splitIntoInstallments(amountCents, installments).first.amountCents;
+    final shares = owner.sharesFor(amountCents);
+    if (installments < 2) return amountCents - _sum(shares);
+    final parts = [
+      for (final p in splitIntoInstallments(amountCents, installments))
+        p.amountCents,
+    ];
+    return parts.first - _sum(splitSharesAcross(shares, parts).first);
   }
+
+  static int _sum(List<PersonShare> shares) =>
+      shares.fold(0, (total, s) => total + s.amountCents);
 
   LancarForm copyWith({
     int? amountCents,
@@ -55,6 +76,8 @@ class LancarForm {
     String? note,
     bool? income,
     bool? ownTransfer,
+    OwnerChoice? owner,
+    bool? ownerRefused,
     List<ManualEntryError>? errors,
   }) => LancarForm(
     amountCents: amountCents ?? this.amountCents,
@@ -67,6 +90,8 @@ class LancarForm {
     note: note ?? this.note,
     income: income ?? this.income,
     ownTransfer: ownTransfer ?? this.ownTransfer,
+    owner: owner ?? this.owner,
+    ownerRefused: ownerRefused ?? this.ownerRefused,
     errors: errors ?? this.errors,
   );
 }

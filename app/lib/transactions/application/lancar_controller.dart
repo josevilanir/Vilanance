@@ -2,6 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/database_provider.dart';
+import '../../people/application/owner_choice.dart';
 import 'lancar_form.dart';
 import 'manual_entry_service.dart';
 
@@ -32,8 +33,11 @@ class LancarController extends Notifier<LancarForm> {
     return DateTime.utc(now.year, now.month, now.day);
   }
 
-  void setAmount(int cents) =>
-      state = state.copyWith(amountCents: cents, errors: const []);
+  void setAmount(int cents) => state = state.copyWith(
+    amountCents: cents,
+    ownerRefused: false,
+    errors: const [],
+  );
 
   void setCategory(String id) => state = state.copyWith(
     categoryId: id,
@@ -52,7 +56,13 @@ class LancarController extends Notifier<LancarForm> {
 
   void setNote(String note) => state = state.copyWith(note: note);
 
-  void setOwnTransfer(bool value) => state = state.copyWith(ownTransfer: value);
+  void setOwner(OwnerChoice owner) =>
+      state = state.copyWith(owner: owner, ownerRefused: false);
+
+  void setOwnTransfer(bool value) => state = state.copyWith(
+    ownTransfer: value,
+    owner: value ? const OwnerMine() : null,
+  );
 
   /// Entrada usa outras categorias e não parcela (R3.6, R9.7).
   void setIncome(bool value) => state = state.copyWith(
@@ -60,6 +70,7 @@ class LancarController extends Notifier<LancarForm> {
     installments: 1,
     clearCategory: true,
     categoryTouched: false,
+    owner: const OwnerMine(),
   );
 
   /// R9.8: descrição com regra preenche a categoria, se a pessoa ainda não
@@ -78,6 +89,10 @@ class LancarController extends Notifier<LancarForm> {
 
   /// Grava; com erro, os erros ficam no estado para a tela mostrar.
   Future<ManualEntryResult> submit(String defaultAccountId) async {
+    if (!state.ownerFits) {
+      state = state.copyWith(ownerRefused: true);
+      return const ManualEntryRejected([]);
+    }
     final result = await _service.save(
       ManualEntryDraft(
         amountCents: state.amountCents,
@@ -90,6 +105,7 @@ class LancarController extends Notifier<LancarForm> {
         income: state.income,
         ownTransfer: state.ownTransfer,
         batchId: args.batchId,
+        shares: state.owner.sharesFor(state.amountCents),
       ),
     );
     if (result is ManualEntryRejected && ref.mounted) {
