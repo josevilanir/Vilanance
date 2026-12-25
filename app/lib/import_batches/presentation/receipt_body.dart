@@ -42,6 +42,7 @@ class ReceiptBody extends ConsumerWidget {
     ReviewTile tile(TransactionRow r) => ReviewTile(
       key: ValueKey(r.id),
       row: r,
+      inheritedShares: summary.inheritedShares[r.id],
       isNew: !known.contains(normalizeDescription(r.cleanDescription)),
     );
 

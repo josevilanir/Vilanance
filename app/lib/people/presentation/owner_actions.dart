@@ -10,6 +10,8 @@ import 'installment_scope_dialog.dart';
 import 'owner_sheet.dart';
 
 const _savedMessage = 'Marcação salva';
+const _nextInstallmentsNote =
+    'As próximas você muda no detalhe, depois de confirmar';
 const _saveFailed = 'Não consegui salvar.';
 
 bool isIncomeRow(TransactionRow row) =>
@@ -25,6 +27,7 @@ Future<void> chooseOwner(
   final service = ref.read(peopleServiceProvider);
   final messenger = ScaffoldMessenger.of(context);
   final route = ModalRoute.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
   try {
     final initial = row.type == TransactionType.refund && shown.isEmpty
         ? await service.suggestRefundShares(row.id)
@@ -41,9 +44,9 @@ Future<void> chooseOwner(
     if (sameShares(shares, shown)) return;
     var andNext = false;
     if (_asksScope(row, shares)) {
-      if (!context.mounted) return;
+      if (!navigator.mounted) return;
       final picked = await showInstallmentScopeDialog(
-        context,
+        navigator.context,
         number: row.installmentNumber!,
         total: row.installmentTotal!,
       );
@@ -56,7 +59,9 @@ Future<void> chooseOwner(
     if (!messenger.mounted) return;
     showUndoSnackBar(
       messenger,
-      message: _savedMessage,
+      message: _keepsNext(row, shares)
+          ? '$_savedMessage. $_nextInstallmentsNote'
+          : _savedMessage,
       actionLabel: 'Desfazer',
       action: undo,
     );
@@ -67,12 +72,19 @@ Future<void> chooseOwner(
   }
 }
 
-bool _asksScope(TransactionRow row, List<PersonShare> shares) {
+bool _hasLaterInstallments(TransactionRow row) {
   final number = row.installmentNumber;
   final total = row.installmentTotal;
-  if (number == null || total == null || number >= total) return false;
-  return row.recordStatus != RecordStatus.staging || shares.isNotEmpty;
+  return !isIncomeRow(row) && number != null && total != null && number < total;
 }
+
+bool _keepsNext(TransactionRow row, List<PersonShare> shares) =>
+    _hasLaterInstallments(row) &&
+    row.recordStatus == RecordStatus.staging &&
+    shares.isEmpty;
+
+bool _asksScope(TransactionRow row, List<PersonShare> shares) =>
+    _hasLaterInstallments(row) && !_keepsNext(row, shares);
 
 Future<Future<void> Function()> _assign(
   PeopleService service,

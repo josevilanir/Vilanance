@@ -509,6 +509,80 @@ void main() {
       },
     );
 
+    Future<void> lot(String id) => db
+        .into(db.importBatches)
+        .insert(
+          ImportBatchesCompanion.insert(
+            id: id,
+            accountId: Value(wallet),
+            fileName: '$id.csv',
+            fileHash: id,
+            format: 'nubankCardCsv',
+            status: BatchStatus.staging,
+            createdAt: today,
+          ),
+        );
+
+    Future<void> staged(
+      String id, {
+      required String batchId,
+      required int cents,
+      bool included = true,
+      TransactionType type = TransactionType.purchase,
+    }) async {
+      await insertManualEntry(
+        db,
+        id: id,
+        accountId: wallet,
+        cents: cents,
+        date: DateTime.utc(2026, 10, 8),
+        description: 'Pizzaria',
+        type: type,
+        income: type == TransactionType.refund,
+        status: RecordStatus.staging,
+      );
+      await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          batchId: Value(batchId),
+          includedInBatch: Value(included),
+        ),
+      );
+    }
+
+    Future<List<PersonShare>> suggestedFor({
+      required String purchaseLot,
+      bool included = true,
+    }) async {
+      await lot('lote');
+      if (purchaseLot != 'lote') await lot(purchaseLot);
+      await staged(
+        'compra',
+        batchId: purchaseLot,
+        cents: 4000,
+        included: included,
+      );
+      await service.assign('compra', [PersonShare(ana, -1000)]);
+      await staged(
+        'estorno',
+        batchId: 'lote',
+        cents: 2000,
+        type: TransactionType.refund,
+      );
+      return service.suggestRefundShares('estorno');
+    }
+
+    test('R19.7 a compra do próprio lote serve de base', () async {
+      expect(await suggestedFor(purchaseLot: 'lote'), [PersonShare(ana, 500)]);
+    });
+
+    test('R19.7 compra em conferência de outro lote não serve', () async {
+      expect(await suggestedFor(purchaseLot: 'outro'), isEmpty);
+    });
+
+    test('R19.7 compra desmarcada do lote não serve de base', () async {
+      expect(await suggestedFor(purchaseLot: 'lote', included: false), isEmpty);
+    });
+
     test('R19.7 sem compra dividida do mesmo lugar propõe nada', () async {
       await insertManualEntry(
         db,

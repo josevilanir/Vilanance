@@ -188,8 +188,8 @@ void main() {
       );
     });
 
-    test('R19.6 a marcação que a pessoa já fez no importado vale mais que '
-        'a cópia', () async {
+    test('R19.6 unir de volta depois de marcar o importado: valem as partes '
+        'do manual', () async {
       final manual = (await launch(
         8000,
         barDay,
@@ -197,16 +197,33 @@ void main() {
       )).single;
       final batchId = await reconciled(barFile);
       final bar = await imported(batchId, 'PAG*BARDOZE');
+      await reconciliation.setPairDeclined(bar, declined: true);
       await people.assign(bar, [PersonShare(bia, -2000)]);
+      await reconciliation.setPairDeclined(bar, declined: false);
       final summary = await confirmation.summary(batchId);
 
       await confirmation.confirm(batchId);
 
-      expect(await sharesByPerson(db, bar), {bia: -2000});
+      expect(await sharesByPerson(db, bar), {ana: -4000});
       expect(await sharesByPerson(db, manual), {ana: -4000});
+      expect(await owedNow(db), {ana: 4000});
+      expect(summary.fileSpentCents, 4000);
+      expect(await batchOwnerSpent(batchId), 4000);
+    });
+
+    test('R19.6 manual sem partes: fica a marcação feita no importado '
+        'antes de unir', () async {
+      await launch(8000, barDay);
+      final batchId = await reconciled(barFile);
+      final bar = await imported(batchId, 'PAG*BARDOZE');
+      await reconciliation.setPairDeclined(bar, declined: true);
+      await people.assign(bar, [PersonShare(bia, -2000)]);
+      await reconciliation.setPairDeclined(bar, declined: false);
+
+      await confirmation.confirm(batchId);
+
+      expect(await sharesByPerson(db, bar), {bia: -2000});
       expect(await owedNow(db), {bia: 2000});
-      expect(summary.fileSpentCents, 6000);
-      expect(await batchOwnerSpent(batchId), 6000);
     });
 
     test('R19.6 sem marcação nada é copiado', () async {
@@ -660,8 +677,8 @@ void main() {
       expect(await sharesByPerson(db, second), {ana: -6000});
     });
 
-    test('R19.6 parcela desmarcada em staging não recebe a cópia do manual '
-        'que absorve', () async {
+    test('R19.6 parcela desmarcada em staging recebe as partes do manual que '
+        'absorve e deixa de ser só esta', () async {
       final manuals = await launch(
         24000,
         DateTime.utc(2026, 10, 15),
@@ -675,8 +692,8 @@ void main() {
       await confirmation.confirm(batchId);
 
       expect((await row(manuals[0])).reconciledWithId, bar);
-      expect(await sharesByPerson(db, bar), isEmpty);
-      expect((await row(bar)).sharesOneOff, isTrue);
+      expect(await sharesByPerson(db, bar), {ana: -3000});
+      expect((await row(bar)).sharesOneOff, isFalse);
     });
 
     test('R19.5 a prévia informa as partes herdadas da parcela '

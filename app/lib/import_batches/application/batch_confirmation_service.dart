@@ -103,8 +103,7 @@ class _Plan {
 
   final Map<String, List<PersonShare>> inheritedShares = {};
 
-  /// R19.6: importados que herdam a marca "só esta" do manual que absorveram.
-  final Set<String> oneOffIds = {};
+  final Map<String, bool> carriedOneOff = {};
 
   /// R8.2: o grupo de cada parcela importada do lote.
   InstallmentGrouping? grouping;
@@ -255,9 +254,7 @@ class BatchConfirmationService {
           reconciledWithId: Value(pair?.manual.id),
           pairKind: Value(pair?.pair.kind),
           pairDeclined: const Value(false),
-          sharesOneOff: plan.oneOffIds.contains(r.id)
-              ? const Value(true)
-              : const Value.absent(),
+          sharesOneOff: Value.absentIfNull(plan.carriedOneOff[r.id]),
         ),
       );
       final shares = plan.newShares[r.id];
@@ -333,15 +330,20 @@ class BatchConfirmationService {
     final result = <String, List<PersonShare>>{};
     for (final p in plan.staged.accepted) {
       final imported = p.imported;
-      if (!_takesShares(imported)) continue;
+      if (!canHoldShares(imported)) continue;
       final manuals = [p.manual, ...?plan.superseded[imported.id]];
       final carried = carriedShares(
         manuals,
         byId,
         importedCents: imported.amountCents,
       );
-      if (carried.isNotEmpty) result[imported.id] = carried;
-      if (manuals.any((m) => m.sharesOneOff)) plan.oneOffIds.add(imported.id);
+      final isOneOff = manuals.any((m) => m.sharesOneOff);
+      if (carried.isNotEmpty) {
+        result[imported.id] = carried;
+        plan.carriedOneOff[imported.id] = isOneOff;
+      } else if (isOneOff && _takesShares(imported)) {
+        plan.carriedOneOff[imported.id] = true;
+      }
     }
     for (final MapEntry(:key, :value) in plan.installmentRows.entries) {
       final groupId = plan.grouping?.existing[key];

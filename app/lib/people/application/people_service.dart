@@ -218,13 +218,15 @@ class PeopleService {
       throw const ShareRefusedException(ShareRefusal.notRefund);
     }
     final merchant = toLedgerEntry(refund).merchant;
+    final sameLot = await _purchasesInLot(refund.batchId);
     final candidates = [
       for (final e in await _people.shareEntries())
         if (e.entry.accountId == refund.accountId &&
             e.entry.merchant == merchant &&
             e.entry.amountCents.isNegative &&
             !e.entry.purchaseDate.isAfter(refund.purchaseDate) &&
-            sideOf(e.entry) != LedgerSide.excluded)
+            (sideOf(e.entry) != LedgerSide.excluded ||
+                sameLot.contains(e.entry.id)))
           e,
     ]..sort((a, b) => b.entry.purchaseDate.compareTo(a.entry.purchaseDate));
     if (candidates.isEmpty) return const [];
@@ -234,6 +236,14 @@ class PeopleService {
       fromCents: last.entry.amountCents,
       toCents: refund.amountCents,
     );
+  }
+
+  Future<Set<String>> _purchasesInLot(String? batchId) async {
+    if (batchId == null) return const {};
+    return {
+      for (final r in await _transactions.byBatch(batchId))
+        if (r.includedInBatch && _accepts(r)) r.id,
+    };
   }
 
   String _cleanName(String name) {

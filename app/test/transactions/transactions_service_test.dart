@@ -166,6 +166,30 @@ void main() {
       expect(await sharesByPerson(db, 'm'), isEmpty);
     });
 
+    test('R2.2 linha que sumiu não recebe as partes de volta', () async {
+      final change = await mark();
+      await service.delete({'m'});
+
+      await service.undoOwnTransfer(change);
+
+      expect(await find('m'), isNull);
+      expect(await db.select(db.transactionShares).get(), isEmpty);
+    });
+
+    test('R11.6 não devolve partes a manual já conciliado', () async {
+      final change = await mark();
+      await (db.update(db.transactions)..where((t) => t.id.equals('m'))).write(
+        const TransactionsCompanion(
+          reconciliationStatus: Value(ReconciliationStatus.reconciled),
+        ),
+      );
+
+      await service.undoOwnTransfer(change);
+
+      expect((await find('m'))!.ownTransfer, isTrue);
+      expect(await sharesByPerson(db, 'm'), isEmpty);
+    });
+
     test('R2.2 falha ao marcar não apaga as partes', () async {
       await db.customStatement(
         'CREATE TRIGGER fail_delete BEFORE DELETE ON transaction_shares '

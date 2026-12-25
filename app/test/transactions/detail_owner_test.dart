@@ -170,6 +170,24 @@ void main() {
     await tap(tester, find.text('Aplicar'));
   }
 
+  void expectWholeWords(WidgetTester tester, String text) {
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
+    for (final word in RegExp(r'\S+').allMatches(text)) {
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: word.start, extentOffset: word.end),
+      );
+      expect(
+        {for (final box in boxes) box.top.round()},
+        hasLength(1),
+        reason: '"${word[0]}" quebrou em "$text"',
+      );
+      expect(boxes.last.right, lessThanOrEqualTo(paragraph.size.width + 0.5));
+    }
+  }
+
   Future<void> undo(WidgetTester tester) => tap(tester, find.text('Desfazer'));
 
   testWidgets('R19.1 a linha fica logo abaixo do valor, como "Sua"', (
@@ -399,6 +417,56 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('R19.4 entrada com cara de parcela não pergunta o alcance', (
+    tester,
+  ) async {
+    await insert(
+      'e',
+      cents: 5000,
+      description: 'Reembolso',
+      type: TransactionType.income,
+      number: 1,
+      total: 3,
+    );
+    await openDetail(tester, 'Reembolso');
+
+    await choose(tester, 'Ana', label: 'De quem veio');
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(await sharesByPerson(db, 'e'), {ana: 5000});
+    await unmountApp(tester);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('R19.5 o diálogo de parcela se lê em 320 dp a '
+        '${scale * 100}%', (tester) async {
+      await insert('m', number: 1, total: 10);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pushDetail(tester, 'm');
+      tester.view.physicalSize = const Size(320 * 3, 800 * 3);
+      await settle(tester);
+      await choose(tester, 'Ana');
+
+      for (final text in [
+        'Vale para quais parcelas?',
+        'Parcela 1 de 10',
+        'Só esta',
+        'As outras ficam como estão.',
+        'Esta e as próximas',
+        'As parcelas seguintes ficam iguais a esta.',
+        'Cancelar',
+        'Aplicar',
+      ]) {
+        await tester.ensureVisible(find.text(text));
+        await tester.pump();
+        expectWholeWords(tester, text);
+      }
+      expect(tester.takeException(), isNull);
+      await unmountApp(tester);
+    });
+  }
+
   Future<void> insertRefund() async {
     await insert('c', cents: -10000, date: DateTime.utc(2026, 10, 5));
     await people.replaceShares('c', [PersonShare(ana, -4000)]);
@@ -575,24 +643,6 @@ void main() {
     expect(find.textContaining('40,00'), findsNothing);
     await unmountApp(tester);
   });
-
-  void expectWholeWords(WidgetTester tester, String text) {
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.text(text), matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isFalse);
-    for (final word in RegExp(r'\S+').allMatches(text)) {
-      final boxes = paragraph.getBoxesForSelection(
-        TextSelection(baseOffset: word.start, extentOffset: word.end),
-      );
-      expect(
-        {for (final box in boxes) box.top.round()},
-        hasLength(1),
-        reason: '"${word[0]}" quebrou em "$text"',
-      );
-      expect(boxes.last.right, lessThanOrEqualTo(paragraph.size.width + 0.5));
-    }
-  }
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('R19.1 a linha se lê em 320 dp a ${scale * 100}%', (

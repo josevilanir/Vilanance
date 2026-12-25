@@ -22,6 +22,12 @@ final transactionSharesProvider = StreamProvider.autoDispose
           ref.watch(peopleRepositoryProvider).watchSharesOf(transactionId),
     );
 
+final batchSharesProvider = StreamProvider.autoDispose
+    .family<Map<String, List<PersonShare>>, String>(
+      (ref, batchId) =>
+          ref.watch(peopleRepositoryProvider).watchSharesOfBatch(batchId),
+    );
+
 /// R19.3: quanto cada pessoa deve; sem parte nenhuma aparece com zero.
 final owedByPersonProvider = StreamProvider<Map<String, int>>((ref) {
   final people = ref.watch(peopleRepositoryProvider);

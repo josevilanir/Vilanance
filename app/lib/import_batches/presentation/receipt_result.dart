@@ -105,24 +105,21 @@ class _ReceiptResultState extends ConsumerState<ReceiptResult> {
           ? _Failure('Não consegui montar o resumo: ${summary.error}')
           : const Center(child: CircularProgressIndicator());
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ReceiptBody(
-            batch: batch,
-            staged: staged,
-            summary: value,
-            card: card,
-            detailsOpen: _detailsOpen,
-            onToggleDetails: () => setState(() => _detailsOpen = !_detailsOpen),
-          ),
+    return ScaffoldMessenger(
+      child: Scaffold(
+        body: ReceiptBody(
+          batch: batch,
+          staged: staged,
+          summary: value,
+          card: card,
+          detailsOpen: _detailsOpen,
+          onToggleDetails: () => setState(() => _detailsOpen = !_detailsOpen),
         ),
-        ReceiptFooter(
+        bottomNavigationBar: ReceiptFooter(
           label: 'Confirmar e fechar período',
           onPressed: _confirming ? null : _confirm,
         ),
-      ],
+      ),
     );
   }
 }

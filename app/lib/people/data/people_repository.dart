@@ -111,6 +111,25 @@ class PeopleRepository {
             ],
           );
 
+  Stream<Map<String, List<PersonShare>>> watchSharesOfBatch(String batchId) {
+    final s = _db.transactionShares;
+    final t = _db.transactions;
+    final query =
+        _db.select(s).join([innerJoin(t, t.id.equalsExp(s.transactionId))])
+          ..where(t.batchId.equals(batchId))
+          ..orderBy([OrderingTerm(expression: s.personId)]);
+    return query.watch().map((rows) {
+      final byTransaction = <String, List<PersonShare>>{};
+      for (final r in rows) {
+        final share = r.readTable(s);
+        byTransaction
+            .putIfAbsent(share.transactionId, () => [])
+            .add(PersonShare(share.personId, share.amountCents));
+      }
+      return byTransaction;
+    });
+  }
+
   /// R19.3: tira as partes e zera `othersCents` juntos.
   Future<void> removeShares(Set<String> transactionIds) =>
       _db.transaction(() async {

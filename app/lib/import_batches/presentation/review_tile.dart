@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../categories/application/categories_provider.dart';
 import '../../database/app_database.dart';
 import '../../l10n/dates.dart';
+import '../../people/application/share_transfer.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/choice_sheet.dart';
 import '../../theme/category_badge.dart';
@@ -12,15 +13,25 @@ import '../../theme/tokens.dart';
 import '../../transactions/application/transactions_service.dart';
 import '../../transactions/presentation/detail/apply_scope_dialog.dart';
 import '../application/batch_reconciliation_service.dart';
+import 'review_owner_chip.dart';
+
+const _chipsIndent = 48.0;
 
 /// Novo do lote: checkbox, descrição limpa e original, chip de categoria e valor.
 class ReviewTile extends ConsumerWidget {
-  const ReviewTile({required this.row, required this.isNew, super.key});
+  const ReviewTile({
+    required this.row,
+    required this.isNew,
+    this.inheritedShares,
+    super.key,
+  });
 
   final TransactionRow row;
 
   /// "Novo": estabelecimento que nunca apareceu num lançamento confirmado.
   final bool isNew;
+
+  final List<PersonShare>? inheritedShares;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +42,6 @@ class ReviewTile extends ConsumerWidget {
     final category = categories
         .where((x) => x.id == row.categoryId)
         .firstOrNull;
-    final income = row.amountCents > 0;
     final flag = switch (row.duplicateFlag) {
       DedupFlag.alreadyExists => 'Já existe',
       DedupFlag.possibleDuplicate => 'Possível duplicata',
@@ -40,62 +50,61 @@ class ReviewTile extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Checkbox(
-            value: row.includedInBatch,
-            onChanged: (v) => ref
-                .read(batchReconciliationServiceProvider)
-                .setIncluded(row.id, included: v ?? false),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 8),
-                Text(row.cleanDescription, style: text.bodyLarge),
-                Text(
-                  '${dayMonth(row.purchaseDate)} · ${row.originalDescription ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall!.copyWith(color: c.textVariant),
-                ),
-                ActionChip(
-                  avatar: category == null
-                      ? null
-                      : CategoryBadge(
-                          icon: category.icon,
-                          hue: category.colorHue,
-                          size: 24,
-                        ),
-                  label: Text(category?.name ?? 'Sem categoria'),
-                  onPressed: () => _pickCategory(context, ref, category),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 8),
-              Text(
-                '${income ? '+' : ''}'
-                '${formatBrl(row.amountCents.abs(), discreet: discreet)}',
-                style: text.bodyLarge!.copyWith(
-                  color: income ? c.positive : null,
+              Checkbox(
+                value: row.includedInBatch,
+                onChanged: (v) => ref
+                    .read(batchReconciliationServiceProvider)
+                    .setIncluded(row.id, included: v ?? false),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    Text(row.cleanDescription, style: text.bodyLarge),
+                    Text(
+                      '${dayMonth(row.purchaseDate)} · '
+                      '${row.originalDescription ?? ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall!.copyWith(color: c.textVariant),
+                    ),
+                  ],
                 ),
               ),
-              if (flag != null)
-                Text(
-                  flag,
-                  style: text.labelSmall!.copyWith(
-                    color: row.duplicateFlag == DedupFlag.none
-                        ? c.textVariant
-                        : c.warning,
-                  ),
-                ),
+              _Amount(row: row, flag: flag, discreet: discreet),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: _chipsIndent),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                ActionChip(
+                  label: ReviewChipLabel(
+                    leading: category == null
+                        ? null
+                        : CategoryBadge(
+                            icon: category.icon,
+                            hue: category.colorHue,
+                            size: 24,
+                          ),
+                    text: category?.name ?? 'Sem categoria',
+                  ),
+                  labelPadding: EdgeInsets.zero,
+                  padding: reviewChipPadding,
+                  onPressed: () => _pickCategory(context, ref, category),
+                ),
+                if (canHoldShares(row))
+                  ReviewOwnerChip(row: row, inherited: inheritedShares),
+              ],
+            ),
           ),
         ],
       ),
@@ -148,6 +157,46 @@ class ReviewTile extends ConsumerWidget {
       row.id,
       scope: scope,
       newCategoryId: picked.value,
+    );
+  }
+}
+
+class _Amount extends StatelessWidget {
+  const _Amount({
+    required this.row,
+    required this.flag,
+    required this.discreet,
+  });
+
+  final TransactionRow row;
+  final String? flag;
+  final bool discreet;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final income = row.amountCents > 0;
+    final flag = this.flag;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const SizedBox(height: 8),
+        Text(
+          '${income ? '+' : ''}'
+          '${formatBrl(row.amountCents.abs(), discreet: discreet)}',
+          style: text.bodyLarge!.copyWith(color: income ? c.positive : null),
+        ),
+        if (flag != null)
+          Text(
+            flag,
+            style: text.labelSmall!.copyWith(
+              color: row.duplicateFlag == DedupFlag.none
+                  ? c.textVariant
+                  : c.warning,
+            ),
+          ),
+      ],
     );
   }
 }
