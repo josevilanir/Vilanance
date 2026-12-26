@@ -21,7 +21,9 @@
 		A0C3F1032F00A00100C0FFEE /* StatementFileReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F1042F00A00100C0FFEE /* StatementFileReaderTests.swift */; };
 		A0C3F1072F00A00100C0FFEE /* StatementFilesChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F1082F00A00100C0FFEE /* StatementFilesChannelTests.swift */; };
 		A0C3F1092F00A00100C0FFEE /* PrivacyCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F10A2F00A00100C0FFEE /* PrivacyCover.swift */; };
+		A0C3F10D2F00A00100C0FFEE /* TextShareChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F10E2F00A00100C0FFEE /* TextShareChannel.swift */; };
 		A0C3F10B2F00A00100C0FFEE /* PrivacyCoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F10C2F00A00100C0FFEE /* PrivacyCoverTests.swift */; };
+		A0C3F10F2F00A00100C0FFEE /* TextShareChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C3F1102F00A00100C0FFEE /* TextShareChannelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,7 +72,9 @@
 		A0C3F1042F00A00100C0FFEE /* StatementFileReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatementFileReaderTests.swift; sourceTree = "<group>"; };
 		A0C3F1082F00A00100C0FFEE /* StatementFilesChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatementFilesChannelTests.swift; sourceTree = "<group>"; };
 		A0C3F10A2F00A00100C0FFEE /* PrivacyCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyCover.swift; sourceTree = "<group>"; };
+		A0C3F10E2F00A00100C0FFEE /* TextShareChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextShareChannel.swift; sourceTree = "<group>"; };
 		A0C3F10C2F00A00100C0FFEE /* PrivacyCoverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyCoverTests.swift; sourceTree = "<group>"; };
+		A0C3F1102F00A00100C0FFEE /* TextShareChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextShareChannelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,6 +96,7 @@
 				A0C3F1042F00A00100C0FFEE /* StatementFileReaderTests.swift */,
 				A0C3F1082F00A00100C0FFEE /* StatementFilesChannelTests.swift */,
 				A0C3F10C2F00A00100C0FFEE /* PrivacyCoverTests.swift */,
+				A0C3F1102F00A00100C0FFEE /* TextShareChannelTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -141,6 +146,7 @@
 				A0C3F1022F00A00100C0FFEE /* StatementFileReader.swift */,
 				A0C3F1062F00A00100C0FFEE /* StatementFilesChannel.swift */,
 				A0C3F10A2F00A00100C0FFEE /* PrivacyCover.swift */,
+				A0C3F10E2F00A00100C0FFEE /* TextShareChannel.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -296,6 +302,7 @@
 				A0C3F1032F00A00100C0FFEE /* StatementFileReaderTests.swift in Sources */,
 				A0C3F1072F00A00100C0FFEE /* StatementFilesChannelTests.swift in Sources */,
 				A0C3F10B2F00A00100C0FFEE /* PrivacyCoverTests.swift in Sources */,
+				A0C3F10F2F00A00100C0FFEE /* TextShareChannelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,6 +316,7 @@
 				A0C3F1012F00A00100C0FFEE /* StatementFileReader.swift in Sources */,
 				A0C3F1052F00A00100C0FFEE /* StatementFilesChannel.swift in Sources */,
 				A0C3F1092F00A00100C0FFEE /* PrivacyCover.swift in Sources */,
+				A0C3F10D2F00A00100C0FFEE /* TextShareChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

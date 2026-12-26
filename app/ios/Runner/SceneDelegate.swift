@@ -22,6 +22,11 @@ class SceneDelegate: FlutterSceneDelegate {
     super.sceneWillResignActive(scene)
   }
 
+  override func sceneDidEnterBackground(_ scene: UIScene) {
+    TextShareChannel.shared.dismiss()
+    super.sceneDidEnterBackground(scene)
+  }
+
   override func sceneDidBecomeActive(_ scene: UIScene) {
     super.sceneDidBecomeActive(scene)
     cover.hide()

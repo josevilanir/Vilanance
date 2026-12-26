@@ -817,7 +817,7 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 - Compras, estornos e pagamentos que contam, do mês mais novo ao mais antigo, com a data e a parte da pessoa em destaque (a soma deles é o saldo); o valor cheio é apoio, sem sinal. Parcela mostra "3/10" e o mês dela. Entrada ligada aparece como "Pagamento". Tocar abre o T04.
 
 **Ações:**
-- **Cobrar** (R19.9): só com dívida até este mês. Mostra o texto exato que será enviado e "Compartilhar", que abre o compartilhar do aparelho. O app não guarda nem afirma que foi enviado. No modo discreto, pede para desligá-lo antes.
+- **Cobrar** (R19.9): só com dívida até este mês. Mostra o texto exato que será enviado e "Compartilhar", que abre o compartilhar do aparelho. O app não guarda nem afirma que foi enviado. Sair do app fecha o compartilhar, para o texto não aparecer por cima do bloqueio (R13.2). No modo discreto, pede para desligá-lo antes.
 - **Renomear:** nome repetido ou vazio mostra o motivo sem fechar (R19.11).
 - **Arquivar / Reativar:** quem deve é avisada com o valor antes, e a dívida não se perde. O aviso de arquivada tem "Desfazer".
 - **Não vou receber** (R19.8): só com dívida. A confirmação diz o valor inteiro, com as parcelas futuras; depois, o aviso tem "Desfazer".

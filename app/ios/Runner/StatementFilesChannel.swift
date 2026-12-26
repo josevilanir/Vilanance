@@ -255,7 +255,7 @@ final class DocumentPickerPresenter: NSObject, StatementFilePresenter, UIDocumen
     pending?(result)
   }
 
-  private static func topViewController() -> UIViewController? {
+  static func topViewController() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
     while let presented = top?.presentedViewController { top = presented }
