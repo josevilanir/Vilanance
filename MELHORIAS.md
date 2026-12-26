@@ -355,6 +355,14 @@ só a tela prova. Em claro e escuro:
   acima do dedo, linha tracejada, motivo da recusa no teclado com fonte grande.
 - [ ] Recebimento: card de resumo, "Ver todos os N lançamentos" com um arquivo grande,
   Vincular e "Desfazer vínculo", em tela estreita, fonte grande e modo discreto.
+- [ ] De quem é: folha de escolha (uma pessoa, dividir, valores) no detalhe, no `+ Lançar` e
+  no Recebimento; card "a receber" no Início e tela Pessoas, em tela estreita, fonte grande
+  e modo discreto.
+- [ ] Cobrar no Android: o seletor abre com o texto, sem oferecer o Vilanance; escolher um app
+  e um contato sugerido; Home e tela apagada com ele aberto; miniatura nos recentes.
+- [ ] Cobrar no iPhone: rodar os testes Swift do compartilhar; sair do app com a folha aberta
+  e voltar depois de 30 s: nada pode aparecer por cima do bloqueio. Um rascunho aberto pela
+  folha deve se perder ao sair.
 - [ ] TalkBack e VoiceOver no botão de detalhes, na folha de Vincular, nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
@@ -699,14 +707,46 @@ deve"**. Disputar por quantidade de funções é perder.
   - Achado na revisão, anterior a esta onda: no modo discreto (R13.5), a conferência de total
     do Recebimento (`reading_parts.dart`) ainda mostra os valores.
 - **P.2 De quem é essa compra? (R19), a utilidade do dia a dia:**
-  - **Andamento (2026-12-24):** prontos as regras em `finance_core`, o banco (schema v3) e
-    os serviços, incluindo conciliar, separar, excluir com Desfazer e parcelas. **Nenhuma
-    tela usa isso ainda.** Faltam, nesta ordem: marcar, ver, cobrar e o fechamento.
-  - A tratar em "marcar": parcela marcada como "só esta" **antes** de confirmar o
-    recebimento ainda não guarda essa escolha (`assign` só liga `sharesOneOff` quando a
-    parcela já tem grupo), e as parcelas seguintes a herdariam (R19.5).
-  - A tratar em "ver": as linhas do Extrato e da Análise mostram o valor cheio, e os totais
-    já somam só a parte da dona (R19.2).
+  - **Fechada em 2026-12-25.** Regras, banco (schema v3) e serviços vieram antes; as telas,
+    em dez fatias: `so-esta` (4de338d), `seletor` (a87c7f5), `marcar-no-detalhe` (72862be),
+    `marcar-no-lancar` (fdc7073), `marcar-no-recebimento` (2e8e313), `ver-nas-linhas`
+    (b4addaf), `pessoas-tela` (f0eaeea), `ver-no-inicio` (58105db), `cobrar-resumo` (be9cbf9)
+    e `cobrar-nativo` (858a749).
+  - Diferenças para o texto abaixo:
+    - Existe uma tela Pessoas (T15), aberta pelo card do Início, com o que cada uma deve.
+    - A cobrança pede só o que vence até este mês; as parcelas futuras aparecem à parte.
+    - No texto da cobrança, Pix, transferência e boleto com o texto do banco saem com um
+      nome neutro, e lançamento sem descrição sai como "Compra". Assim não vazam nome de
+      terceiro, documento nem categoria.
+    - Ao conciliar, se manual e importado têm marcação, vale a do manual (R19.6).
+    - Sair do app fecha o compartilhar, para o texto não ficar por cima do bloqueio.
+  - **Sem prova:** os testes Swift do compartilhar só foram compilados, e o seletor do
+    Android nunca foi aberto. Ver "Conferência final em tela".
+  - **A decidir pela pessoa:**
+    - "Não vou receber" numa compra parcelada importada: hoje a próxima parcela que chegar
+      vem sem pessoa se nada foi pago, e com a pessoa se alguma já foi paga.
+    - Dívida perdoada depois de conciliar volta ao separar o par ou desfazer o recebimento,
+      porque o manual recupera as partes originais (R19.6 x R19.8).
+  - Pendências:
+    - Condições repetidas entre tela e serviço (`_keepsNext`, `isIncomeRow`, `_accepts`).
+    - Cobrança: nome antigo de uma categoria criada e depois renomeada pela pessoa ainda sai
+      como descrição; loja paga por Pix sai como "Pix ou transferência"; o formato de boleto
+      é suposto, sem arquivo real.
+    - Virada do mês com o app aberto: "até este mês" só muda ao voltar ao app ou gravar.
+    - Modo discreto (R13.5) não esconde, no detalhe, o campo de valor, as outras parcelas nem
+      o manual conciliado. Anterior a esta onda.
+    - Estorno sugerido a partir de uma compra do mesmo lote, depois desmarcada, mantém as
+      partes e vira crédito; ele também ignora parcela que só vai herdar a marca.
+    - Arquivo com duas parcelas da mesma compra não leva a marca da 2 para a 3 antes de
+      confirmar; escolher a mesma pessoa não estende "só esta" para as próximas.
+    - "Entre contas" em massa no Extrato apaga as partes sem avisar, e ligar "Transferência"
+      não avisa quando falha.
+    - Valor desigual que zera ao mudar o total mostra a pessoa desmarcada sem aviso (o Salvar
+      recusa); o chip do Recebimento fica "—" sem motivo se a leitura falhar.
+    - Avisos de "Esqueceu algo?", Vincular e falha ao confirmar ainda cobrem o Confirmar do
+      Recebimento.
+    - O Extrato lê as partes de todo o histórico a cada mudança: o custo cresce com o tempo.
+    - `owedByPersonProvider` não é usado por nenhuma tela.
   - **Portão, antes do código:** conversar com 10 pessoas que emprestam ou dividem
     o cartão e perguntar como fizeram **no mês passado**. Seguir se 6 ou mais já
     controlam isso por planilha, caderno ou WhatsApp. Abaixo disso, a fatia sai e a
@@ -877,7 +917,7 @@ continuidade. Até lá, a análise fica no histórico do app de IA.
   é refeito em SwiftUI/WidgetKit, com o resumo passado por App Groups. Antes,
   confirmar se a conta Apple gratuita aceita App Groups.
 
-**Spec:** nova **T15 — Widget** e regra de privacidade no widget.
+**Spec:** nova **T16 — Widget** e regra de privacidade no widget.
 
 ---
 

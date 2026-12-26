@@ -94,7 +94,7 @@ Formato:
 **Erro**: as seis tiveram achado do gate `diff` ("conclusão falsa ou comentário novo"). Em cinco, esse foi o único gate vermelho: as suítes passavam.
 **Causa raiz**: o pedido ao worker já diz para não escrever comentário novo, mas ele só descobre o deslize no fim, depois das suítes inteiras. Mais texto não resolve.
 **Regra**: antes de rodar o `--conferir`, o worker confere no próprio diff se acrescentou comentário e corrige.
-**Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.
+**Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Voltou em 2026-12-24** (Onda 1C, no Sonnet e na sessão principal), com os testes já verdes: a lição escrita não bastou, e a pessoa reconfirmou em 2026-12-25 a mudança no kit. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.
 
 ## [2026-12-22] — Widget que passa a guardar estado perde ou troca o estado na tela real
 **Contexto**: Onda 1A, `BudgetBar` com animação e vibração (fatia `componentes-visuais`).
@@ -165,3 +165,31 @@ Formato:
 **Causa raiz**: `navigator.mounted` é do navegador, não da folha: continua verdadeiro depois que ela fecha.
 **Regra**: guardar `ModalRoute.of(context)` antes do `await` e só dar `pop` com `route.isCurrent`. O teste segura a gravação com um `Completer`, fecha a folha e confere a tela de baixo.
 **Corrigido**: `link_sheet.dart`, com teste. As folhas de conta, categoria, teto e regra usam `mounted`, com janela só durante a animação de saída: registradas como pendência no `MELHORIAS.md`.
+
+## [2026-12-25] — Texto que sai do app não pode usar a descrição limpa como está
+**Contexto**: Onda P.2, resumo para cobrar uma pessoa (fatia `cobrar-resumo`).
+**Erro**: a prévia levava nome de terceiro, CPF parcial, agência e conta de um Pix, e o nome da categoria em lançamento sem descrição.
+**Causa raiz**: `cleanDescription` parece texto da pessoa, mas sem regra é o texto do banco em outra caixa, e no manual sem descrição é o nome da categoria.
+**Regra**: tudo que sai do aparelho passa por `shareableDescription` (`finance_core`). O teste usa descritor real de Pix, não só nome de loja. Vale para a P.4 (arquivo da IA).
+**Corrigido**: `person_summary.dart`, com teste. É o único texto que sai do app hoje.
+
+## [2026-12-25] — Tela do sistema aberta pelo app fica por cima do bloqueio
+**Contexto**: Onda P.2, compartilhar no iPhone e no Android (fatia `cobrar-nativo`).
+**Erro**: sair com o compartilhar aberto e voltar depois de 30 s mostraria o texto acima da tela de Face ID.
+**Causa raiz**: o bloqueio é desenhado dentro do Flutter; o que o sistema apresenta fica acima dele.
+**Regra**: tela nativa que mostra dado da pessoa se fecha ao ir para o segundo plano (`sceneDidEnterBackground`; `FLAG_ACTIVITY_NO_HISTORY`).
+**Corrigido**: `SceneDelegate.swift` e `TextShare.kt`, sem prova em tela. O seletor de arquivos não mostra dado do app.
+
+## [2026-12-25] — Provider com `autoDispose` lido só por item de lista recarrega ao rolar
+**Contexto**: Onda P.2, card "a receber" no Início (fatia `ver-no-inicio`).
+**Erro**: ao rolar para longe e voltar, o card sumia e reaparecia, empurrando a tela.
+**Causa raiz**: `ListView` descarta o item; sem outro ouvinte, o provider morre junto e recomeça em "carregando".
+**Regra**: provider lido só dentro de lista não é `autoDispose`, ou é observado acima dela. O teste rola até o item sair da árvore e volta.
+**Corrigido**: `personBalancesProvider`, com teste.
+
+## [2026-12-25] — Ler o worker que o kit devolve antes de despachar um agent
+**Contexto**: Onda P.2, fatia `cobrar-resumo`.
+**Erro**: despachei um agent Sonnet, mas o kit tinha respondido `na-sessao`; parei o agent e refiz na sessão.
+**Causa raiz**: o worker muda no meio do plano, depois de reprovações, e supus o das fatias anteriores.
+**Regra**: ler `status` e `worker` da saída de `kit fatia … --apply` antes de qualquer Agent. Não mudar o título do plano: ele é a chave do histórico.
+**Corrigido**: nada no código; o agent parado não deixou arquivos.
