@@ -7,6 +7,7 @@ class PersonHeader extends StatelessWidget {
     required this.lines,
     required this.isArchived,
     required this.isEmpty,
+    required this.onCharge,
     required this.onWaive,
     super.key,
   });
@@ -14,6 +15,7 @@ class PersonHeader extends StatelessWidget {
   final List<String> lines;
   final bool isArchived;
   final bool isEmpty;
+  final VoidCallback? onCharge;
   final VoidCallback? onWaive;
 
   @override
@@ -31,10 +33,24 @@ class PersonHeader extends StatelessWidget {
               for (final line in lines.skip(1))
                 Text(line, style: text.bodyMedium),
               if (isArchived) Text('Arquivada', style: text.bodyMedium),
-              if (onWaive != null)
-                TextButton(
-                  onPressed: onWaive,
-                  child: const Text('Não vou receber'),
+              if (onCharge != null || onWaive != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      if (onCharge != null)
+                        FilledButton(
+                          onPressed: onCharge,
+                          child: const Text('Cobrar'),
+                        ),
+                      if (onWaive != null)
+                        TextButton(
+                          onPressed: onWaive,
+                          child: const Text('Não vou receber'),
+                        ),
+                    ],
+                  ),
                 ),
             ],
           ),

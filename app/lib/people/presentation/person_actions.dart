@@ -1,19 +1,40 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
+import '../../database/database_provider.dart';
 import '../../transactions/presentation/undo_snack_bar.dart';
 import '../application/people_service.dart';
 import 'balance_text.dart';
 import 'confirm_person_dialog.dart';
 import 'rename_person_dialog.dart';
+import 'share_preview_sheet.dart';
 
 Future<void> renamePerson(BuildContext context, PersonRow person) =>
     showDialog<void>(
       context: context,
       builder: (_) => RenamePersonDialog(person: person),
     );
+
+Future<void> chargePerson(
+  BuildContext context,
+  WidgetRef ref,
+  PersonRow person, {
+  required bool discreet,
+}) async {
+  if (!discreet) return showSharePreviewSheet(context, person.id);
+  final settings = ref.read(settingsRepositoryProvider);
+  showUndoSnackBar(
+    ScaffoldMessenger.of(context),
+    message: chargeNeedsValuesMessage,
+    actionLabel: 'Desligar',
+    action: () =>
+        settings.update(const AppSettingsCompanion(discreetMode: Value(false))),
+    failureMessage: 'Não consegui desligar o modo discreto.',
+  );
+}
 
 Future<void> archivePerson(
   BuildContext context,

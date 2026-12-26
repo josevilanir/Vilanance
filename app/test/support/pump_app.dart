@@ -7,11 +7,13 @@ import 'package:vilanance/app.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/import_batches/data/statement_file_source.dart';
+import 'package:vilanance/people/data/text_sharer.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
 import 'fake_authenticator.dart';
 import 'fake_statement_files.dart';
+import 'fake_text_sharer.dart';
 
 /// "Hoje" fixo dos testes de widget: 19/10/2026, meio-dia UTC.
 final testToday = DateTime.utc(2026, 10, 19, 12);
@@ -29,6 +31,7 @@ Future<void> pumpApp(
   DateTime Function()? clock,
   StatementFileSource? files,
   DeviceAuthenticator? authenticator,
+  TextSharer? textSharer,
   bool onboarded = true,
   double bottomInset = 0,
   List<Override> overrides = const [],
@@ -61,6 +64,7 @@ Future<void> pumpApp(
         deviceAuthenticatorProvider.overrideWithValue(
           authenticator ?? FakeAuthenticator(),
         ),
+        textSharerProvider.overrideWithValue(textSharer ?? FakeTextSharer()),
         ...overrides,
       ],
       child: const VilananceApp(),

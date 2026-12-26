@@ -221,6 +221,19 @@ Map<String, PersonBalance> balancesByPerson(
   };
 }
 
+List<T> sinceLastSettled<T>(
+  List<T> oldestFirst,
+  int Function(T item) owedCents,
+) {
+  var balance = 0;
+  var start = 0;
+  for (final (index, item) in oldestFirst.indexed) {
+    balance += owedCents(item);
+    if (balance == 0) start = index + 1;
+  }
+  return oldestFirst.sublist(start);
+}
+
 /// R19.8: a nova parte da pessoa em cada lançamento que muda.
 Map<String, int> waiveBalance(String personId, Iterable<ShareEntry> entries) {
   final counted = [

@@ -403,7 +403,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R19.6** Ao conciliar (R11), a marcação do manual passa para o importado e o manual guarda a dele. Vale mesmo que o importado já tenha sido marcado na conferência; se o manual não tem partes, fica a do importado. Se o valor mudou (gorjeta), as partes são refeitas na mesma proporção, com arredondamento para baixo e a sobra com a dona. Se a compra era inteira de outras pessoas, continua inteira e soma exato. Parte que chega a zero sai. Parcelas absorvidas (R11.5) somam as partes por pessoa no importado. Desfazer (R11.10, R11.11) restaura o manual com as partes originais. Ao separar (R11.10) um manual que tem partes, o importado que continua perde todas as dele (e a marca "só esta"); se o manual não tem partes, a marcação do importado fica.
 - **R19.7** Estorno abate cada parte na mesma proporção: o app propõe as partes do estorno, de sinal contrário, e a pessoa pode ajustar. Estorno maior que a dívida deixa a pessoa com crédito.
 - **R19.8** "Não vou receber" devolve o valor ao gasto da dona, no mês da compra (R1). O pagamento já feito cobre as compras mais antigas; o que falta sai das partes das compras mais novas para as mais antigas, pelo mês de competência. O que já voltou em estorno do mesmo estabelecimento não volta de novo. Com saldo zero ou crédito, não faz nada. Depois dele o saldo da pessoa é exatamente zero.
-- **R19.9** O resumo compartilhado traz só as compras daquela pessoa, nunca o total da fatura nem compras de outros, com prévia antes de enviar. No modo discreto (R13.5), o envio pede para desligá-lo antes.
+- **R19.9** O resumo compartilhado traz só as compras daquela pessoa, nunca o total da fatura nem compras de outros, com prévia antes de enviar. Leva o nome dela, o que deve até este mês e, de cada lançamento em aberto (depois da última vez em que o saldo zerou), a data, a descrição limpa, a parcela e a parte dela; pagamento sai só como "Pagamento". O que falta em parcelas futuras vai à parte, fora do valor cobrado. Nunca leva outra pessoa, a parte da dona, o valor cheio, a conta, a categoria, a observação nem a descrição original do banco: lançamento sem descrição própria sai como "Compra", e Pix ou transferência ainda com o texto do banco sai como "Pix ou transferência", sem o nome do favorecido (boleto, "Boleto"). O que a pessoa escreveu na descrição sai como está. No mesmo dia, a ordem é pagamento, compra e estorno. No modo discreto (R13.5), o envio pede para desligá-lo antes.
 - **R19.10** Nomes ficam só no aparelho e no backup cifrado; o arquivo da IA mostra "outra pessoa".
 - **R19.11** Pessoa com partes não se apaga, só se arquiva; apagar todos os dados (R13.6) leva pessoas e partes.
 
@@ -817,13 +817,14 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 - Compras, estornos e pagamentos que contam, do mês mais novo ao mais antigo, com a data e a parte da pessoa em destaque (a soma deles é o saldo); o valor cheio é apoio, sem sinal. Parcela mostra "3/10" e o mês dela. Entrada ligada aparece como "Pagamento". Tocar abre o T04.
 
 **Ações:**
+- **Cobrar** (R19.9): só com dívida até este mês. Mostra o texto exato que será enviado e "Compartilhar", que abre o compartilhar do aparelho. O app não guarda nem afirma que foi enviado. No modo discreto, pede para desligá-lo antes.
 - **Renomear:** nome repetido ou vazio mostra o motivo sem fechar (R19.11).
 - **Arquivar / Reativar:** quem deve é avisada com o valor antes, e a dívida não se perde. O aviso de arquivada tem "Desfazer".
 - **Não vou receber** (R19.8): só com dívida. A confirmação diz o valor inteiro, com as parcelas futuras; depois, o aviso tem "Desfazer".
 
 **Estados:** carregando; falha ao ler; pessoa inexistente mostra um aviso. No modo discreto (R13.5) nenhum valor aparece, nem nos diálogos.
 
-**Regras:** R13.5, R19.3, R19.4, R19.8, R19.11.
+**Regras:** R13.5, R19.3, R19.4, R19.8, R19.9, R19.11.
 
 ---
 

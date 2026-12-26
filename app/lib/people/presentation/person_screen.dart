@@ -113,6 +113,16 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 lines: balanceLines(person.name, balance, discreet: discreet),
                 isArchived: person.archived,
                 isEmpty: items.isEmpty,
+                onCharge: balance.dueCents > 0
+                    ? () => _run(
+                        () => chargePerson(
+                          context,
+                          ref,
+                          person,
+                          discreet: discreet,
+                        ),
+                      )
+                    : null,
                 onWaive: balance.totalCents > 0
                     ? () => _run(
                         () => waivePersonBalance(

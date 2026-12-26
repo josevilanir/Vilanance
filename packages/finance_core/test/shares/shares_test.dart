@@ -67,6 +67,32 @@ List<ShareEntry> afterWaive(
 ];
 
 void main() {
+  group('R19.9 o que está em aberto', () {
+    List<int> open(List<int> effects) =>
+        sinceLastSettled(effects, (cents) => cents);
+
+    test('R19.9 quem nunca zerou tem tudo em aberto', () {
+      expect(open([4000, 1000, -2000]), [4000, 1000, -2000]);
+    });
+
+    test('R19.9 depois de quitar, só entra o que veio depois', () {
+      expect(open([4000, 1000, -5000, 3000, -1000]), [3000, -1000]);
+    });
+
+    test('R19.9 vale o último ponto em que o saldo zerou', () {
+      expect(open([4000, -4000, 2000, -2000, 700]), [700]);
+    });
+
+    test('R19.9 pagamento a mais segue na conta', () {
+      expect(open([4000, -5000, 3000]), [4000, -5000, 3000]);
+    });
+
+    test('R19.9 quitado não deixa nada em aberto', () {
+      expect(open([4000, -4000]), isEmpty);
+      expect(open(const []), isEmpty);
+    });
+  });
+
   group('R19.1 divisão', () {
     test(
       'R19.1 divide igualmente e a sobra do arredondamento fica na dona',
