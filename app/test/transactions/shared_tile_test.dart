@@ -280,11 +280,12 @@ void main() {
       db,
       overrides: [peopleRepositoryProvider.overrideWithValue(counting)],
     );
+    final openedByHome = counting.allShares;
     await tester.tap(find.text('Extrato').last);
     await settle(tester);
 
     expect(inTile('Jantar', 'Dividida com Ana'), findsOneWidget);
-    expect(counting.allShares, 1);
+    expect(counting.allShares - openedByHome, 1);
     expect(counting.singleShares, 0);
     await unmountApp(tester);
   });

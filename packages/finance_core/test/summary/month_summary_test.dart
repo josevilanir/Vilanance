@@ -166,4 +166,25 @@ void main() {
     ]);
     expect(s.incomeByCategory, {null: 1200});
   });
+
+  test(
+    'R19.2 o total com a parte dos outros soma o da dona e o dos outros',
+    () {
+      final s = summarizeMonth(oct, [
+        LedgerEntry(
+          id: 'dividida',
+          accountId: 'nu',
+          competence: oct,
+          purchaseDate: oct.firstDay,
+          amountCents: -10000,
+          othersCents: -4000,
+          type: TransactionType.purchase,
+          origin: TransactionOrigin.manual,
+          recordStatus: RecordStatus.confirmed,
+        ),
+      ]);
+      expect(s.spentCents, 6000);
+      expect(s.totalSpentCents, 10000);
+    },
+  );
 }

@@ -562,6 +562,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 1. **Cabeçalho:** mês (seletor por setas ou arrastando, um mês por gesto, até o corrente; o mesmo do Extrato e do T13), pílula de cobertura (`2/4 extratos`), que abre T05, e botão de modo discreto.
 2. **Hero, todos os bancos:**
    - Gastos totais com o status: **Em andamento** · **Parcial** · **Completo** (R12).
+   - Com compra de outra pessoa no mês, o destaque é a parte da dona (R19.2) e a linha de baixo soma a dos outros: "R$ 3.200,00 com a parte dos outros". Só aparece quando essa parte é positiva.
    - Entradas e saldo.
    - Curva do ritmo do mês e projeção (R20).
    - Chip `vs mês anterior`: liga e desliga a curva do mês anterior (R20.7).
@@ -572,12 +573,13 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
    - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
    - Contagem discreta: "6 lançamentos aguardando fatura".
-5. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
-6. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
+5. **A receber** (R19.3): o que cada pessoa deve até este mês, somando os meses anteriores, inclusive a arquivada; as três maiores dívidas primeiro, com o total de todas no título quando houver mais de uma pessoa, e "Ver todas". Não muda com o mês escolhido e aparece também em mês sem lançamentos. Quem só tem crédito ou parcelas futuras não entra; sem ninguém devendo, o card não aparece. Falha na leitura é dita no próprio card.
+6. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
+7. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
 
-**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria.
+**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
 
-**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R20.
+**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R19.2, R19.3, R20.
 
 **Estados:**
 - Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."

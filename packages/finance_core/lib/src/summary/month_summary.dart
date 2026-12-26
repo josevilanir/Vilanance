@@ -107,6 +107,8 @@ class MonthSummary {
   /// R19.3: quanto dos gastos do mês é de outras pessoas.
   final int othersSpentCents;
 
+  int get totalSpentCents => spentCents + othersSpentCents;
+
   /// R2.3: entradas − gastos.
   int get balanceCents => incomeCents - spentCents;
 

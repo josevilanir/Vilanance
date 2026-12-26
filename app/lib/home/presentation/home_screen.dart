@@ -9,6 +9,7 @@ import 'category_breakdown.dart';
 import 'home_card.dart';
 import 'month_header.dart';
 import 'month_summary_section.dart';
+import 'owed_card.dart';
 import 'pending_action_card.dart';
 import 'spend_by_account.dart';
 import 'tracked_block.dart';
@@ -38,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
               MonthSummarySection(data: value, discreet: discreet),
             PendingActionCard(data: value),
             TrackedBlock(data: value, discreet: discreet),
+            const OwedCard(),
             if (value.isEmpty)
               const _FirstEntry()
             else ...[

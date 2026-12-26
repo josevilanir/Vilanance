@@ -50,19 +50,20 @@ final owedByPersonProvider = StreamProvider<Map<String, int>>((ref) {
   });
 });
 
-final personBalancesProvider =
-    StreamProvider.autoDispose<Map<String, PersonBalance>>((ref) {
-      final clock = ref.watch(clockProvider);
-      final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-      ref.onDispose(lifecycle.dispose);
-      return ref
-          .watch(peopleRepositoryProvider)
-          .watchShareEntries()
-          .map(
-            (entries) =>
-                balancesByPerson(entries, currentMonth: YearMonth.of(clock())),
-          );
-    });
+final personBalancesProvider = StreamProvider<Map<String, PersonBalance>>((
+  ref,
+) {
+  final clock = ref.watch(clockProvider);
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+  return ref
+      .watch(peopleRepositoryProvider)
+      .watchShareEntries()
+      .map(
+        (entries) =>
+            balancesByPerson(entries, currentMonth: YearMonth.of(clock())),
+      );
+});
 
 @immutable
 class PersonEntry {

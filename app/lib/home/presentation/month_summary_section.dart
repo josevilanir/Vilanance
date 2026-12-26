@@ -10,6 +10,7 @@ import '../application/home_providers.dart';
 import 'home_card.dart';
 import 'month_totals.dart';
 import 'pace_section.dart';
+import 'shared_total_line.dart';
 
 class MonthSummarySection extends ConsumerWidget {
   const MonthSummarySection({
@@ -45,6 +46,7 @@ class MonthSummarySection extends ConsumerWidget {
             discreet: discreet,
             onDoubleTap: () => ref.read(toggleDiscreetModeProvider)(),
           ),
+          SharedTotalLine(summary: summary, discreet: discreet),
           if (change != null)
             Text(
               '${change >= 0 ? '+' : ''}$change% vs '
