@@ -1,4 +1,3 @@
-import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../../database/app_database.dart';
@@ -18,6 +17,7 @@ class TransactionTile extends StatelessWidget {
     required this.onLongPress,
     super.key,
     this.selectionMode = false,
+    this.sharedWith,
   });
 
   static const _maxInlineScale = 1.3;
@@ -26,6 +26,7 @@ class TransactionTile extends StatelessWidget {
   final CategoryRow? category;
   final AccountRow? account;
   final ReconciliationFilter? state;
+  final String? sharedWith;
   final bool discreet;
   final bool selected;
   final bool selectionMode;
@@ -45,19 +46,11 @@ class TransactionTile extends StatelessWidget {
     ].join(' · ');
 
     final stacked = MediaQuery.textScalerOf(context).scale(1) > _maxInlineScale;
-    final amount = Text(
-      formatBrl(
-        row.amountCents,
-        signed: row.amountCents > 0,
-        discreet: discreet,
-      ),
-      style: text.titleSmall!.copyWith(
-        color: switch (kind) {
-          KindFilter.income => c.positive,
-          KindFilter.transfer => c.textVariant,
-          KindFilter.expense => c.text,
-        },
-      ),
+    final amount = TileAmount(
+      row: row,
+      kind: kind,
+      discreet: discreet,
+      alignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.end,
     );
 
     return Material(
@@ -103,6 +96,11 @@ class TransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (sharedWith case final who?)
+                      Text(
+                        who,
+                        style: text.labelMedium!.copyWith(color: c.textVariant),
+                      ),
                     if (stacked) amount,
                   ],
                 ),

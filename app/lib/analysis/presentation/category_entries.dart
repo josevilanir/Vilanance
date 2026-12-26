@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../database/app_database.dart';
 import '../../l10n/dates.dart';
+import '../../people/presentation/shared_amount.dart';
 import '../../theme/category_badge.dart';
 import '../../theme/tokens.dart';
 import 'category_line.dart';
@@ -80,11 +81,14 @@ class CategoryEntries extends StatelessWidget {
       dayMonth(entry.purchaseDate),
       ?accounts[entry.accountId]?.name,
     ].join(' · ');
-    final value = formatBrl(
-      entry.amountCents,
-      signed: true,
-      discreet: discreet,
-    );
+    final value = formatBrl(entry.ownCents, signed: true, discreet: discreet);
+    final isShared = entry.othersCents != 0;
+    final spoken = [
+      name,
+      detail,
+      value,
+      if (isShared) fullAmountText(entry.amountCents, discreet: discreet),
+    ].join(', ');
     return CategoryLine(
       key: ValueKey(('category-entry', entry.id)),
       leading: CategoryBadge(
@@ -94,14 +98,22 @@ class CategoryEntries extends StatelessWidget {
       ),
       name: name,
       value: value,
-      semanticLabel: '$name, $detail, $value',
+      semanticLabel: spoken,
       selected: false,
       onTap: () => onOpenEntry(entry.id),
-      below: Text(
-        detail,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall!.copyWith(color: context.colors.textVariant),
+      below: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          Text(
+            detail,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall!.copyWith(color: context.colors.textVariant),
+          ),
+          if (isShared)
+            FullAmount(fullCents: entry.amountCents, discreet: discreet),
+        ],
       ),
     );
   }

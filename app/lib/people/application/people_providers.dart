@@ -22,6 +22,14 @@ final transactionSharesProvider = StreamProvider.autoDispose
           ref.watch(peopleRepositoryProvider).watchSharesOf(transactionId),
     );
 
+final sharesByTransactionProvider =
+    StreamProvider.autoDispose<Map<String, List<PersonShare>>>(
+      (ref) => ref
+          .watch(peopleRepositoryProvider)
+          .watchShareEntries()
+          .map((entries) => {for (final e in entries) e.entry.id: e.shares}),
+    );
+
 final batchSharesProvider = StreamProvider.autoDispose
     .family<Map<String, List<PersonShare>>, String>(
       (ref, batchId) =>

@@ -598,6 +598,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 - **Filtros avançados** (folha): origem (manual, importado), situação da conciliação (aguardando fatura, não encontrado, não lançado, conciliado) e "Transferências" (enviadas, recebidas, entre contas e pagamento de fatura). Situação da conciliação e "Conferir" se excluem. Não há filtro de data: o mês já é o recorte.
 - Faixa de resultado ("N lançamentos · gastos R$ X", gastos líquidos; no segmento Entradas, "entradas R$ X"; em Tudo e Conferir, os gastos) e "Limpar filtros", que não muda o mês; estado vazio quando nada passa.
 - Lista agrupada por dia, com total do dia.
+- **Compra de outra pessoa** (R19.2): a linha destaca a parte da dona (R$ 0,00 quando é toda de outra; Pix ligado a uma pessoa, em cor neutra), apoia com o valor cheio ("de R$ 120,00"; o positivo, como estorno ou Pix, leva sinal: "de +R$ 120,00") e diz "De Ana", "Dividida com Ana", "Dividida com Ana e Bia" ou "Dividida com 3 pessoas" ("Com outra pessoa" se os nomes não puderem ser lidos). A busca por valor usa o valor cheio.
 - Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
 
 Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre fileiras, cruzam (categoria **e** conta).
@@ -782,7 +783,7 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 - Segmentos `Gastos | Entradas` (R2, R2.4) e `Rosca | Barras`. Os totais são os mesmos do Início.
 - **Rosca:** total líquido do mês no centro; as 6 maiores categorias e **"Demais"**, que junta o resto e não é a categoria "Outros" nem "Sem categoria". O percentual é sobre a soma das categorias positivas; categoria zerada ou negativa (estorno maior que o gasto) fica fora.
 - **Barras:** valor por categoria, acompanhadas e maiores primeiro, com a marca do limite (R10). Acompanhada com teto e sem gasto também aparece.
-- **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Tocar no centro ou fora do anel não seleciona nada.
+- **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Lançamento dividido mostra a parte da dona e, como apoio, o valor cheio (R19.2). Tocar no centro ou fora do anel não seleciona nada.
 - **Estornos além dos gastos:** quando alguma categoria fica negativa, uma linha abaixo do gráfico traz a soma delas e lista os lançamentos. Somada às categorias positivas, dá o total do mês.
 
 **Ajustar limites** (só no mês corrente): cada categoria acompanhada com teto ganha uma alça arrastável (R10.12), com vibração a cada passo, o valor acima do dedo e uma linha tracejada no gasto atual. Tocar no valor abre o teclado próprio (T06) para digitar o valor; em valor fixo, grava o exato. Acompanhada sem teto mostra "Definir limite". Falha ao gravar volta ao limite anterior e avisa; trocar de mês sai do ajuste.

@@ -8,6 +8,7 @@ import '../../../categories/application/categories_provider.dart';
 import '../../../database/app_database.dart';
 import '../../../l10n/dates.dart';
 import '../../../months/application/selected_month_provider.dart';
+import '../../../people/application/people_providers.dart';
 import '../../../settings/application/settings_providers.dart';
 import '../../../shell/routes.dart';
 import '../../../theme/components.dart';
@@ -19,6 +20,7 @@ import 'filter_bar.dart';
 import 'selection_app_bar.dart';
 import 'statement_app_bar.dart';
 import 'transaction_tile.dart';
+import 'transaction_tile_parts.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key, this.categoryId, this.month});
@@ -86,6 +88,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           in ref.watch(allAccountsProvider).value ?? const <AccountRow>[])
         x.id: x,
     };
+    final shares = ref.watch(sharesByTransactionProvider);
+    final people = ref.watch(allPeopleProvider);
     final selecting = selection.isNotEmpty;
     final isFiltered =
         ref.watch(transactionFilterProvider) != TransactionFilter();
@@ -140,6 +144,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     category: categories[row.categoryId],
                     account: accounts[row.accountId],
                     state: value.stateOf(row),
+                    sharedWith: sharedLabel(
+                      row,
+                      shares: shares,
+                      people: people,
+                    ),
                     discreet: discreet,
                     selected: selection.contains(row.id),
                     selectionMode: selecting,
