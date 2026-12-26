@@ -109,7 +109,8 @@ atacar estes dois pontos:
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) + fila "Para revisar" com swipe | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
-Da Onda P, só seguem P.1 a P.4: o lançamento está pausado (ver a decisão no início dela).
+Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). **Próxima: 2B.** A P.3 e a P.4
+foram puladas e o lançamento está pausado (ver as decisões no início da Onda P).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
 
@@ -625,6 +626,11 @@ Pendências achadas no caminho:
 ---
 
 ## Onda P — Lançamento do Pro
+
+> **Decisão de 2026-12-25: pular a P.3 (backup) e a P.4 (analisar com IA) e seguir direto
+> para a 2B**, porque o projeto é de uso pessoal. Substitui, para essas duas, o "Seguem" da
+> decisão abaixo. O texto delas fica como referência, sem data para voltar. Consequência: sem
+> backup, perder o celular ou desinstalar o app apaga os dados.
 
 > **Decisão de 2026-12-22: o Vilanance segue como projeto pessoal, sem lançamento por
 > ora.** O plano continua valendo, menos a parte comercial:
