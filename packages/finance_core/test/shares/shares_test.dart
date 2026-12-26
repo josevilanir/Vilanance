@@ -108,6 +108,107 @@ void main() {
     });
   });
 
+  group('R19.3 saldo por competência', () {
+    final nov = YearMonth(2026, 11);
+    final entries = [
+      entry('set', day(5, sep), -3000, [ana(-3000)]),
+      entry('out', day(5), -5000, [ana(-2000), bia(-1000)]),
+      entry('p2', day(5), -4000, [ana(-4000)], competence: nov),
+    ];
+
+    test('R19.3 separa até este mês e parcelas futuras pela competência', () {
+      final balances = balancesByPerson(entries, currentMonth: oct);
+
+      expect(
+        balances['ana'],
+        const PersonBalance(dueCents: 5000, futureCents: 4000),
+      );
+      expect(
+        balances['bia'],
+        const PersonBalance(dueCents: 1000, futureCents: 0),
+      );
+    });
+
+    test('R19.3 o mês corrente é o parâmetro', () {
+      expect(
+        balancesByPerson(entries, currentMonth: sep)['ana'],
+        const PersonBalance(dueCents: 3000, futureCents: 6000),
+      );
+      expect(
+        balancesByPerson(entries, currentMonth: nov)['ana'],
+        const PersonBalance(dueCents: 9000, futureCents: 0),
+      );
+    });
+
+    test('R19.3 as duas partes somam a dívida', () {
+      for (final month in [sep, oct, nov]) {
+        final balances = balancesByPerson(entries, currentMonth: month);
+        expect({
+          for (final b in balances.entries) b.key: b.value.totalCents,
+        }, owed(entries));
+      }
+    });
+
+    test('R19.3 quem só tem parte futura aparece com zero até este mês', () {
+      final only = balancesByPerson([entries.last], currentMonth: oct);
+
+      expect(only['ana'], const PersonBalance(dueCents: 0, futureCents: 4000));
+    });
+
+    test('R19.3 o que não conta fica fora dos dois lados', () {
+      final balances = balancesByPerson([
+        entry('s', day(5), -100, [ana(-100)], record: RecordStatus.staging),
+        entry(
+          'c',
+          day(5),
+          -100,
+          [ana(-100)],
+          competence: nov,
+          reconciliation: ReconciliationStatus.reconciled,
+        ),
+      ], currentMonth: oct);
+
+      expect(balances, isEmpty);
+    });
+
+    test(
+      'R19.4 pagamento e estorno contam no mês deles, sem compensar o futuro',
+      () {
+        final balances = balancesByPerson([
+          ...entries,
+          entry('pix', day(8), 5000, [ana(5000)], type: TransactionType.income),
+          entry('estorno', day(9), 1000, [
+            ana(1000),
+          ], type: TransactionType.refund),
+        ], currentMonth: oct);
+
+        expect(
+          balances['ana'],
+          const PersonBalance(dueCents: -1000, futureCents: 4000),
+        );
+      },
+    );
+  });
+
+  group('R19.3 dívida e quitação', () {
+    for (final (due, future, hasDebt, isSettled) in [
+      (-200, 200, true, false),
+      (-300, 100, true, false),
+      (100, -300, true, false),
+      (-100, 0, false, false),
+      (-100, -100, false, false),
+      (0, 0, false, true),
+    ]) {
+      test('R19.3 $due agora e $future depois: dívida $hasDebt, quitada '
+          '$isSettled', () {
+        final balance = PersonBalance(dueCents: due, futureCents: future);
+
+        expect(balance.hasDebt, hasDebt);
+        expect(balance.isSettled, isSettled);
+      });
+    }
+  });
+
   group('R19.2 só a parte da dona entra nos números', () {
     final split = entry('a', day(5), -10000, [ana(-4000)]);
 

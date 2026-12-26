@@ -43,6 +43,7 @@ class SettingsScreen extends ConsumerWidget {
           link(Icons.rule_rounded, 'Regras de estabelecimentos', Routes.rules),
           const Overline('Controle do mês', height: 40),
           link(Icons.tune_rounded, 'Tetos e acompanhamento', Routes.budgets),
+          link(Icons.people_outline_rounded, 'Pessoas', Routes.people),
           if (settings != null) SecuritySection(settings: settings),
           const DataSection(),
           const Overline('Sobre', height: 40),

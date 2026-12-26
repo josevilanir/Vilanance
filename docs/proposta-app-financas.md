@@ -462,6 +462,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | T11 | Histórico de recebimentos | Tela empilhada | T07 |
 | T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
 | T13 | Análise por Categorias e Limites | Tela empilhada | Início |
+| T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07 |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
 ### Navegação principal
@@ -507,6 +508,8 @@ flowchart TD
     T07 --> T10[T10 Regras]
     T07 --> T11[T11 Histórico]
     T07 --> T12[T12 Tetos]
+    T07 --> T15[T15 Pessoas]
+    T15 --> T04
     T08 -->|Importar extrato| T05
 ```
 
@@ -720,7 +723,7 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 
 ### T07 — Ajustes
 
-Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
+Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência; Pessoas, T15) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
 
 ---
 
@@ -791,6 +794,34 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 **Regras:** R2, R2.4, R10.5, R10.6, R10.12, R11.6, R13.5.
 
 **Estados:** mês sem valores mostra mensagem; no modo discreto nenhum valor aparece. Cada fatia tem rótulo de acessibilidade com nome, valor e percentual; a alça tem 48 dp e ações de aumentar e diminuir.
+
+---
+
+### T15 — Pessoas
+
+**Objetivo:** saber quanto cada pessoa deve e acertar a lista.
+
+**Como se chega:** Ajustes, "Pessoas".
+
+**Lista:**
+- Cada pessoa com a dívida (R19.3): "Ana deve R$ 40,00" ou "Ana tem R$ 10,00 de crédito" (R19.4), nunca só o sinal.
+- Havendo parcelas futuras, o saldo se separa pela competência em "Até este mês" e "Em parcelas futuras", que somam a dívida. Crédito agora com dívida depois (ou o contrário) aparece em duas frases, sem compensar um no outro.
+- O "este mês" é o corrente: na virada, o saldo se separa de novo ao retomar o app.
+- Quem está em zero, e a arquivada sem dívida, ficam à parte em "Sem dívida". Arquivada com dívida fica junto das que devem.
+- Sem ninguém, a tela explica como marcar uma compra.
+
+**Detalhe da pessoa:**
+- O saldo, separado como na lista.
+- Compras, estornos e pagamentos que contam, do mês mais novo ao mais antigo, com a data e a parte da pessoa em destaque (a soma deles é o saldo); o valor cheio é apoio, sem sinal. Parcela mostra "3/10" e o mês dela. Entrada ligada aparece como "Pagamento". Tocar abre o T04.
+
+**Ações:**
+- **Renomear:** nome repetido ou vazio mostra o motivo sem fechar (R19.11).
+- **Arquivar / Reativar:** quem deve é avisada com o valor antes, e a dívida não se perde. O aviso de arquivada tem "Desfazer".
+- **Não vou receber** (R19.8): só com dívida. A confirmação diz o valor inteiro, com as parcelas futuras; depois, o aviso tem "Desfazer".
+
+**Estados:** carregando; falha ao ler; pessoa inexistente mostra um aviso. No modo discreto (R13.5) nenhum valor aparece, nem nos diálogos.
+
+**Regras:** R13.5, R19.3, R19.4, R19.8, R19.11.
 
 ---
 

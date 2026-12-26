@@ -13,6 +13,10 @@ import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/merchant_rules/data/merchant_rules_repository.dart';
+import 'package:vilanance/people/data/people_repository.dart';
+import 'package:vilanance/people/presentation/people_screen.dart';
+import 'package:vilanance/people/presentation/person_entry_tile.dart';
+import 'package:vilanance/people/presentation/person_screen.dart';
 import 'package:vilanance/shell/router.dart';
 
 import '../support/fake_statement_files.dart';
@@ -191,6 +195,15 @@ void main() {
     await tapAndSettle(tester, find.text(entry));
   }
 
+  Future<void> openRoute(WidgetTester tester, String route) async {
+    unawaited(
+      ProviderScope.containerOf(
+        tester.element(find.byType(VilananceApp)),
+      ).read(routerProvider).push(route),
+    );
+    await settle(tester);
+  }
+
   Future<void> openDetail(WidgetTester tester) => tapAndSettle(
     tester,
     find.text('Extrato').last,
@@ -224,6 +237,18 @@ void main() {
       scrollable: list,
     );
     await settle(tester);
+  }
+
+  Future<String> sharedPurchases() async {
+    final people = PeopleRepository(db);
+    final ana = await people.create(name: 'Ana', now: DateTime.utc(2026));
+    for (var i = 0; i < 12; i++) {
+      await people.create(name: 'Pessoa $i', now: DateTime.utc(2026, 2, i + 1));
+    }
+    for (final number in [1, 2, 3]) {
+      await people.replaceShares('parcela-$number', [PersonShare(ana, -30000)]);
+    }
+    return ana;
   }
 
   Finder inSheet(Type type) => find.descendant(
@@ -324,6 +349,31 @@ void main() {
         await scrollToEnd(tester, find.byType(ListView).last);
       },
       last: () => find.text('Lançado por você em 19/10'),
+      shortScreen: true,
+    ),
+    (
+      name: 'T15 pessoas',
+      open: (tester) async {
+        await sharedPurchases();
+        await openRoute(tester, Routes.people);
+        await scrollToEnd(tester, find.byType(PeopleScreen));
+      },
+      last: () => find
+          .descendant(
+            of: find.byType(PeopleScreen),
+            matching: find.byType(ListTile),
+          )
+          .last,
+      shortScreen: true,
+    ),
+    (
+      name: 'T15 pessoa',
+      open: (tester) async {
+        final ana = await sharedPurchases();
+        await openRoute(tester, Routes.person(ana));
+        await scrollToEnd(tester, find.byType(PersonScreen));
+      },
+      last: () => find.byType(PersonEntryTile).last,
       shortScreen: true,
     ),
     (

@@ -12,6 +12,8 @@ abstract final class Routes {
   static const categories = '/categorias';
   static const rules = '/regras';
 
+  static const people = '/pessoas';
+
   /// T01, só na primeira execução.
   static const welcome = '/boas-vindas';
 
@@ -43,6 +45,8 @@ abstract final class Routes {
 
   /// T08 detalhe de uma conta.
   static String account(String id) => '$accounts/$id';
+
+  static String person(String id) => '$people/$id';
 
   /// T04, empilhada por cima da barra.
   static String transaction(String id) => '$transactions/$id';

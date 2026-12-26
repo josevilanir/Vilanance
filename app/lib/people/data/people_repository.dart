@@ -111,6 +111,22 @@ class PeopleRepository {
             ],
           );
 
+  Stream<List<({TransactionRow row, int shareCents})>> watchRowsSharedWith(
+    String personId,
+  ) {
+    final s = _db.transactionShares;
+    final t = _db.transactions;
+    final query = _db.select(s).join([
+      innerJoin(t, t.id.equalsExp(s.transactionId)),
+    ])..where(s.personId.equals(personId));
+    return query.watch().map(
+      (rows) => [
+        for (final r in rows)
+          (row: r.readTable(t), shareCents: r.readTable(s).amountCents),
+      ],
+    );
+  }
+
   Stream<Map<String, List<PersonShare>>> watchSharesOfBatch(String batchId) {
     final s = _db.transactionShares;
     final t = _db.transactions;

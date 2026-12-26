@@ -14,6 +14,8 @@ import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receipt_screen.dart';
 import '../merchant_rules/presentation/rules_screen.dart';
 import '../onboarding/presentation/onboarding_screen.dart';
+import '../people/presentation/people_screen.dart';
+import '../people/presentation/person_screen.dart';
 import '../settings/application/settings_providers.dart';
 import '../settings/presentation/settings_screen.dart';
 import '../transactions/presentation/detail/detail_screen.dart';
@@ -138,6 +140,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.rules,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const RulesScreen(),
+      ),
+      GoRoute(
+        path: Routes.people,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const PeopleScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            parentNavigatorKey: rootKey,
+            builder: (context, state) =>
+                PersonScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.budgets,

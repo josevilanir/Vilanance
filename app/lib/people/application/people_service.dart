@@ -126,6 +126,9 @@ class PeopleService {
   Future<void> archive(String id) =>
       _transactions.atomically(() => _people.archive(id));
 
+  Future<void> unarchive(String id) =>
+      _transactions.atomically(() => _people.unarchive(id));
+
   /// R19.1, R19.5: lista vazia desmarca; [andNext] leva às parcelas seguintes.
   Future<AssignResult> assign(
     String transactionId,

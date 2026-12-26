@@ -1,9 +1,11 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/app_database.dart';
 import '../../database/database_provider.dart';
+import '../../transactions/data/transactions_repository.dart';
 
 /// Para **escolher** de quem é a compra: só as ativas.
 final activePeopleProvider = StreamProvider<List<PersonRow>>(
@@ -48,11 +50,25 @@ final owedByPersonProvider = StreamProvider<Map<String, int>>((ref) {
   });
 });
 
+final personBalancesProvider =
+    StreamProvider.autoDispose<Map<String, PersonBalance>>((ref) {
+      final clock = ref.watch(clockProvider);
+      final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+      ref.onDispose(lifecycle.dispose);
+      return ref
+          .watch(peopleRepositoryProvider)
+          .watchShareEntries()
+          .map(
+            (entries) =>
+                balancesByPerson(entries, currentMonth: YearMonth.of(clock())),
+          );
+    });
+
 @immutable
 class PersonEntry {
   const PersonEntry(this.entry, this.shareCents);
 
-  final LedgerEntry entry;
+  final TransactionRow entry;
   final int shareCents;
 }
 
@@ -61,22 +77,19 @@ final personEntriesProvider = StreamProvider.autoDispose
     .family<List<PersonEntry>, String>(
       (ref, personId) => ref
           .watch(peopleRepositoryProvider)
-          .watchShareEntries()
+          .watchRowsSharedWith(personId)
           .map(
-            (entries) =>
-                [
-                  for (final e in entries)
-                    if (sideOf(e.entry) != LedgerSide.excluded)
-                      for (final s in e.shares)
-                        if (s.personId == personId)
-                          PersonEntry(e.entry, s.amountCents),
-                ]..sort((a, b) {
-                  final byDate = b.entry.purchaseDate.compareTo(
-                    a.entry.purchaseDate,
-                  );
-                  return byDate != 0
-                      ? byDate
-                      : a.entry.id.compareTo(b.entry.id);
-                }),
+            (rows) => [
+              for (final r in rows)
+                if (sideOf(toLedgerEntry(r.row)) != LedgerSide.excluded)
+                  PersonEntry(r.row, r.shareCents),
+            ]..sort(_newestFirst),
           ),
     );
+
+int _newestFirst(PersonEntry a, PersonEntry b) {
+  final byMonth = b.entry.competence.compareTo(a.entry.competence);
+  if (byMonth != 0) return byMonth;
+  final byDate = b.entry.purchaseDate.compareTo(a.entry.purchaseDate);
+  return byDate != 0 ? byDate : a.entry.id.compareTo(b.entry.id);
+}

@@ -15,6 +15,7 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/home/presentation/home_screen.dart';
 import 'package:vilanance/home/presentation/spend_by_account.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/people/presentation/people_screen.dart';
 import 'package:vilanance/settings/presentation/settings_screen.dart';
 import 'package:vilanance/shell/bottom_bar.dart';
 import 'package:vilanance/shell/bottom_bar_items.dart';
@@ -305,6 +306,24 @@ void main() {
     final surface = tester.getRect(snackSurface());
     expect(surface.bottom, lessThanOrEqualTo(screenHeight - indicator));
     expect(surface.bottom, greaterThan(screenHeight - indicator - 24));
+    await unmountApp(tester);
+  });
+
+  testWidgets('T15 Pessoas abre dos Ajustes por cima da barra, e id '
+      'desconhecido não quebra', (tester) async {
+    await start(tester);
+    await openTab(tester, 'Ajustes');
+    await tester.ensureVisible(find.text('Pessoas'));
+    await settle(tester);
+    await tester.tap(find.text('Pessoas'));
+    await settle(tester);
+
+    expect(find.byType(PeopleScreen), findsOneWidget);
+    expect(find.byType(VBottomBar), findsNothing);
+
+    unawaited(router(tester).push(Routes.person('nada')));
+    await settle(tester);
+    expect(find.text('Pessoa não encontrada.'), findsOneWidget);
     await unmountApp(tester);
   });
 

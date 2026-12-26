@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:meta/meta.dart';
 
+import '../calendar/year_month.dart';
 import '../summary/month_summary.dart';
 import '../transactions/transaction_enums.dart';
 
@@ -174,6 +175,50 @@ Map<String, int> owedByPerson(Iterable<ShareEntry> entries) {
     }
   }
   return owed;
+}
+
+@immutable
+class PersonBalance {
+  const PersonBalance({required this.dueCents, required this.futureCents});
+
+  static const zero = PersonBalance(dueCents: 0, futureCents: 0);
+
+  final int dueCents;
+  final int futureCents;
+
+  int get totalCents => dueCents + futureCents;
+
+  bool get hasDebt => dueCents > 0 || futureCents > 0;
+
+  bool get isSettled => dueCents == 0 && futureCents == 0;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PersonBalance &&
+      other.dueCents == dueCents &&
+      other.futureCents == futureCents;
+
+  @override
+  int get hashCode => Object.hash(dueCents, futureCents);
+
+  @override
+  String toString() => 'PersonBalance($dueCents, $futureCents)';
+}
+
+Map<String, PersonBalance> balancesByPerson(
+  Iterable<ShareEntry> entries, {
+  required YearMonth currentMonth,
+}) {
+  final due = owedByPerson(
+    entries.where((e) => !e.entry.competence.isAfter(currentMonth)),
+  );
+  final future = owedByPerson(
+    entries.where((e) => e.entry.competence.isAfter(currentMonth)),
+  );
+  return {
+    for (final id in {...due.keys, ...future.keys})
+      id: PersonBalance(dueCents: due[id] ?? 0, futureCents: future[id] ?? 0),
+  };
 }
 
 /// R19.8: a nova parte da pessoa em cada lançamento que muda.

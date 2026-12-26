@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
@@ -19,6 +18,7 @@ import '../support/app_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/share_fixtures.dart';
 import '../support/test_database.dart';
+import '../support/text_layout.dart';
 
 void main() {
   Override heldSuggestion(Future<void> gate) =>
@@ -168,24 +168,6 @@ void main() {
   Future<void> answerScope(WidgetTester tester, String option) async {
     await tap(tester, find.text(option));
     await tap(tester, find.text('Aplicar'));
-  }
-
-  void expectWholeWords(WidgetTester tester, String text) {
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: find.text(text), matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isFalse);
-    for (final word in RegExp(r'\S+').allMatches(text)) {
-      final boxes = paragraph.getBoxesForSelection(
-        TextSelection(baseOffset: word.start, extentOffset: word.end),
-      );
-      expect(
-        {for (final box in boxes) box.top.round()},
-        hasLength(1),
-        reason: '"${word[0]}" quebrou em "$text"',
-      );
-      expect(boxes.last.right, lessThanOrEqualTo(paragraph.size.width + 0.5));
-    }
   }
 
   Future<void> undo(WidgetTester tester) => tap(tester, find.text('Desfazer'));
@@ -460,7 +442,7 @@ void main() {
       ]) {
         await tester.ensureVisible(find.text(text));
         await tester.pump();
-        expectWholeWords(tester, text);
+        expectWholeWords(tester, find.text(text), text);
       }
       expect(tester.takeException(), isNull);
       await unmountApp(tester);
@@ -658,8 +640,12 @@ void main() {
 
       await tester.ensureVisible(ownerRow());
       await settle(tester);
-      expectWholeWords(tester, 'De quem é');
-      expectWholeWords(tester, 'Ana deve R\$ 40,00');
+      expectWholeWords(tester, find.text('De quem é'), 'De quem é');
+      expectWholeWords(
+        tester,
+        find.text('Ana deve R\$ 40,00'),
+        'Ana deve R\$ 40,00',
+      );
       expect(tester.takeException(), isNull);
       await unmountApp(tester);
     });

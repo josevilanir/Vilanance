@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
@@ -24,6 +23,7 @@ import '../support/fake_statement_files.dart';
 import '../support/pump_app.dart';
 import '../support/share_fixtures.dart';
 import '../support/test_database.dart';
+import '../support/text_layout.dart';
 
 final today = DateTime.utc(2026, 11, 30, 12);
 
@@ -423,33 +423,6 @@ void main() {
     expect(chip('Padaria Sao Jose'), findsOneWidget);
     await unmountApp(tester);
   });
-
-  void expectWholeWords(WidgetTester tester, Finder finder, String text) {
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: finder, matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isFalse);
-    expect(
-      paragraph.getMaxIntrinsicHeight(paragraph.size.width),
-      lessThanOrEqualTo(paragraph.size.height + 0.5),
-      reason: '"$text" cortado',
-    );
-    for (final word in RegExp(r'\S+').allMatches(text)) {
-      final boxes = paragraph.getBoxesForSelection(
-        TextSelection(baseOffset: word.start, extentOffset: word.end),
-      );
-      expect(
-        {for (final box in boxes) box.top.round()},
-        hasLength(1),
-        reason: '"${word[0]}" quebrou em "$text"',
-      );
-      expect(
-        boxes.last.right,
-        lessThanOrEqualTo(paragraph.size.width + 0.5),
-        reason: '"$text" passou da largura',
-      );
-    }
-  }
 
   for (final scale in [1.0, 2.0]) {
     testWidgets('R19.1 T05 categoria e pessoa se leem em 320 dp a '
