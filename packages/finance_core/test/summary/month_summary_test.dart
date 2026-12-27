@@ -15,6 +15,8 @@ LedgerEntry e(
   bool ownTransfer = false,
   YearMonth? month,
   String? merchant,
+  bool investment = false,
+  int others = 0,
 }) => LedgerEntry(
   id: 'e${_n++}',
   accountId: account,
@@ -28,6 +30,8 @@ LedgerEntry e(
   categoryId: category,
   ownTransfer: ownTransfer,
   merchant: merchant,
+  isInvestment: investment,
+  othersCents: others,
 );
 
 void main() {
@@ -187,4 +191,120 @@ void main() {
       expect(s.totalSpentCents, 10000);
     },
   );
+
+  test('R15.2 aporte não soma em gastos, categoria, conta nem loja', () {
+    final s = summarizeMonth(oct, [
+      e(-10000, TransactionType.purchase, category: 'compras', merchant: 'A'),
+      e(
+        -50000,
+        TransactionType.transferOut,
+        category: 'investimento',
+        account: 'bb',
+        merchant: 'Aplicação RDB',
+        investment: true,
+      ),
+    ]);
+    expect(s.spentCents, 10000);
+    expect(s.spentByCategory, {'compras': 10000});
+    expect(s.spentByAccount, {'nu': 10000});
+    expect(s.spentByMerchant, {'A': 10000});
+    expect(s.investedOutCents, 50000);
+  });
+
+  test('R15.2 resgate não soma em entradas nem por categoria', () {
+    final s = summarizeMonth(oct, [
+      e(400000, TransactionType.income, category: 'salario'),
+      e(70000, TransactionType.transferIn, investment: true),
+    ]);
+    expect(s.incomeCents, 400000);
+    expect(s.incomeByCategory, {'salario': 400000});
+    expect(s.investedInCents, 70000);
+  });
+
+  test('R10.3 resgate não muda o limite de um teto percentual', () {
+    final s = summarizeMonth(oct, [
+      e(400000, TransactionType.income),
+      e(100000, TransactionType.transferIn, investment: true),
+    ]);
+    final evaluation = evaluateBudget(
+      Budget(
+        id: 'b',
+        categoryId: 'lazer',
+        kind: BudgetKind.percentOfIncome,
+        basisPoints: 1000,
+        validFrom: oct,
+      ),
+      spentCents: 0,
+      monthIncomeCents: s.incomeCents,
+    );
+    expect(evaluation.limitCents, 40000);
+  });
+
+  test('R15.2 livre no mês é entradas menos gastos e investido líquido', () {
+    final s = summarizeMonth(oct, [
+      e(400000, TransactionType.income),
+      e(-100000, TransactionType.purchase),
+      e(-80000, TransactionType.transferOut, investment: true),
+      e(30000, TransactionType.transferIn, investment: true),
+    ]);
+    expect(s.investedOutCents, 80000);
+    expect(s.investedInCents, 30000);
+    expect(s.netInvestedCents, 50000);
+    expect(s.freeCents, 250000);
+  });
+
+  test('R15.2 resgate maior que o aporte aumenta o livre no mês', () {
+    final s = summarizeMonth(oct, [
+      e(100000, TransactionType.income),
+      e(25000, TransactionType.transferIn, investment: true),
+    ]);
+    expect(s.netInvestedCents, -25000);
+    expect(s.freeCents, 125000);
+  });
+
+  for (final (name, excluded) in [
+    (
+      'R11.6 manual conciliado fica fora do investido',
+      e(
+        -8000,
+        TransactionType.purchase,
+        origin: TransactionOrigin.manual,
+        reconciliation: ReconciliationStatus.reconciled,
+        investment: true,
+      ),
+    ),
+    (
+      'R4.3 staging fica fora do investido',
+      e(
+        -8000,
+        TransactionType.transferOut,
+        record: RecordStatus.staging,
+        investment: true,
+      ),
+    ),
+    (
+      'R2.2 transferência própria fica fora do investido',
+      e(
+        -8000,
+        TransactionType.transferOut,
+        ownTransfer: true,
+        investment: true,
+      ),
+    ),
+  ]) {
+    test(name, () {
+      final s = summarizeMonth(oct, [
+        e(-500, TransactionType.transferOut, investment: true),
+        excluded,
+      ]);
+      expect(s.investedOutCents, 500);
+    });
+  }
+
+  test('R19.2 no investido vale só a parte da dona', () {
+    final s = summarizeMonth(oct, [
+      e(-10000, TransactionType.transferOut, others: -4000, investment: true),
+    ]);
+    expect(s.investedOutCents, 6000);
+  });
 }

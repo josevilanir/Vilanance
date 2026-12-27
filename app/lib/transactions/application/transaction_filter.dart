@@ -221,7 +221,7 @@ List<DayGroup> filterAndGroup(
   for (final r in rows.where(matches)) {
     final ledger = toLedgerEntry(r);
     final counted = switch (sideOf(ledger)) {
-      LedgerSide.excluded => 0,
+      LedgerSide.excluded || LedgerSide.investment => 0,
       _ => ledger.ownCents,
     };
     if (groups.isNotEmpty && groups.last.day.isSameDay(r.purchaseDate)) {

@@ -20,6 +20,7 @@ class LedgerEntry {
     this.merchant,
     this.ownTransfer = false,
     this.othersCents = 0,
+    this.isInvestment = false,
   });
 
   final String id;
@@ -44,11 +45,13 @@ class LedgerEntry {
   /// R19.2: soma das partes de outras pessoas, com sinal.
   final int othersCents;
 
+  final bool isInvestment;
+
   int get ownCents => amountCents - othersCents;
 }
 
 /// Lado do lançamento na conta do mês (§5.2).
-enum LedgerSide { expense, income, excluded }
+enum LedgerSide { expense, income, investment, excluded }
 
 const _expenseTypes = {
   TransactionType.purchase,
@@ -74,6 +77,7 @@ LedgerSide sideOf(LedgerEntry e) {
   if (e.ownTransfer || e.type == TransactionType.billPayment) {
     return LedgerSide.excluded;
   }
+  if (e.isInvestment) return LedgerSide.investment;
   if (_expenseTypes.contains(e.type)) return LedgerSide.expense;
   if (_incomeTypes.contains(e.type)) return LedgerSide.income;
   return LedgerSide.excluded;
@@ -90,6 +94,8 @@ class MonthSummary {
     required this.spentByMerchant,
     required this.incomeByCategory,
     this.othersSpentCents = 0,
+    this.investedOutCents = 0,
+    this.investedInCents = 0,
   });
 
   final YearMonth month;
@@ -109,6 +115,13 @@ class MonthSummary {
 
   int get totalSpentCents => spentCents + othersSpentCents;
 
+  final int investedOutCents;
+  final int investedInCents;
+
+  int get netInvestedCents => investedOutCents - investedInCents;
+
+  int get freeCents => incomeCents - spentCents - netInvestedCents;
+
   /// R2.3: entradas − gastos.
   int get balanceCents => incomeCents - spentCents;
 
@@ -121,6 +134,8 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
   var spent = 0;
   var income = 0;
   var othersSpent = 0;
+  var investedOut = 0;
+  var investedIn = 0;
   final byCategory = <String?, int>{};
   final byAccount = <String, int>{};
   final byMerchant = <String, int>{};
@@ -155,6 +170,13 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
           (v) => v + value,
           ifAbsent: () => value,
         );
+      case LedgerSide.investment:
+        final value = e.ownCents;
+        if (value < 0) {
+          investedOut -= value;
+        } else {
+          investedIn += value;
+        }
       case LedgerSide.excluded:
         break;
     }
@@ -168,5 +190,7 @@ MonthSummary summarizeMonth(YearMonth month, Iterable<LedgerEntry> entries) {
     spentByMerchant: byMerchant,
     incomeByCategory: incomeByCategory,
     othersSpentCents: othersSpent,
+    investedOutCents: investedOut,
+    investedInCents: investedIn,
   );
 }

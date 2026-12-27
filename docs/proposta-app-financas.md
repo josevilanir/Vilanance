@@ -197,7 +197,7 @@ Como antes:
 | vigenteDesde, vigenteAté | R10.6 |
 
 ### Configurações (`Settings`)
-Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de referência, última conta usada no "+ Lançar".
+Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de referência, meta mensal de investimento (R15.3), última conta usada no "+ Lançar".
 
 ---
 
@@ -223,12 +223,14 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 | Pagamento de fatura no extrato | Depende | R2.1 |
 | Transferência entre contas próprias | Não | R2.2 |
 | Pix/TED para terceiros | Sim | Categoria sugerida ou "Transferências" |
-| Salário, rendimento, Pix recebido | Não, é entrada | Conta para o saldo |
+| Salário, rendimento, Pix recebido | Não, é entrada | Conta para o Livre no mês |
+| Aporte (categoria "Investimento") | Não, é investimento | R15 |
+| Resgate (categoria "Resgate de investimento") | Não, nem é entrada | R15 |
 | Manual conciliado | Não | Quem conta é o importado que o absorveu |
 
 - **R2.1** Pagamento de fatura no extrato só é ignorado se o cartão estiver cadastrado; senão conta como gasto em "Fatura não detalhada".
 - **R2.2** Transferências entre contas próprias são marcadas manualmente e saem das somas.
-- **R2.3** Saldo do mês = entradas − gastos, sem pagamentos de fatura e transferências próprias. Gastos e entradas são os da dona: a parte dos outros fica fora (R19.2, R19.4).
+- **R2.3** Livre no mês = entradas − gastos − investido líquido (R15.2), sem pagamentos de fatura e transferências próprias. Gastos e entradas são os da dona: a parte dos outros fica fora (R19.2, R19.4).
 - **R2.4** As entradas do mês também se somam por categoria, na mesma passada do total: a soma das categorias é igual ao total de entradas. Entrada sem categoria aparece como "Sem categoria".
 
 ### 5.3 Categorias acompanhadas
@@ -238,7 +240,7 @@ Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de r
 - **R3.3** Só categorias acompanhadas podem ter **teto** (R10). Uma categoria acompanhada sem teto é permitida: o usuário só acompanha quanto gastou.
 - **R3.4** Deixar de acompanhar uma categoria **encerra o teto** dela e a tira do "+ Lançar". Lançamentos existentes não mudam.
 - **R3.5** O "+ Lançar" mostra as categorias acompanhadas, em ordem fixa. O botão **"Mais"** abre as outras; a escolhida lá aparece no lugar dele, que continua abrindo a lista. Elas não são bloqueadas (um Uber pago em dinheiro precisa poder ser lançado), mas não poluem o fluxo principal.
-- **R3.6** Categorias de entrada nunca são acompanhadas.
+- **R3.6** Categorias de entrada nunca são acompanhadas. As duas de investimento (R15.1) também não: não têm teto.
 
 ### 5.4 Lançamento manual
 
@@ -359,7 +361,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R10.1** Um teto mensal por **categoria acompanhada** (R3.3).
 - **R10.2** Tipos: **percentual** das entradas do mês ou **valor fixo**.
-- **R10.3** Base do percentual: entradas confirmadas do mês, sem o Pix ligado a uma pessoa (R19.4); sem entradas, a **renda de referência** (T12); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (T12).
+- **R10.3** Base do percentual: entradas confirmadas do mês, sem o Pix ligado a uma pessoa (R19.4) nem o resgate de investimento (R15.2); sem entradas, a **renda de referência** (T12); sem nenhuma, "Aguardando entradas". Como as entradas costumam chegar só com o extrato, a renda de referência pode ser cadastrada a qualquer momento (T12).
 - **R10.4** Consumo = gasto da categoria no mês pela competência, contando manuais `aguardando`/`naoEncontrado` e importados, **sem duplicar conciliados**.
 - **R10.5** Faixas: **Dentro** até 79% (`positive`) · **Atenção** 80–100% (`warning`) · **Estourado** acima de 100% (`danger`) · **Aguardando** sem base.
 - **R10.6** Teto recorrente; alterar encerra o atual no mês anterior e cria um novo, sem reescrever meses passados.
@@ -380,7 +382,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
 - **R13.3** Conteúdo oculto fora do app, por sistema. **Android:** `FLAG_SECURE`, que esconde o conteúdo nos apps recentes e bloqueia capturas. **iOS:** uma cobertura sobre a janela (`PrivacyCover`) esconde o conteúdo no seletor de apps; o sistema não permite bloquear a captura de tela, então ela continua possível.
 - **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia.
-- **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado.
+- **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado. Vale também para a meta, o anel, o guardado e o card de investimentos (R15), inclusive para leitor de tela.
 - **R13.6** Apagar todos os dados, com confirmação dupla.
 
 ### 5.14 Ritmo do mês
@@ -396,7 +398,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 ### 5.15 De quem é essa compra?
 
 - **R19.1** Todo gasto é da pessoa dona do app, salvo marcação. Pode ser de outra pessoa por inteiro ou em parte. A parte de cada pessoa tem o sinal do lançamento, nunca é zero, uma pessoa aparece uma vez só e a soma das partes não passa do valor. Na divisão igual entre a dona e outras pessoas, as partes somam exatamente o total em centavos e a sobra do arredondamento fica com a dona.
-- **R19.2** Só a parte da dona entra em gastos, categorias, estabelecimentos, contas, tetos (R10), gráficos, ritmo (R20) e saldo (R2.3). Compra inteira de outra pessoa não cria linha em categoria nem em estabelecimento. A conferência com o banco, a conciliação, a deduplicação e o total da fatura usam sempre o valor cheio.
+- **R19.2** Só a parte da dona entra em gastos, categorias, estabelecimentos, contas, tetos (R10), gráficos, ritmo (R20), investido (R15) e Livre no mês (R2.3). Compra inteira de outra pessoa não cria linha em categoria nem em estabelecimento. A conferência com o banco, a conciliação, a deduplicação e o total da fatura usam sempre o valor cheio.
 - **R19.3** A parte dos outros vira **a receber**, fora de Entradas. A dívida de uma pessoa é a soma das partes dela com o sinal trocado, só nos lançamentos que contam (§5.2): staging (R4.3), manual conciliado (R11.6), transferência própria (R2.2) e pagamento de fatura ficam fora, mesmo que tenham partes gravadas. Transferência própria e pagamento de fatura não podem ter partes.
 - **R19.4** Entrada ligada a uma pessoa é sempre inteira dela: a parte é o valor todo. Ela abate a dívida, não conta como renda nem entra na base dos tetos percentuais (R10.3). Pagamento parcial deixa saldo; pagamento a mais vira crédito da pessoa (saldo negativo).
 - **R19.5** Parcelas seguintes herdam a marcação. Ao mudar, o app pergunta se vale só para esta ou para esta e as próximas.
@@ -407,11 +409,20 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R19.10** Nomes ficam só no aparelho e no backup cifrado; o arquivo da IA mostra "outra pessoa".
 - **R19.11** Pessoa com partes não se apaga, só se arquiva; apagar todos os dados (R13.6) leva pessoas e partes.
 
+### 5.16 Investimentos
+
+- **R15.1** Investimento é um **terceiro lado do mês**, ao lado de gasto e entrada, definido pela categoria de sistema: **"Investimento"** (natureza gasto, os aportes) e **"Resgate de investimento"** (natureza entrada). Nenhuma das duas pode ser acompanhada (sem teto) nem arquivada. Outra categoria não conta como investimento, e "Rendimentos" continua Entrada comum: rendimento é dinheiro novo.
+- **R15.2** O aporte não entra em Gastos (nem em categoria, conta, estabelecimento, teto ou ritmo); o resgate não entra em Entradas nem na base dos tetos percentuais (R10.3). O **investido líquido** do mês é aportes − resgates, e **Livre no mês = entradas − gastos − investido líquido**: resgate maior que o aporte aumenta o livre. Valem as exclusões de sempre (staging, R4.3; manual conciliado, R11.6; transferência própria, R2.2) e a parte da dona (R19.2).
+- **R15.3** A **meta** é mensal e única. Não há histórico: vale a atual em qualquer mês mostrado. O progresso é o investido líquido do mês sobre a meta, de 0 a 100%: líquido negativo é 0, acima da meta é 100%, e sem meta não há progresso. Guardar e resgatar o mesmo valor no mês não cumpre a meta.
+- **R15.4** **Guardado (estimado)** é o investido líquido acumulado até o mês mostrado, inclusive. Pode ficar negativo (resgate de dinheiro guardado antes do app). O app não vê o rendimento dentro da corretora, e a tela diz isso.
+- **R15.5** **Reconhecimento ao receber um arquivo:** só na conta corrente e só nos tipos compra, entrada e transferência; o texto do banco diz que é investimento e o sinal decide entre as duas categorias (saída = aporte, entrada = resgate). Ordem: regra da pessoa (R7.3), investimento, regra de sistema, tipo. Compra no cartão, Pix a uma pessoa, rendimento da conta, IOF, tarifa e estorno não viram investimento.
+- **R15.6** Investimento não tem partes de outras pessoas (R19): o lançamento de investimento não aceita pessoa, e trocar para Investimento um lançamento com pessoa é recusado com o motivo.
+
 ---
 
 ## 6. Categorias iniciais
 
-Categorias de sistema não podem ser excluídas, só renomeadas, recoloridas, arquivadas ou ter o acompanhamento alterado.
+Categorias de sistema não podem ser excluídas, só renomeadas, recoloridas, arquivadas ou ter o acompanhamento alterado; as duas de investimento (R15.1) não se arquivam nem se acompanham.
 
 ### Gastos
 
@@ -434,11 +445,12 @@ Categorias de sistema não podem ser excluídas, só renomeadas, recoloridas, ar
 | Tarifas e Juros | IOF, anuidade, juros, tarifas | Não (não pode ser acompanhada) |
 | Transferências | Pix/TED para terceiros | Não |
 | Fatura não detalhada | Pagamento de fatura de cartão não cadastrado | Não (não pode ser acompanhada) |
+| Investimento | Aplicação em RDB, CDB, caixinha (R15.1) | Não (não pode ser acompanhada) |
 | Outros | Fallback | Não |
 
 ### Entradas
 
-Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
+Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate de investimento (R15.1).
 
 ---
 
@@ -462,6 +474,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas.
 | T11 | Histórico de recebimentos | Tela empilhada | T07 |
 | T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
 | T13 | Análise por Categorias e Limites | Tela empilhada | Início |
+| T14 | Investimentos (meta em anel) | Tela empilhada | T07; Início |
 | T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07 |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
@@ -472,7 +485,7 @@ Barra inferior flutuante com 3 abas, **Início · Extrato · Ajustes**, e o bot�
 - **"+"** é a ação do dia a dia: abre o T06 nas 3 abas. Some apenas durante a seleção múltipla do Extrato, para não cobrir a lista.
 - Não há aba de recebimento. Importar o arquivo do banco, a ação do fechamento, começa no Início (card de ação pendente e pílula de cobertura), no detalhe de uma conta (T08, "Importar extrato") ou no compartilhamento do sistema.
 - Lote pendente aparece no card "Continuar recebimento" do Início.
-- O mês é um só para Início, Extrato e T13: trocar numa tela troca nas outras.
+- O mês é um só para Início, Extrato, T13 e T14: trocar numa tela troca nas outras.
 
 ```mermaid
 flowchart TD
@@ -495,6 +508,8 @@ flowchart TD
     T02 -->|Gerenciar| T12
     T02 -->|Por categoria, Entradas| T13[T13 Análise]
     T13 -->|Ver no Extrato| T03
+    T02 -->|Card de investimentos| T14[T14 Investimentos]
+    T14 --> T04
     T03 --> T04[T04 Detalhe]
     T04 --> D01[D01 Aplicar para outros]
 
@@ -508,6 +523,7 @@ flowchart TD
     T07 --> T10[T10 Regras]
     T07 --> T11[T11 Histórico]
     T07 --> T12[T12 Tetos]
+    T07 --> T14
     T07 --> T15[T15 Pessoas]
     T15 --> T04
     T08 -->|Importar extrato| T05
@@ -563,7 +579,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 2. **Hero, todos os bancos:**
    - Gastos totais com o status: **Em andamento** · **Parcial** · **Completo** (R12).
    - Com compra de outra pessoa no mês, o destaque é a parte da dona (R19.2) e a linha de baixo soma a dos outros: "R$ 3.200,00 com a parte dos outros". Só aparece quando essa parte é positiva.
-   - Entradas e saldo.
+   - Entradas e **Livre no mês** (R2.3); havendo aporte ou resgate no mês, também **Investido**, o líquido (R15.2).
    - Curva do ritmo do mês e projeção (R20).
    - Chip `vs mês anterior`: liga e desliga a curva do mês anterior (R20.7).
    - Variação do total vs mês anterior, em texto (só entre meses completos).
@@ -573,17 +589,19 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
    - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
    - Contagem discreta: "6 lançamentos aguardando fatura".
-5. **A receber** (R19.3): o que cada pessoa deve até este mês, somando os meses anteriores, inclusive a arquivada; as três maiores dívidas primeiro, com o total de todas no título quando houver mais de uma pessoa, e "Ver todas". Não muda com o mês escolhido e aparece também em mês sem lançamentos. Quem só tem crédito ou parcelas futuras não entra; sem ninguém devendo, o card não aparece. Falha na leitura é dita no próprio card.
-6. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
-7. **Por conta:** quanto saiu de cada conta; é o bloco que mostra os vários bancos num lugar só.
+5. **Investimentos** (R15): anel pequeno da meta e o investido líquido do mês; tocar abre T14. Só existe com meta definida ou algum investimento já lançado.
+6. **A receber** (R19.3): o que cada pessoa deve até este mês, somando os meses anteriores, inclusive a arquivada; as três maiores dívidas primeiro, com o total de todas no título quando houver mais de uma pessoa, e "Ver todas". Não muda com o mês escolhido e aparece também em mês sem lançamentos. Quem só tem crédito ou parcelas futuras não entra; sem ninguém devendo, o card não aparece. Falha na leitura é dita no próprio card.
+7. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
+8. **Por conta:** quanto saiu de cada conta, sem os aportes (R15.2); é o bloco que mostra os vários bancos num lugar só.
 
-**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; "+" numa linha → T06 com a categoria; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
+**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; card de investimentos → T14; "+" numa linha → T06 com a categoria; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
 
-**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R19.2, R19.3, R20.
+**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R15, R19.2, R19.3, R20.
 
 **Estados:**
 - Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."
 - Nenhuma categoria acompanhada: convite para escolher em T12.
+- Mês só com aporte ou resgate não é mês vazio.
 - Sem nenhum dado: estado vazio com "Lance seu primeiro gasto".
 
 ---
@@ -597,7 +615,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 **O que mostra (de cima para baixo):**
 - Cabeçalho com o mês, o mesmo do Início e do T13.
 - Busca (descrição limpa, original e valor) e botão de **filtros avançados**, com o número de filtros ativos.
-- **Tipo**, em segmentos: `Tudo · Gastos · Entradas · Conferir`. Gastos e Entradas seguem o §5.2: Pix a terceiros e estorno ficam em Gastos; pagamento de fatura e transferência própria, em nenhum. **Conferir** reúne Aguardando fatura, Não encontrado e Não lançado, com contador em `warning`. "Não lançado", aqui e nos filtros avançados, é o da R11.9: gasto importado sem par, em categoria acompanhada.
+- **Tipo**, em segmentos: `Tudo · Gastos · Entradas · Conferir`. Gastos e Entradas seguem o §5.2: Pix a terceiros e estorno ficam em Gastos; pagamento de fatura, transferência própria e investimento (R15.2), em nenhum. Investimento só aparece em **Tudo**, não entra no total do dia nem na faixa de resultado. **Conferir** reúne Aguardando fatura, Não encontrado e Não lançado, com contador em `warning`. "Não lançado", aqui e nos filtros avançados, é o da R11.9: gasto importado sem par, em categoria acompanhada.
 - **Categorias:** fileira rolável de badges com o nome embaixo, incluindo "Sem categoria"; aceita várias, com check nas escolhidas e "Todas" quando nenhuma filtra. Categoria arquivada que está em filtro aparece na fileira.
 - **Contas:** fileira de pílulas com ponto de cor; aceita várias.
 - **Filtros avançados** (folha): origem (manual, importado), situação da conciliação (aguardando fatura, não encontrado, não lançado, conciliado) e "Transferências" (enviadas, recebidas, entre contas e pagamento de fatura). Situação da conciliação e "Conferir" se excluem. Não há filtro de data: o mês já é o recorte.
@@ -612,7 +630,7 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 
 > O "+ Lançar" é o botão "+" acima da barra inferior; ele some durante a seleção múltipla.
 
-**Regras:** R2, R2.2, R7.2, R7.6, R9.6, R9.13, R11.
+**Regras:** R2, R2.2, R7.2, R7.6, R9.6, R9.13, R11, R15.2.
 
 ---
 
@@ -725,7 +743,7 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 
 ### T07 — Ajustes
 
-Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência; Pessoas, T15) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
+Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência; Investimentos, T14; Pessoas, T15) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
 
 ---
 
@@ -785,7 +803,7 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 
 **O que mostra:**
 - Cabeçalho com o mês, o mesmo do Início e do Extrato.
-- Segmentos `Gastos | Entradas` (R2, R2.4) e `Rosca | Barras`. Os totais são os mesmos do Início.
+- Segmentos `Gastos | Entradas` (R2, R2.4) e `Rosca | Barras`. Os totais são os mesmos do Início. Investimento não entra em nenhum dos dois (R15.2): a visão dele é a T14.
 - **Rosca:** total líquido do mês no centro; as 6 maiores categorias e **"Demais"**, que junta o resto e não é a categoria "Outros" nem "Sem categoria". O percentual é sobre a soma das categorias positivas; categoria zerada ou negativa (estorno maior que o gasto) fica fora.
 - **Barras:** valor por categoria, acompanhadas e maiores primeiro, com a marca do limite (R10). Acompanhada com teto e sem gasto também aparece.
 - **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Lançamento dividido mostra a parte da dona e, como apoio, o valor cheio (R19.2). Tocar no centro ou fora do anel não seleciona nada.
@@ -796,6 +814,28 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 **Regras:** R2, R2.4, R10.5, R10.6, R10.12, R11.6, R13.5.
 
 **Estados:** mês sem valores mostra mensagem; no modo discreto nenhum valor aparece. Cada fatia tem rótulo de acessibilidade com nome, valor e percentual; a alça tem 48 dp e ações de aumentar e diminuir.
+
+---
+
+### T14 — Investimentos
+
+**Objetivo:** ver quanto foi guardado no mês e ao longo do tempo, contra uma meta.
+
+**Como se chega:** Ajustes, "Investimentos"; card de investimentos do Início.
+
+**O que mostra:**
+- Cabeçalho com o mês, o mesmo do Início e do Extrato.
+- **Anel da meta:** investido líquido do mês sobre a meta (R15.3), com os valores em texto. Ao completar, uma animação curta, desligada quando o sistema pede menos animação.
+- **Guardado no mês** e **Guardado (estimado)** acumulado (R15.4).
+- **Linha do tempo** de 12 meses, terminando no mês mostrado, com aportes e resgates de cada um.
+- **Lançamentos do mês** (aportes e resgates); tocar abre o T04.
+- Aviso fixo: o app não vê o rendimento dentro da corretora; o guardado é a soma do que foi aplicado menos o que foi resgatado.
+
+**Ações:** definir, mudar e apagar a meta, no teclado próprio do T06; falha ao gravar mostra o motivo sem fechar a folha. Trocar o mês.
+
+**Regras:** R13.5, R15.
+
+**Estados:** sem movimento, explica como começar (lançar um aporte ou receber o extrato); sem meta, convite para definir; no modo discreto nenhum valor aparece, nem para leitor de tela.
 
 ---
 
