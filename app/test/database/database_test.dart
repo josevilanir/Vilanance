@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/database/data_wipe.dart';
 import 'package:vilanance/database/seed.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
@@ -14,7 +15,7 @@ void main() {
   tearDown(() => db.close());
 
   group('seed (§6)', () {
-    test('cria as 23 categorias de sistema com a chave estável', () async {
+    test('cria as 25 categorias de sistema com a chave estável', () async {
       final categories = await db.select(db.categories).get();
       expect(categories, hasLength(SystemCategory.values.length));
       expect(
@@ -51,6 +52,22 @@ void main() {
         expect(settings.onboardingDone, isFalse);
       },
     );
+
+    test('R15.1 R13.6 as de investimento têm id fixa, também depois de '
+        'apagar tudo', () async {
+      Future<Map<SystemCategory?, String>> ids() async => {
+        for (final c in await db.select(db.categories).get()) c.systemKey: c.id,
+      };
+      for (var round = 0; round < 2; round++) {
+        final byKey = await ids();
+        expect(byKey[SystemCategory.investment], investmentCategoryId);
+        expect(
+          byKey[SystemCategory.investmentWithdrawal],
+          investmentWithdrawalCategoryId,
+        );
+        await wipeAllData(db);
+      }
+    });
 
     test('é idempotente', () async {
       await seedDatabase(db);

@@ -3,6 +3,7 @@ import 'package:finance_core/finance_core.dart';
 
 import '../../database/app_database.dart';
 import '../../database/converters.dart';
+import '../../database/seed.dart';
 
 class TransactionsRepository {
   TransactionsRepository(this._db);
@@ -363,6 +364,9 @@ LedgerEntry toLedgerEntry(TransactionRow r) => LedgerEntry(
   merchant: r.cleanDescription,
   ownTransfer: r.ownTransfer,
   othersCents: r.othersCents,
+  isInvestment:
+      r.categoryId == investmentCategoryId ||
+      r.categoryId == investmentWithdrawalCategoryId,
 );
 
 ManualEntry toManualEntry(TransactionRow r) => ManualEntry(

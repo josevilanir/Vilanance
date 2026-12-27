@@ -6574,6 +6574,16 @@ class $AppSettingsTable extends AppSettings
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _investmentGoalCentsMeta =
+      const VerificationMeta('investmentGoalCents');
+  @override
+  late final GeneratedColumn<int> investmentGoalCents = GeneratedColumn<int>(
+    'investment_goal_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastManualAccountIdMeta =
       const VerificationMeta('lastManualAccountId');
   @override
@@ -6593,6 +6603,7 @@ class $AppSettingsTable extends AppSettings
     discreetMode,
     onboardingDone,
     referenceIncomeCents,
+    investmentGoalCents,
     lastManualAccountId,
   ];
   @override
@@ -6655,6 +6666,15 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('investment_goal_cents')) {
+      context.handle(
+        _investmentGoalCentsMeta,
+        investmentGoalCents.isAcceptableOrUnknown(
+          data['investment_goal_cents']!,
+          _investmentGoalCentsMeta,
+        ),
+      );
+    }
     if (data.containsKey('last_manual_account_id')) {
       context.handle(
         _lastManualAccountIdMeta,
@@ -6697,6 +6717,10 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.int,
         data['${effectivePrefix}reference_income_cents'],
       ),
+      investmentGoalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}investment_goal_cents'],
+      ),
       lastManualAccountId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_manual_account_id'],
@@ -6723,6 +6747,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
 
   /// R10.3: base para tetos em %.
   final int? referenceIncomeCents;
+  final int? investmentGoalCents;
 
   /// R9.3: última conta usada no "+ Lançar".
   final String? lastManualAccountId;
@@ -6733,6 +6758,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     required this.discreetMode,
     required this.onboardingDone,
     this.referenceIncomeCents,
+    this.investmentGoalCents,
     this.lastManualAccountId,
   });
   @override
@@ -6745,6 +6771,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     map['onboarding_done'] = Variable<bool>(onboardingDone);
     if (!nullToAbsent || referenceIncomeCents != null) {
       map['reference_income_cents'] = Variable<int>(referenceIncomeCents);
+    }
+    if (!nullToAbsent || investmentGoalCents != null) {
+      map['investment_goal_cents'] = Variable<int>(investmentGoalCents);
     }
     if (!nullToAbsent || lastManualAccountId != null) {
       map['last_manual_account_id'] = Variable<String>(lastManualAccountId);
@@ -6762,6 +6791,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       referenceIncomeCents: referenceIncomeCents == null && nullToAbsent
           ? const Value.absent()
           : Value(referenceIncomeCents),
+      investmentGoalCents: investmentGoalCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(investmentGoalCents),
       lastManualAccountId: lastManualAccountId == null && nullToAbsent
           ? const Value.absent()
           : Value(lastManualAccountId),
@@ -6782,6 +6814,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       referenceIncomeCents: serializer.fromJson<int?>(
         json['referenceIncomeCents'],
       ),
+      investmentGoalCents: serializer.fromJson<int?>(
+        json['investmentGoalCents'],
+      ),
       lastManualAccountId: serializer.fromJson<String?>(
         json['lastManualAccountId'],
       ),
@@ -6797,6 +6832,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       'discreetMode': serializer.toJson<bool>(discreetMode),
       'onboardingDone': serializer.toJson<bool>(onboardingDone),
       'referenceIncomeCents': serializer.toJson<int?>(referenceIncomeCents),
+      'investmentGoalCents': serializer.toJson<int?>(investmentGoalCents),
       'lastManualAccountId': serializer.toJson<String?>(lastManualAccountId),
     };
   }
@@ -6808,6 +6844,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     bool? discreetMode,
     bool? onboardingDone,
     Value<int?> referenceIncomeCents = const Value.absent(),
+    Value<int?> investmentGoalCents = const Value.absent(),
     Value<String?> lastManualAccountId = const Value.absent(),
   }) => SettingsRow(
     id: id ?? this.id,
@@ -6818,6 +6855,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     referenceIncomeCents: referenceIncomeCents.present
         ? referenceIncomeCents.value
         : this.referenceIncomeCents,
+    investmentGoalCents: investmentGoalCents.present
+        ? investmentGoalCents.value
+        : this.investmentGoalCents,
     lastManualAccountId: lastManualAccountId.present
         ? lastManualAccountId.value
         : this.lastManualAccountId,
@@ -6840,6 +6880,9 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
       referenceIncomeCents: data.referenceIncomeCents.present
           ? data.referenceIncomeCents.value
           : this.referenceIncomeCents,
+      investmentGoalCents: data.investmentGoalCents.present
+          ? data.investmentGoalCents.value
+          : this.investmentGoalCents,
       lastManualAccountId: data.lastManualAccountId.present
           ? data.lastManualAccountId.value
           : this.lastManualAccountId,
@@ -6855,6 +6898,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           ..write('discreetMode: $discreetMode, ')
           ..write('onboardingDone: $onboardingDone, ')
           ..write('referenceIncomeCents: $referenceIncomeCents, ')
+          ..write('investmentGoalCents: $investmentGoalCents, ')
           ..write('lastManualAccountId: $lastManualAccountId')
           ..write(')'))
         .toString();
@@ -6868,6 +6912,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
     discreetMode,
     onboardingDone,
     referenceIncomeCents,
+    investmentGoalCents,
     lastManualAccountId,
   );
   @override
@@ -6880,6 +6925,7 @@ class SettingsRow extends DataClass implements Insertable<SettingsRow> {
           other.discreetMode == this.discreetMode &&
           other.onboardingDone == this.onboardingDone &&
           other.referenceIncomeCents == this.referenceIncomeCents &&
+          other.investmentGoalCents == this.investmentGoalCents &&
           other.lastManualAccountId == this.lastManualAccountId);
 }
 
@@ -6890,6 +6936,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
   final Value<bool> discreetMode;
   final Value<bool> onboardingDone;
   final Value<int?> referenceIncomeCents;
+  final Value<int?> investmentGoalCents;
   final Value<String?> lastManualAccountId;
   const AppSettingsCompanion({
     this.id = const Value.absent(),
@@ -6898,6 +6945,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.discreetMode = const Value.absent(),
     this.onboardingDone = const Value.absent(),
     this.referenceIncomeCents = const Value.absent(),
+    this.investmentGoalCents = const Value.absent(),
     this.lastManualAccountId = const Value.absent(),
   });
   AppSettingsCompanion.insert({
@@ -6907,6 +6955,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     this.discreetMode = const Value.absent(),
     this.onboardingDone = const Value.absent(),
     this.referenceIncomeCents = const Value.absent(),
+    this.investmentGoalCents = const Value.absent(),
     this.lastManualAccountId = const Value.absent(),
   });
   static Insertable<SettingsRow> custom({
@@ -6916,6 +6965,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     Expression<bool>? discreetMode,
     Expression<bool>? onboardingDone,
     Expression<int>? referenceIncomeCents,
+    Expression<int>? investmentGoalCents,
     Expression<String>? lastManualAccountId,
   }) {
     return RawValuesInsertable({
@@ -6926,6 +6976,8 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
       if (onboardingDone != null) 'onboarding_done': onboardingDone,
       if (referenceIncomeCents != null)
         'reference_income_cents': referenceIncomeCents,
+      if (investmentGoalCents != null)
+        'investment_goal_cents': investmentGoalCents,
       if (lastManualAccountId != null)
         'last_manual_account_id': lastManualAccountId,
     });
@@ -6938,6 +6990,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     Value<bool>? discreetMode,
     Value<bool>? onboardingDone,
     Value<int?>? referenceIncomeCents,
+    Value<int?>? investmentGoalCents,
     Value<String?>? lastManualAccountId,
   }) {
     return AppSettingsCompanion(
@@ -6947,6 +7000,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
       discreetMode: discreetMode ?? this.discreetMode,
       onboardingDone: onboardingDone ?? this.onboardingDone,
       referenceIncomeCents: referenceIncomeCents ?? this.referenceIncomeCents,
+      investmentGoalCents: investmentGoalCents ?? this.investmentGoalCents,
       lastManualAccountId: lastManualAccountId ?? this.lastManualAccountId,
     );
   }
@@ -6972,6 +7026,9 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
     if (referenceIncomeCents.present) {
       map['reference_income_cents'] = Variable<int>(referenceIncomeCents.value);
     }
+    if (investmentGoalCents.present) {
+      map['investment_goal_cents'] = Variable<int>(investmentGoalCents.value);
+    }
     if (lastManualAccountId.present) {
       map['last_manual_account_id'] = Variable<String>(
         lastManualAccountId.value,
@@ -6989,6 +7046,7 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
           ..write('discreetMode: $discreetMode, ')
           ..write('onboardingDone: $onboardingDone, ')
           ..write('referenceIncomeCents: $referenceIncomeCents, ')
+          ..write('investmentGoalCents: $investmentGoalCents, ')
           ..write('lastManualAccountId: $lastManualAccountId')
           ..write(')'))
         .toString();
@@ -12836,6 +12894,7 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<bool> discreetMode,
       Value<bool> onboardingDone,
       Value<int?> referenceIncomeCents,
+      Value<int?> investmentGoalCents,
       Value<String?> lastManualAccountId,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
@@ -12846,6 +12905,7 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<bool> discreetMode,
       Value<bool> onboardingDone,
       Value<int?> referenceIncomeCents,
+      Value<int?> investmentGoalCents,
       Value<String?> lastManualAccountId,
     });
 
@@ -12885,6 +12945,11 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<int> get referenceIncomeCents => $composableBuilder(
     column: $table.referenceIncomeCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get investmentGoalCents => $composableBuilder(
+    column: $table.investmentGoalCents,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12933,6 +12998,11 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get investmentGoalCents => $composableBuilder(
+    column: $table.investmentGoalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lastManualAccountId => $composableBuilder(
     column: $table.lastManualAccountId,
     builder: (column) => ColumnOrderings(column),
@@ -12973,6 +13043,11 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<int> get referenceIncomeCents => $composableBuilder(
     column: $table.referenceIncomeCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get investmentGoalCents => $composableBuilder(
+    column: $table.investmentGoalCents,
     builder: (column) => column,
   );
 
@@ -13019,6 +13094,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> discreetMode = const Value.absent(),
                 Value<bool> onboardingDone = const Value.absent(),
                 Value<int?> referenceIncomeCents = const Value.absent(),
+                Value<int?> investmentGoalCents = const Value.absent(),
                 Value<String?> lastManualAccountId = const Value.absent(),
               }) => AppSettingsCompanion(
                 id: id,
@@ -13027,6 +13103,7 @@ class $$AppSettingsTableTableManager
                 discreetMode: discreetMode,
                 onboardingDone: onboardingDone,
                 referenceIncomeCents: referenceIncomeCents,
+                investmentGoalCents: investmentGoalCents,
                 lastManualAccountId: lastManualAccountId,
               ),
           createCompanionCallback:
@@ -13037,6 +13114,7 @@ class $$AppSettingsTableTableManager
                 Value<bool> discreetMode = const Value.absent(),
                 Value<bool> onboardingDone = const Value.absent(),
                 Value<int?> referenceIncomeCents = const Value.absent(),
+                Value<int?> investmentGoalCents = const Value.absent(),
                 Value<String?> lastManualAccountId = const Value.absent(),
               }) => AppSettingsCompanion.insert(
                 id: id,
@@ -13045,6 +13123,7 @@ class $$AppSettingsTableTableManager
                 discreetMode: discreetMode,
                 onboardingDone: onboardingDone,
                 referenceIncomeCents: referenceIncomeCents,
+                investmentGoalCents: investmentGoalCents,
                 lastManualAccountId: lastManualAccountId,
               ),
           withReferenceMapper: (p0) => p0

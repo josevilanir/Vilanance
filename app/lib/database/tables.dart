@@ -263,6 +263,8 @@ class AppSettings extends Table {
   /// R10.3: base para tetos em %.
   IntColumn get referenceIncomeCents => integer().nullable()();
 
+  IntColumn get investmentGoalCents => integer().nullable()();
+
   /// R9.3: última conta usada no "+ Lançar".
   TextColumn get lastManualAccountId => text().nullable()();
 

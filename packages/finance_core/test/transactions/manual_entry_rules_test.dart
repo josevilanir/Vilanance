@@ -113,6 +113,16 @@ void main() {
       expect(isTrackable(null, CategoryNature.income), isFalse);
     });
 
+    test('R15.1 investimento e resgate não são acompanháveis', () {
+      for (final category in [
+        SystemCategory.investment,
+        SystemCategory.investmentWithdrawal,
+      ]) {
+        expect(category.canBeTracked, isFalse);
+        expect(category.trackedByDefault, isFalse);
+      }
+    });
+
     test('R3.3 teto só em categoria acompanhada e acompanhável', () {
       expect(canHaveBudget(tracked: true, trackable: true), isTrue);
       expect(canHaveBudget(tracked: false, trackable: true), isFalse);
@@ -126,6 +136,8 @@ void main() {
         SystemCategory.undetailedBill, // R2.1
         SystemCategory.other, // R7.4
         SystemCategory.otherIncome, // R7.4
+        SystemCategory.investment,
+        SystemCategory.investmentWithdrawal,
       });
       for (final type in TransactionType.values) {
         expect(uncategorizedFallback(type).canBeArchived, isFalse);
@@ -133,12 +145,12 @@ void main() {
       }
     });
 
-    test('§6 tem 18 categorias de gasto e 5 de entrada', () {
+    test('§6 tem 19 categorias de gasto e 6 de entrada', () {
       final expense = SystemCategory.values.where(
         (c) => c.nature == CategoryNature.expense,
       );
-      expect(expense, hasLength(18));
-      expect(SystemCategory.values.length - expense.length, 5);
+      expect(expense, hasLength(19));
+      expect(SystemCategory.values.length - expense.length, 6);
     });
   });
 }

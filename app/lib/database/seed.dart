@@ -25,6 +25,7 @@ const systemCategoryAppearance = <SystemCategory, (String icon, int? hue)>{
   SystemCategory.giftsAndDonations: ('redeem', 350),
   SystemCategory.feesAndInterest: ('percent', null),
   SystemCategory.transfers: ('swap_horiz', null),
+  SystemCategory.investment: ('savings', 140),
   SystemCategory.undetailedBill: ('credit_card', null),
   SystemCategory.other: ('more_horiz', null),
   SystemCategory.salary: ('payments', 165),
@@ -32,7 +33,18 @@ const systemCategoryAppearance = <SystemCategory, (String icon, int? hue)>{
   SystemCategory.investmentIncome: ('savings', 165),
   SystemCategory.reimbursements: ('undo', 165),
   SystemCategory.otherIncome: ('add_circle', 165),
+  SystemCategory.investmentWithdrawal: ('undo', 140),
 };
+
+const investmentCategoryId = 'system-investment';
+const investmentWithdrawalCategoryId = 'system-investment-withdrawal';
+
+const _fixedCategoryIds = {
+  SystemCategory.investment: investmentCategoryId,
+  SystemCategory.investmentWithdrawal: investmentWithdrawalCategoryId,
+};
+
+const _takenNameSuffix = ' (app)';
 
 const walletName = 'Carteira';
 
@@ -46,6 +58,17 @@ Future<void> seedDatabase(AppDatabase db, {DateTime? now}) async {
     final present = existing
         .map((c) => c.systemKey)
         .whereType<SystemCategory>();
+    final takenNames = {
+      for (final c in existing) (c.nature, foldForMatching(c.name)),
+    };
+    String freeName(SystemCategory category) {
+      var name = category.label;
+      while (takenNames.contains((category.nature, foldForMatching(name)))) {
+        name = '$name$_takenNameSuffix';
+      }
+      return name;
+    }
+
     for (final category in SystemCategory.values) {
       if (present.contains(category)) continue;
       final (icon, hue) = systemCategoryAppearance[category]!;
@@ -53,8 +76,8 @@ Future<void> seedDatabase(AppDatabase db, {DateTime? now}) async {
           .into(db.categories)
           .insert(
             CategoriesCompanion.insert(
-              id: uuid.v4(),
-              name: category.label,
+              id: _fixedCategoryIds[category] ?? uuid.v4(),
+              name: freeName(category),
               icon: icon,
               colorHue: Value(hue),
               nature: category.nature,

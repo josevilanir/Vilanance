@@ -33,6 +33,7 @@ enum SystemCategory {
   feesAndInterest('Tarifas e Juros', canBeTracked: false, automatic: true),
   transfers('Transferências', automatic: true),
   undetailedBill('Fatura não detalhada', canBeTracked: false, automatic: true),
+  investment('Investimento', canBeTracked: false, automatic: true),
   other('Outros', automatic: true),
   salary('Salário', nature: CategoryNature.income),
   freelance('Freelance', nature: CategoryNature.income),
@@ -40,6 +41,11 @@ enum SystemCategory {
   reimbursements('Reembolsos', nature: CategoryNature.income),
   otherIncome(
     'Outras Entradas',
+    nature: CategoryNature.income,
+    automatic: true,
+  ),
+  investmentWithdrawal(
+    'Resgate de investimento',
     nature: CategoryNature.income,
     automatic: true,
   );
@@ -69,4 +75,6 @@ enum SystemCategory {
   /// deixaria importados numa categoria escondida. As demais podem ser
   /// arquivadas (§6).
   bool get canBeArchived => !_automatic;
+
+  bool get isInvestment => this == investment || this == investmentWithdrawal;
 }

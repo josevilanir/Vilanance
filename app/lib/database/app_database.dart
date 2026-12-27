@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,19 +38,50 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.addColumn(importBatches, importBatches.reconciledAt);
-        await m.addColumn(transactions, transactions.pairDeclined);
+        await _addMissingColumn(m, importBatches, importBatches.reconciledAt);
+        await _addMissingColumn(m, transactions, transactions.pairDeclined);
       }
       if (from < 3) {
         await m.createTable(people);
         await m.createTable(transactionShares);
-        await m.addColumn(transactions, transactions.othersCents);
-        await m.addColumn(transactions, transactions.sharesOneOff);
-        await m.createIndex(sharePerson);
+        await _addMissingColumn(m, transactions, transactions.othersCents);
+        await _addMissingColumn(m, transactions, transactions.sharesOneOff);
+        await _createMissingIndex(m, sharePerson);
+      }
+      if (from < 4) {
+        await _addMissingColumn(
+          m,
+          appSettings,
+          appSettings.investmentGoalCents,
+        );
       }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      if (details.hadUpgrade) await seedDatabase(this);
     },
   );
+
+  Future<void> _addMissingColumn(
+    Migrator m,
+    TableInfo<Table, Object?> table,
+    GeneratedColumn column,
+  ) async {
+    final existing = await customSelect(
+      'SELECT 1 FROM pragma_table_info(?) WHERE name = ?',
+      variables: [
+        Variable.withString(table.actualTableName),
+        Variable.withString(column.name),
+      ],
+    ).get();
+    if (existing.isEmpty) await m.addColumn(table, column);
+  }
+
+  Future<void> _createMissingIndex(Migrator m, Index index) async {
+    final existing = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?",
+      variables: [Variable.withString(index.entityName)],
+    ).get();
+    if (existing.isEmpty) await m.createIndex(index);
+  }
 }

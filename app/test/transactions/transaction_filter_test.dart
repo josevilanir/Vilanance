@@ -1,6 +1,7 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/transactions/data/transactions_repository.dart';
 import 'package:vilanance/transactions/application/transaction_filter.dart';
 
@@ -75,6 +76,36 @@ void main() {
     expect(groups.map((g) => g.day.day), [12, 10]);
     expect(groups.first.totalCents, 47000, reason: 'transferência não soma');
     expect(groups.last.totalCents, -2000);
+  });
+
+  test('R15.2 investimento só aparece em "Tudo" e não soma no dia', () {
+    final rows = [
+      row(
+        'aporte',
+        -50000,
+        origin: TransactionOrigin.imported,
+        category: investmentCategoryId,
+      ),
+      row(
+        'resgate',
+        20000,
+        origin: TransactionOrigin.imported,
+        category: investmentWithdrawalCategoryId,
+      ),
+      row('gasto', -3000, origin: TransactionOrigin.imported),
+    ];
+    final everything = list(rows, all);
+    expect(ids(everything.groups), ['aporte', 'resgate', 'gasto']);
+    expect(everything.groups.single.totalCents, -3000);
+    expect(everything.spentCents, 3000);
+    expect(everything.incomeCents, 0);
+    expect(ids(list(rows, all.copyWith(segment: KindSegment.expense)).groups), [
+      'gasto',
+    ]);
+    expect(
+      ids(list(rows, all.copyWith(segment: KindSegment.income)).groups),
+      isEmpty,
+    );
   });
 
   test('R11.6 manual conciliado só aparece com o filtro "Conciliado"', () {
