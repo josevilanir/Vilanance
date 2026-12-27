@@ -16,6 +16,8 @@ abstract final class Routes {
 
   static const investments = '/investimentos';
 
+  static const reviewQueue = '/para-revisar';
+
   static const bankSuggestions = '/sugestoes-do-banco';
 
   /// T01, só na primeira execução.

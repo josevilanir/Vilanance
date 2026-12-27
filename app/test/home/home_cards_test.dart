@@ -15,12 +15,14 @@ import 'package:vilanance/home/presentation/tracked_row.dart';
 import 'package:vilanance/import_batches/application/import_batch_providers.dart';
 import 'package:vilanance/import_batches/presentation/receipt_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/notification_suggestions/application/review_queue.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/budget_bar.dart';
 import 'package:vilanance/theme/category_badge.dart';
 import 'package:vilanance/theme/v_card.dart';
 import 'package:vilanance/transactions/presentation/lancar/lancar_sheet.dart';
 
+import '../notification_suggestions/suggestion_fixtures.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
 
@@ -247,6 +249,47 @@ void main() {
     await tester.tap(resume);
     await settle(tester);
     expect(find.byType(ReceiptScreen), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R14 o card vai do lote para a revisão e para a cobertura', (
+    tester,
+  ) async {
+    final ids = await seed();
+    await batch(ids.last, status: BatchStatus.staging);
+    await addSuggestion(db);
+    await addSuggestion(db);
+    await pumpApp(tester, db);
+    expect(resume, findsOneWidget);
+    expect(find.textContaining('para revisar'), findsNothing);
+
+    await db.delete(db.importBatches).go();
+    await settle(tester);
+    expect(resume, findsNothing);
+    expect(cardOf('2 para revisar'), findsOneWidget);
+    expect(missingText, findsNothing);
+
+    await db.delete(db.notificationSuggestions).go();
+    await settle(tester);
+    expect(find.textContaining('para revisar'), findsNothing);
+    expect(missingText, findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R14 erro ao ler a fila não esconde a conta por fechar', (
+    tester,
+  ) async {
+    await seed();
+    await pumpApp(
+      tester,
+      db,
+      overrides: [
+        reviewQueueProvider.overrideWith(
+          (ref) => Stream.error(StateError('sem banco')),
+        ),
+      ],
+    );
+    expect(missingText, findsOneWidget);
     await unmountApp(tester);
   });
 
