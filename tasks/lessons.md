@@ -200,3 +200,17 @@ Formato:
 **Causa raiz**: a regra "mês sem movimento" estava escrita em dois lugares, fora do `finance_core`.
 **Regra**: ao mudar uma condição de negócio, buscar os mesmos campos no app inteiro (`rg "spentCents == 0" app/lib`). Repetida, ela vira um getter no `finance_core`.
 **Corrigido**: `MonthSummary.isEmpty`, usado pelo Início e pela média dos tetos, com teste em cada um.
+
+## [2026-12-27] — "Já enviei" guardado durante uma falha segura o envio seguinte
+**Contexto**: Onda 3A, resumo do widget (fatia `resumo-do-widget`).
+**Erro**: se o canal falhasse depois de o nativo gravar o número, religar o modo discreto não mandava nada: o app achava que o valor discreto ainda era o último entregue. A revisão achou.
+**Causa raiz**: o "último enviado" só mudava no sucesso, mas a falha deixa o outro lado em estado desconhecido.
+**Regra**: quem evita reenvio comparando com o último enviado apaga esse valor antes de tentar e só o grava no sucesso. O teste falha o valor B, volta ao A e exige que A saia de novo.
+**Corrigido**: `WidgetPublisher`, com teste. É o único envio comparado no app.
+
+## [2026-12-27] — Aviso do nativo pode chegar antes de o Dart ouvir
+**Contexto**: Onda 3A, "+" do widget (fatia `widget-nativo`).
+**Erro**: com o app aberto, o toque ia só na mensagem `launch`; sem ouvinte no Dart, o pedido se perdia.
+**Causa raiz**: a mensagem carregava o pedido, em vez de só avisar que havia um.
+**Regra**: o nativo guarda o pedido até o Dart buscá-lo (`takeLaunch`); a mensagem é só aviso, e o Dart também busca ao montar e ao retomar.
+**Corrigido**: `MainActivity.kt` e `WidgetLaunchListener`. O arquivo compartilhado com o app aberto (`shared`) ainda vai dentro da mensagem: não mexi, fora da fatia.

@@ -109,8 +109,8 @@ atacar estes dois pontos:
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) + fila "Para revisar" com swipe | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
-Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). A 2B fechou em 2026-12-27.
-**Próxima: 3A.** A P.3 e a P.4
+Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). A 2B e a 3A fecharam em 2026-12-27.
+**Próxima: 3B.** A P.3 e a P.4
 foram puladas e o lançamento está pausado (ver as decisões no início da Onda P).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
@@ -370,6 +370,12 @@ só a tela prova. Em claro e escuro:
   tela estreita, fonte grande e modo discreto.
 - [ ] Início com "Livre no mês" e "Investido", lado a lado e empilhados com fonte grande, e o
   card de investimentos com e sem meta.
+- [ ] Widget no Android (T16): prévia no seletor de widgets; claro e escuro; altura de uma
+  célula, largura mínima e fonte grande sem cortar o valor nem a barra; barra nas três cores;
+  modo discreto ligado e desligado; "Abra o Vilanance para atualizar" ao pôr o widget e na
+  virada do mês; TalkBack no resumo e no "+".
+- [ ] "+" do widget com o app fechado, aberto, bloqueado e com o seletor de arquivo ou o
+  compartilhar por cima; reabrir pelos recentes não pode abrir o `+ Lançar` de novo.
 - [ ] TalkBack e VoiceOver no botão de detalhes, na folha de Vincular, nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
@@ -956,6 +962,26 @@ continuidade. Até lá, a análise fica no histórico do app de IA.
   confirmar se a conta Apple gratuita aceita App Groups.
 
 **Spec:** nova **T16 — Widget** e regra de privacidade no widget.
+
+**Fechada em 2026-12-27**, em quatro fatias: `widget-nativo` (3d9faca), `resumo-do-widget`
+(f8d7e2b), `atalho-lancar` (486e4da) e `fechar-3a`. Nada visto em tela: a parte em Kotlin foi
+provada só por compilação e revisão, sem emulador nem teste nativo.
+
+Diferenças para o texto acima:
+- O número é o do bloco Acompanhados do Início (gasto acompanhado sobre a soma dos tetos), sempre
+  do mês corrente. Categoria acompanhada sem teto entra no gasto, como no Início: a barra pode
+  ficar vermelha sem nenhum teto estourado.
+- O app grava textos prontos, a porcentagem e a faixa. No modo discreto vai só `R$ ••••`.
+- O resumo só fica gravado enquanto há um widget na tela. Recém-posto, ele pede para abrir o app.
+- Na virada do mês ele pede para abrir o app, em até cerca de 6 horas, em vez de mostrar o mês velho.
+- O widget fica fora da tela de bloqueio do Android.
+
+Pendências:
+- 3A-iOS não foi feita: falta confirmar se a conta Apple gratuita aceita App Groups.
+- Fonte do sistema muito grande pode cortar o valor ou a barra numa célula de altura.
+- No Android 9 a 11 o seletor de widgets mostra o ícone do app, sem a prévia de exemplo.
+- Com o `+ Lançar` aberto e o Recebimento por cima dele, o "+" do widget não faz nada até a pessoa
+  voltar. O valor digitado não se perde.
 
 ---
 

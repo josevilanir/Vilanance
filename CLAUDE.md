@@ -72,6 +72,9 @@ export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 - APK de release: copie do Mac o `key.properties` e a mesma chave.
 - iOS (build, simulador e testes Swift) só no Mac.
 
+Widget do Android (R21, T16): `HomeWidget*.kt` só desenha; o resumo sai de `app/lib/home_widget/`
+pelo canal `vilanance/home_widget`. Regra nova vai para o Dart, porque o Kotlin não tem teste aqui.
+
 iOS (simulador), dentro de `app/`: `flutter build ios --simulator` e depois
 `xcrun simctl install <udid> build/ios/iphonesimulator/Runner.app` (o `<udid>` sai
 de `xcrun simctl list devices`). Instalar por cima preserva o banco; desinstalar
