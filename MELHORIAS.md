@@ -109,7 +109,8 @@ atacar estes dois pontos:
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) + fila "Para revisar" com swipe | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
-Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). **Próxima: 2B.** A P.3 e a P.4
+Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). A 2B fechou em 2026-12-27.
+**Próxima: 3A.** A P.3 e a P.4
 foram puladas e o lançamento está pausado (ver as decisões no início da Onda P).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
@@ -364,6 +365,11 @@ só a tela prova. Em claro e escuro:
 - [ ] Cobrar no iPhone: rodar os testes Swift do compartilhar; sair do app com a folha aberta
   e voltar depois de 30 s: nada pode aparecer por cima do bloqueio. Um rascunho aberto pela
   folha deve se perder ao sair.
+- [ ] Investimentos (T14), aberta pelos Ajustes e pelo card do Início: anel e a animação ao
+  trocar de mês e ao completar, folha da meta, guardado, linha do tempo e lançamentos, em
+  tela estreita, fonte grande e modo discreto.
+- [ ] Início com "Livre no mês" e "Investido", lado a lado e empilhados com fonte grande, e o
+  card de investimentos com e sem meta.
 - [ ] TalkBack e VoiceOver no botão de detalhes, na folha de Vincular, nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
@@ -622,6 +628,32 @@ Pendências achadas no caminho:
   conciliado não duplica (R11), staging fica fora (R4.3).
 
 **Spec:** nova regra **R15**, atualizar R2.3/R10.3, T02 e nova **T14 — Investimentos**.
+
+**Fechada em 2026-12-27**, em oito fatias: `r15-nucleo` (2d0fa94), `banco-v4` (f0971eb),
+`regras-no-recebimento` (538b838), `investimento-sem-partes` (caa9c36), `meta-em-anel`
+(77db4b9), `guardado-e-linha-do-tempo` (9cfc925), `inicio-investido` (0f3b3fd) e
+`fechar-2b`. Nada visto em tela.
+
+Diferenças para o texto acima:
+- "Rendimentos" continua Entrada comum: rendimento é dinheiro novo. O resgate tem categoria
+  de sistema própria, "Resgate de investimento".
+- Sem coluna `isInvestment` nem tabela `investment_goals`: quem define é a categoria de
+  sistema, e a meta é a coluna `investment_goal_cents` das configurações.
+- O anel segue o líquido (aportes − resgates): guardar e resgatar não cumpre a meta.
+- Investimento não aceita pessoa (R15.6).
+- O "Saldo" do Início virou "Livre no mês".
+- A T14 abre também pelos Ajustes: sem meta nem investimento, o card do Início não aparece.
+
+Pendências:
+- Os textos de aplicação e resgate do BB e das caixinhas são supostos, sem arquivo real. O
+  reconhecimento só olha o começo do texto: "Transferência para BB Rende Fácil" e "Dinheiro
+  guardado" ou "resgatado" não são reconhecidos.
+- Lançamentos antigos de aplicação e resgate não mudam de categoria sozinhos.
+- Trocar em massa para Investimento, no Extrato, é recusado se a seleção tiver um manual
+  conciliado com pessoa.
+- Instalação nova interrompida no meio da criação do banco pode não reabrir (`onCreate`).
+  Anterior a esta onda.
+- O comentário de `canHoldShares` não cita investimento.
 
 ---
 

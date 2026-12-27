@@ -94,7 +94,7 @@ Formato:
 **Erro**: as seis tiveram achado do gate `diff` ("conclusão falsa ou comentário novo"). Em cinco, esse foi o único gate vermelho: as suítes passavam.
 **Causa raiz**: o pedido ao worker já diz para não escrever comentário novo, mas ele só descobre o deslize no fim, depois das suítes inteiras. Mais texto não resolve.
 **Regra**: antes de rodar o `--conferir`, o worker confere no próprio diff se acrescentou comentário e corrige.
-**Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Voltou em 2026-12-24** (Onda 1C, no Sonnet e na sessão principal), com os testes já verdes: a lição escrita não bastou, e a pessoa reconfirmou em 2026-12-25 a mudança no kit. **Voltou de novo em 2026-12-25** (P.2, `marcar-no-recebimento`); em 2026-12-27 a pessoa manteve a correção para uma sessão no claude-kit. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.
+**Corrigido**: o pedido da fatia `arquivo-compartilhado` já leva esse passo. **Voltou em 2026-12-24** (Onda 1C, no Sonnet e na sessão principal), com os testes já verdes: a lição escrita não bastou, e a pessoa reconfirmou em 2026-12-25 a mudança no kit. **Voltou de novo em 2026-12-25** (P.2, `marcar-no-recebimento`) e em 2026-12-27 (2B: editar um comentário que já existia também conta como novo; apagar a linha não); em 2026-12-27 a pessoa manteve a correção para uma sessão no claude-kit. **Proposta pendente para uma sessão no claude-kit** (aprovada pela pessoa em 2026-12-22): estender `scripts/lib/fatia.mjs` e `worker.mjs` para o worker rodar o `verificar-diff` antes das suítes; teste que falha antes: entrega com comentário novo chega às suítes sem passar pelo verificador.
 
 ## [2026-12-22] — Widget que passa a guardar estado perde ou troca o estado na tela real
 **Contexto**: Onda 1A, `BudgetBar` com animação e vibração (fatia `componentes-visuais`).
@@ -108,7 +108,7 @@ Formato:
 **Erro**: os testes em 320 dp a 200% passavam, mas o nome da categoria ficava com ~43 dp ("M…"), porque reticências e `FittedBox` nunca estouram. Só a revisão pegou, nas duas fatias.
 **Causa raiz**: `takeException` prova que nada passou da borda, não que o texto se lê. O ícone maior tirou espaço do nome sem nenhum teste reclamar.
 **Regra**: teste de tela estreita ou fonte grande mede também a largura (ou a altura, para nome partido) do texto principal, em 320 dp a 100% e a 200%. Quando não couber, o texto secundário desce de linha (`Wrap` ou limite por largura ÷ escala); não encolher nem cortar o principal.
-**Corrigido**: `tracked_row.dart`, `category_spend_row.dart`, `coverage_pill.dart`, `transaction_tile.dart`, `budget_tiles.dart`, `apply_scope_dialog.dart`; testes em `home_cards_test.dart` e `category_badge_lists_test.dart`. Barra inferior em 320 dp a 200% fica para a 1C (`MELHORIAS.md`).
+**Corrigido**: `tracked_row.dart`, `category_spend_row.dart`, `coverage_pill.dart`, `transaction_tile.dart`, `budget_tiles.dart`, `apply_scope_dialog.dart`; testes em `home_cards_test.dart` e `category_badge_lists_test.dart`. Barra inferior em 320 dp a 200% fica para a 1C (`MELHORIAS.md`). **Voltou em 2026-12-27** (2B, card do Início e `MonthTotals`): dentro de `FittedBox` o texto nunca quebra, então `expectWholeWords` passa sempre. Aí o teste compara a altura desenhada (`getRect`) com a do layout (`getSize`) e exige um piso; o Início passou a empilhar os totais com fonte grande.
 
 ## [2026-12-22] — Toque rápido calcula a partir de um valor que já ficou velho
 **Contexto**: Onda 1B, teclado próprio do `+ Lançar` (fatia `teclado-tela`).
@@ -193,3 +193,10 @@ Formato:
 **Causa raiz**: o worker muda no meio do plano, depois de reprovações, e supus o das fatias anteriores.
 **Regra**: ler `status` e `worker` da saída de `kit fatia … --apply` antes de qualquer Agent. Não mudar o título do plano: ele é a chave do histórico.
 **Corrigido**: nada no código; o agent parado não deixou arquivos.
+
+## [2026-12-27] — Condição repetida em duas telas fica velha quando nasce um lado novo
+**Contexto**: Onda 2B, mês só com aporte (fatia `inicio-investido`).
+**Erro**: corrigi "mês vazio" no Início, mas a média dos tetos tinha a mesma condição copiada e tratava esse mês como sem uso. A revisão achou.
+**Causa raiz**: a regra "mês sem movimento" estava escrita em dois lugares, fora do `finance_core`.
+**Regra**: ao mudar uma condição de negócio, buscar os mesmos campos no app inteiro (`rg "spentCents == 0" app/lib`). Repetida, ela vira um getter no `finance_core`.
+**Corrigido**: `MonthSummary.isEmpty`, usado pelo Início e pela média dos tetos, com teste em cada um.

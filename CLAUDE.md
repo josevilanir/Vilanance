@@ -114,8 +114,10 @@ app/lib/theme                   tokens "Finanças Suíço"
 3. **Staging nunca aparece nos números** fora do wizard (R4.3).
 4. **Competência pela data da compra**, não pelo vencimento; parcela `n` cai em
    `compra + (n − 1) meses` (R1).
-5. **Nada sai do aparelho**: sem rede, sem analytics, sem fonte baixada em runtime.
-6. Conciliação e dedup só comparam a **mesma conta**. Carteira nunca concilia.
+5. **Investimento é um terceiro lado do mês (R15)**: aporte nunca soma em gasto nem
+   resgate em entrada. Quem decide é a categoria de sistema, por `sideOf`.
+6. **Nada sai do aparelho**: sem rede, sem analytics, sem fonte baixada em runtime.
+7. Conciliação e dedup só comparam a **mesma conta**. Carteira nunca concilia.
 
 ## Testes
 

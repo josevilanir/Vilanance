@@ -258,6 +258,11 @@ void main() {
           expectWholeWords(tester, inside(type, text), _fixed(text));
       reads(SavedTotals, r'R$ 12.345,67');
       reads(SavedTotals, r'R$ 133.456,78');
+      final total = inside(SavedTotals, r'R$ 133.456,78');
+      expect(
+        tester.getRect(total).height / tester.getSize(total).height,
+        greaterThan(0.8),
+      );
       reads(InvestmentTimeline, r'Aplicou R$ 12.345,67');
       reads(InvestmentTimeline, r'Resgatou R$ 2.345,67');
       reads(InvestmentTimeline, 'Setembro 2026');
