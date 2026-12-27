@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,12 +10,19 @@ abstract interface class HomeWidgetBridge {
   Future<void> publish(WidgetSummary summary);
 
   Future<void> clear();
+
+  Future<bool> takeLaunch();
+
+  Stream<void> get launches;
 }
 
 class PlatformHomeWidgetBridge implements HomeWidgetBridge {
-  const PlatformHomeWidgetBridge();
+  PlatformHomeWidgetBridge() {
+    _channel.setMethodCallHandler(_onCall);
+  }
 
   static const _channel = MethodChannel('vilanance/home_widget');
+  final _launches = StreamController<void>.broadcast();
 
   @override
   Future<void> publish(WidgetSummary summary) =>
@@ -27,6 +36,22 @@ class PlatformHomeWidgetBridge implements HomeWidgetBridge {
 
   @override
   Future<void> clear() => _channel.invokeMethod<void>('clear');
+
+  @override
+  Future<bool> takeLaunch() async =>
+      await _channel.invokeMethod<bool>('takeLaunch') ?? false;
+
+  @override
+  Stream<void> get launches => _launches.stream;
+
+  Future<void> _onCall(MethodCall call) async {
+    if (call.method == 'launch') _launches.add(null);
+  }
+
+  void dispose() {
+    _channel.setMethodCallHandler(null);
+    unawaited(_launches.close());
+  }
 }
 
 class NoHomeWidgetBridge implements HomeWidgetBridge {
@@ -37,10 +62,19 @@ class NoHomeWidgetBridge implements HomeWidgetBridge {
 
   @override
   Future<void> clear() async {}
+
+  @override
+  Future<bool> takeLaunch() async => false;
+
+  @override
+  Stream<void> get launches => const Stream.empty();
 }
 
-final homeWidgetBridgeProvider = Provider<HomeWidgetBridge>(
-  (ref) => defaultTargetPlatform == TargetPlatform.android
-      ? const PlatformHomeWidgetBridge()
-      : const NoHomeWidgetBridge(),
-);
+final homeWidgetBridgeProvider = Provider<HomeWidgetBridge>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.android) {
+    return const NoHomeWidgetBridge();
+  }
+  final bridge = PlatformHomeWidgetBridge();
+  ref.onDispose(bridge.dispose);
+  return bridge;
+});

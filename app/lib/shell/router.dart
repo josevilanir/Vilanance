@@ -10,6 +10,7 @@ import '../analysis/presentation/analysis_screen.dart';
 import '../budgets/presentation/budgets_screen.dart';
 import '../categories/presentation/categories_screen.dart';
 import '../home/presentation/home_screen.dart';
+import '../home_widget/presentation/widget_launch_listener.dart';
 import '../import_batches/presentation/history_screen.dart';
 import '../import_batches/presentation/receipt_screen.dart';
 import '../investments/presentation/investments_screen.dart';
@@ -49,7 +50,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: Routes.welcome,
-        builder: (context, state) => const OnboardingScreen(),
+        builder: (context, state) =>
+            const WidgetLaunchDiscarder(child: OnboardingScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),

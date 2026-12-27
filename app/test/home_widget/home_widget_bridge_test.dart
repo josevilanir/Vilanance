@@ -11,13 +11,23 @@ void main() {
 
   const channel = MethodChannel('vilanance/home_widget');
   final calls = <MethodCall>[];
+  Object? reply;
+
+  Future<ByteData?> fromNative(String method) =>
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            channel.name,
+            const StandardMethodCodec().encodeMethodCall(MethodCall(method)),
+            (_) {},
+          );
 
   setUp(() {
     calls.clear();
+    reply = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return null;
+          return reply;
         });
   });
 
@@ -80,6 +90,49 @@ void main() {
     expect(calls.single.arguments, isNull);
   });
 
+  test('R21.5 takeLaunch pergunta ao nativo e devolve a resposta', () async {
+    final bridge = bridgeOn(TargetPlatform.android);
+    reply = true;
+
+    expect(await bridge.takeLaunch(), isTrue);
+    expect(calls.single.method, 'takeLaunch');
+    expect(calls.single.arguments, isNull);
+
+    reply = null;
+    expect(await bridge.takeLaunch(), isFalse);
+  });
+
+  test('R21.5 launch do nativo vira aviso, sem consumir o pedido', () async {
+    final bridge = bridgeOn(TargetPlatform.android);
+    var warnings = 0;
+    final subscription = bridge.launches.listen((_) => warnings++);
+    addTearDown(subscription.cancel);
+
+    await fromNative('launch');
+    await fromNative('outro');
+    await pumpEventQueue();
+
+    expect(warnings, 1);
+    expect(calls, isEmpty);
+  });
+
+  test('R21.5 descartada a ponte, o canal fica sem ouvinte', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final container = ProviderContainer();
+    var isClosed = false;
+    container
+        .read(homeWidgetBridgeProvider)
+        .launches
+        .listen((_) {}, onDone: () => isClosed = true);
+
+    container.dispose();
+    await pumpEventQueue();
+    final answer = await fromNative('launch');
+
+    expect(isClosed, isTrue);
+    expect(answer, isNull);
+  });
+
   test('R21 no iOS nada é chamado', () async {
     final bridge = bridgeOn(TargetPlatform.iOS);
 
@@ -87,7 +140,14 @@ void main() {
       WidgetSummary(month: YearMonth(2026, 12), title: 'D', value: 'v'),
     );
     await bridge.clear();
+    var warnings = 0;
+    final subscription = bridge.launches.listen((_) => warnings++);
+    addTearDown(subscription.cancel);
+    await fromNative('launch');
+    await pumpEventQueue();
 
+    expect(await bridge.takeLaunch(), isFalse);
+    expect(warnings, 0);
     expect(calls, isEmpty);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../home_widget/presentation/widget_launch_listener.dart';
 import '../import_batches/presentation/shared_file_listener.dart';
 import '../onboarding/presentation/start_action_listener.dart';
 import '../transactions/application/transactions_list_providers.dart';
@@ -26,7 +27,9 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       body: StartActionListener(
-        child: SharedFileListener(child: navigationShell),
+        child: SharedFileListener(
+          child: WidgetLaunchListener(child: navigationShell),
+        ),
       ),
       bottomNavigationBar: isKeyboardOpen
           ? null

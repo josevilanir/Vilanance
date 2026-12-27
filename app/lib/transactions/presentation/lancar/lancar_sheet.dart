@@ -17,15 +17,33 @@ Future<void> showLancarSheet(
   BuildContext context, {
   String? categoryId,
   String? batchId,
-}) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
-  builder: (context) =>
-      LancarSheet(args: (categoryId: categoryId, batchId: batchId)),
-);
+}) async {
+  final openSheets = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(openLancarSheetsProvider).._count += 1;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: (context) =>
+          LancarSheet(args: (categoryId: categoryId, batchId: batchId)),
+    );
+  } finally {
+    openSheets._count -= 1;
+  }
+}
+
+class OpenLancarSheets {
+  int _count = 0;
+
+  bool get isAnyOpen => _count > 0;
+}
+
+final openLancarSheetsProvider = Provider((ref) => OpenLancarSheets());
 
 class LancarSheet extends ConsumerWidget {
   const LancarSheet({required this.args, super.key});
