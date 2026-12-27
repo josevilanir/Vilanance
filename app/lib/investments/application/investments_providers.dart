@@ -3,6 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/database_provider.dart';
 
-final investmentLedgerProvider = StreamProvider.autoDispose<List<LedgerEntry>>(
+final investmentLedgerProvider = StreamProvider<List<LedgerEntry>>(
   (ref) => ref.watch(transactionsRepositoryProvider).watchInvestments(),
 );

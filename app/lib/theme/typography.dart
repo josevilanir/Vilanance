@@ -33,7 +33,6 @@ TextTheme vTextTheme(Color text) {
     headlineLarge: _style(28, 34, medium, letterSpacingEm: -.01),
     // Título da barra superior.
     headlineMedium: _style(24, 32, medium, letterSpacingEm: -.01),
-    // Entradas/Saldo, título de sheet.
     headlineSmall: _style(22, 28, medium),
     titleLarge: _style(20, 24, medium),
     // Cabeçalho de seção ("Acompanhados").

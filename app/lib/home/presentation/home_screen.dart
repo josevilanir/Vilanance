@@ -7,6 +7,7 @@ import '../../transactions/presentation/lancar/lancar_sheet.dart';
 import '../application/home_providers.dart';
 import 'category_breakdown.dart';
 import 'home_card.dart';
+import 'invested_card.dart';
 import 'month_header.dart';
 import 'month_summary_section.dart';
 import 'owed_card.dart';
@@ -39,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
               MonthSummarySection(data: value, discreet: discreet),
             PendingActionCard(data: value),
             TrackedBlock(data: value, discreet: discreet),
+            InvestedCard(summary: value.summary, discreet: discreet),
             const OwedCard(),
             if (value.isEmpty)
               const _FirstEntry()

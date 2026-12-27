@@ -9,46 +9,68 @@ import '../../theme/tokens.dart';
 class MonthTotals extends StatelessWidget {
   const MonthTotals({required this.summary, required this.discreet, super.key});
 
+  static const _sideBySideMaxScale = 1.3;
+
   final MonthSummary summary;
   final bool discreet;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: MergeSemantics(
-            child: Semantics(
-              button: true,
-              child: InkWell(
-                key: const Key('home-income'),
-                onTap: () => context.push(Routes.analysisOf(LedgerSide.income)),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: _Figure(
-                    'Entradas',
-                    summary.incomeCents,
-                    c.positive,
-                    signed: true,
-                    opens: true,
-                    discreet: discreet,
-                  ),
-                ),
-              ),
+    final free = summary.freeCents;
+    final income = MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: const Key('home-income'),
+          onTap: () => context.push(Routes.analysisOf(LedgerSide.income)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: _Figure(
+              'Entradas',
+              summary.incomeCents,
+              c.positive,
+              signed: true,
+              opens: true,
+              discreet: discreet,
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _Figure(
-            'Saldo',
-            summary.balanceCents,
-            !discreet && summary.balanceCents < 0 ? c.danger : c.text,
+      ),
+    );
+    final left = _Figure(
+      'Livre no mês',
+      free,
+      !discreet && free < 0 ? c.danger : c.text,
+      discreet: discreet,
+    );
+    final isLargeText =
+        MediaQuery.textScalerOf(context).scale(1) > _sideBySideMaxScale;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isLargeText) ...[
+          income,
+          const SizedBox(height: 8),
+          left,
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: income),
+              const SizedBox(width: 12),
+              Expanded(child: left),
+            ],
+          ),
+        if (summary.hasInvestment) ...[
+          const SizedBox(height: 8),
+          _Figure(
+            'Investido',
+            summary.netInvestedCents,
+            c.text,
             discreet: discreet,
           ),
-        ),
+        ],
       ],
     );
   }

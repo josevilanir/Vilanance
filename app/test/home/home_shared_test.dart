@@ -127,7 +127,7 @@ void main() {
       top(tester, line),
       greaterThan(top(tester, find.byKey(const Key('hero-spent')))),
     );
-    expect(top(tester, line), lessThan(top(tester, find.text('Saldo'))));
+    expect(top(tester, line), lessThan(top(tester, find.text('Livre no mês'))));
     await unmountApp(tester);
   });
 

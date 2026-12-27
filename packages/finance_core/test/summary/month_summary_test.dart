@@ -67,7 +67,7 @@ void main() {
       ]);
       expect(s.spentCents, 12000);
       expect(s.incomeCents, 470000);
-      expect(s.balanceCents, 470000 - 12000);
+      expect(s.freeCents, 470000 - 12000);
     },
   );
 
@@ -259,6 +259,9 @@ void main() {
       e(25000, TransactionType.transferIn, investment: true),
     ]);
     expect(s.netInvestedCents, -25000);
+    expect(s.hasInvestment, isTrue);
+    expect(s.isEmpty, isFalse);
+    expect(summarizeMonth(oct, const []).isEmpty, isTrue);
     expect(s.freeCents, 125000);
   });
 

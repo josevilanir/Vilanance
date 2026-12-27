@@ -66,8 +66,7 @@ class HomeData {
   final bool hasShared;
 
   /// Nenhum lançamento que conte no mês.
-  bool get isEmpty =>
-      summary.spentCents == 0 && summary.incomeCents == 0 && !hasShared;
+  bool get isEmpty => summary.isEmpty && !hasShared;
 
   /// Acompanhadas que existem e não estão arquivadas.
   bool get hasTracked => tracked.lines.isNotEmpty;

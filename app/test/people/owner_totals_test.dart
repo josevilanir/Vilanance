@@ -6,6 +6,7 @@ import 'package:vilanance/analysis/application/analysis_providers.dart';
 import 'package:vilanance/budgets/application/budgets_screen_providers.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/home/application/home_providers.dart';
 import 'package:vilanance/people/data/people_repository.dart';
@@ -159,6 +160,25 @@ void main() {
       categoryId: restaurants,
     );
     await people.replaceShares('jantar', [PersonShare(ana, -9000)]);
+
+    final budgets = await load(budgetsScreenProvider);
+
+    final line = [
+      ...budgets.tracked,
+      ...budgets.untracked,
+    ].firstWhere((l) => l.category.id == restaurants);
+    expect(line.averageCents, 0);
+  });
+
+  test('R15.2 mês passado só com aporte entra na média dos tetos', () async {
+    await insertManualEntry(
+      db,
+      id: 'aporte',
+      accountId: wallet,
+      cents: 9000,
+      date: DateTime.utc(2026, 9, 5),
+      categoryId: investmentCategoryId,
+    );
 
     final budgets = await load(budgetsScreenProvider);
 

@@ -103,9 +103,7 @@ final budgetsScreenProvider = FutureProvider.autoDispose<BudgetsScreenData>((
   );
   int? average(String id) => averageSpentCents([
     for (final s in past)
-      s.summary.spentCents == 0 && s.summary.incomeCents == 0 && !s.hasShared
-          ? null
-          : s.summary.spentIn(id),
+      s.summary.isEmpty && !s.hasShared ? null : s.summary.spentIn(id),
   ]);
 
   return BudgetsScreenData(

@@ -120,10 +120,11 @@ class MonthSummary {
 
   int get netInvestedCents => investedOutCents - investedInCents;
 
-  int get freeCents => incomeCents - spentCents - netInvestedCents;
+  bool get hasInvestment => investedOutCents > 0 || investedInCents > 0;
 
-  /// R2.3: entradas − gastos.
-  int get balanceCents => incomeCents - spentCents;
+  bool get isEmpty => spentCents == 0 && incomeCents == 0 && !hasInvestment;
+
+  int get freeCents => incomeCents - spentCents - netInvestedCents;
 
   int spentIn(String categoryId) => spentByCategory[categoryId] ?? 0;
 }
