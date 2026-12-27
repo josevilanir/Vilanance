@@ -290,8 +290,10 @@ class ReceiveService {
     DateTime now,
   ) async {
     final systemIds = await _categories.systemIds();
+    final userRules = await _merchantRules.userRules();
+    final userRuleIds = {for (final r in userRules) r.id};
     final rules = [
-      ...await _merchantRules.userRules(),
+      ...userRules,
       ...toMerchantRules(systemMerchantRules, (c) => systemIds[c]!),
     ];
     // R2.1: sem cartão cadastrado, o pagamento de fatura do extrato conta
@@ -313,6 +315,8 @@ class ReceiveService {
           batchId: batchId,
           accountId: account.id,
           resolution: resolveMerchant(line.description, rules),
+          userRuleIds: userRuleIds,
+          isChecking: statement.accountKind == AccountKind.checking,
           undetailedBill:
               !hasCard &&
               statement.accountKind == AccountKind.checking &&
@@ -331,6 +335,8 @@ class ReceiveService {
     required String batchId,
     required String accountId,
     required MerchantResolution resolution,
+    required Set<String> userRuleIds,
+    required bool isChecking,
     required bool undetailedBill,
     required Map<SystemCategory, String> systemIds,
     required String hash,
@@ -352,7 +358,16 @@ class ReceiveService {
       cleanDescription: resolution.cleanName,
       amountCents: line.amountCents,
       type: type,
-      categoryId: Value(resolution.categoryId ?? systemIds[byType]),
+      categoryId: Value(
+        _ruledCategoryId(
+              line,
+              resolution,
+              isUserRule: userRuleIds.contains(resolution.categoryRuleId),
+              isChecking: isChecking,
+              systemIds: systemIds,
+            ) ??
+            systemIds[byType],
+      ),
       installmentNumber: Value(line.installment?.number),
       installmentTotal: Value(line.installment?.total),
       recordStatus: RecordStatus.staging,
@@ -361,6 +376,28 @@ class ReceiveService {
       dedupHash: Value(hash),
       createdAt: now,
     );
+  }
+
+  String? _ruledCategoryId(
+    ParsedLine line,
+    MerchantResolution resolution, {
+    required bool isUserRule,
+    required bool isChecking,
+    required Map<SystemCategory, String> systemIds,
+  }) {
+    final ruled = resolution.categoryId;
+    if (isUserRule) {
+      final isInvestmentRule =
+          ruled == systemIds[SystemCategory.investment] ||
+          ruled == systemIds[SystemCategory.investmentWithdrawal];
+      return isInvestmentRule
+          ? systemIds[investmentSide(line.type, line.amountCents)]
+          : ruled;
+    }
+    final detected = isChecking
+        ? investmentCategoryFor(line.description, line.type, line.amountCents)
+        : null;
+    return detected == null ? ruled : systemIds[detected];
   }
 
   /// R5.3/R5.4 contra os importados já confirmados da mesma conta (R5.5).
