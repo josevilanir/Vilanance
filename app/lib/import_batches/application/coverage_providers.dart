@@ -10,7 +10,7 @@ typedef AccountCoverage = ({AccountRow account, DateTime? coveredUntil});
 /// Recebimento: "Nubank Cartão: recebido até 25/10". Vem direto do banco
 /// (lotes e contas), sem observar outro provider (ver `tasks/lessons.md`).
 final accountCoverageProvider =
-    StreamProvider.autoDispose<List<AccountCoverage>>((ref) async* {
+    StreamProvider.autoDispose<List<AccountCoverage>>((ref) {
       final batches = ref.watch(importBatchesRepositoryProvider);
       final accounts = ref.watch(accountsRepositoryProvider);
       Future<List<AccountCoverage>> read() async {
@@ -21,8 +21,5 @@ final accountCoverageProvider =
         ];
       }
 
-      yield await read();
-      await for (final _ in batches.watchCoverageInputs()) {
-        yield await read();
-      }
+      return batches.watchCoverageInputs().asyncMap((_) => read());
     });

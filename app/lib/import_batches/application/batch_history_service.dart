@@ -60,12 +60,8 @@ class BatchHistoryService {
   final InTransaction _inTransaction;
 
   /// Do mais recente para o mais antigo, relido a cada mudança.
-  Stream<List<BatchHistoryItem>> watchHistory() async* {
-    yield await history();
-    await for (final _ in _batches.watchHistoryInputs()) {
-      yield await history();
-    }
-  }
+  Stream<List<BatchHistoryItem>> watchHistory() =>
+      _batches.watchHistoryInputs().asyncMap((_) => history());
 
   Future<List<BatchHistoryItem>> history() async {
     final items = <BatchHistoryItem>[];

@@ -4,6 +4,7 @@ import 'package:statement_parser/statement_parser.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../database/app_database.dart';
+import '../../database/table_changes.dart';
 
 const maxUnreadNotices = 20;
 const unreadNoticeRetention = Duration(days: 30);
@@ -92,19 +93,14 @@ class SuggestionsRepository {
     SuggestionStatus.accepted,
   )..where((s) => s.postedAt.isBiggerOrEqualValue(from.toUtc()))).get();
 
-  Stream<void> watchQueueInputs() => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {
-          _db.notificationSuggestions,
-          _db.transactions,
-          _db.importBatches,
-          _db.accounts,
-          _db.categories,
-          _db.merchantRules,
-        },
-      )
-      .watch();
+  Stream<void> watchQueueInputs() => _db.watchTables({
+    _db.notificationSuggestions,
+    _db.transactions,
+    _db.importBatches,
+    _db.accounts,
+    _db.categories,
+    _db.merchantRules,
+  });
 
   Stream<List<SuggestionRow>> watchUnread() =>
       _newestFirst(SuggestionStatus.unread).watch();

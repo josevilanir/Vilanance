@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:finance_core/finance_core.dart';
 
 import '../../database/app_database.dart';
+import '../../database/table_changes.dart';
 
 class ImportBatchesRepository {
   ImportBatchesRepository(this._db);
@@ -57,14 +58,12 @@ class ImportBatchesRepository {
 
   /// Avisa quando algo que muda a cobertura (R12) foi gravado: lotes ou
   /// contas.
-  Stream<void> watchCoverageInputs() => _db.tableUpdates(
-    TableUpdateQuery.onAllTables([_db.importBatches, _db.accounts]),
-  );
+  Stream<void> watchCoverageInputs() =>
+      _db.watchTables({_db.importBatches, _db.accounts});
 
   /// T11: avisa quando um lote ou as linhas dele mudaram.
-  Stream<void> watchHistoryInputs() => _db.tableUpdates(
-    TableUpdateQuery.onAllTables([_db.importBatches, _db.transactions]),
-  );
+  Stream<void> watchHistoryInputs() =>
+      _db.watchTables({_db.importBatches, _db.transactions});
 
   Future<List<ImportBatchRow>> history() =>
       (_db.select(_db.importBatches)..orderBy([

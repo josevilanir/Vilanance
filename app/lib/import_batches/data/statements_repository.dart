@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import '../../database/table_changes.dart';
 
 /// Fatura (§4 Statement): o total impresso que o resultado confere.
 class StatementsRepository {
@@ -33,11 +34,6 @@ class StatementsRepository {
   }
 
   /// O que muda o detalhe do cartão.
-  Stream<void> watchStatementInputs() => _db.tableUpdates(
-    TableUpdateQuery.onAllTables([
-      _db.statements,
-      _db.importBatches,
-      _db.transactions,
-    ]),
-  );
+  Stream<void> watchStatementInputs() =>
+      _db.watchTables({_db.statements, _db.importBatches, _db.transactions});
 }

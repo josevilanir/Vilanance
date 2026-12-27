@@ -29,7 +29,7 @@ class CardStatement {
 /// Faturas do cartão com lote confirmado, da mais recente para a mais antiga.
 /// Vem direto do banco (ver `tasks/lessons.md`).
 final cardStatementsProvider = StreamProvider.autoDispose
-    .family<List<CardStatement>, String>((ref, accountId) async* {
+    .family<List<CardStatement>, String>((ref, accountId) {
       final statements = ref.watch(statementsRepositoryProvider);
       final transactions = ref.watch(transactionsRepositoryProvider);
       Future<List<CardStatement>> read() async => [
@@ -44,8 +44,5 @@ final cardStatementsProvider = StreamProvider.autoDispose
           ),
       ];
 
-      yield await read();
-      await for (final _ in statements.watchStatementInputs()) {
-        yield await read();
-      }
+      return statements.watchStatementInputs().asyncMap((_) => read());
     });

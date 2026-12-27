@@ -58,12 +58,11 @@ final monthStatusServiceProvider = Provider(
 /// recalculado na volta da tela de trás, em pleno build — o Riverpod 3.3
 /// acusa `markNeedsBuild` (ver `tasks/lessons.md`).
 final monthCompletenessProvider = StreamProvider.autoDispose
-    .family<MonthCompleteness, YearMonth>((ref, month) async* {
+    .family<MonthCompleteness, YearMonth>((ref, month) {
       final service = ref.watch(monthStatusServiceProvider);
       final batches = ref.watch(importBatchesRepositoryProvider);
       final today = ref.watch(clockProvider);
-      yield await service.completeness(month, today: today());
-      await for (final _ in batches.watchCoverageInputs()) {
-        yield await service.completeness(month, today: today());
-      }
+      return batches.watchCoverageInputs().asyncMap(
+        (_) => service.completeness(month, today: today()),
+      );
     });
