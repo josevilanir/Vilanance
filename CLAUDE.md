@@ -75,6 +75,10 @@ export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 Widget do Android (R21, T16): `HomeWidget*.kt` só desenha; o resumo sai de `app/lib/home_widget/`
 pelo canal `vilanance/home_widget`. Regra nova vai para o Dart, porque o Kotlin não tem teste aqui.
 
+Sugestões do banco (R14, T17, T18): `BankNotification*.kt` só filtra e guarda numa fila cifrada; quem
+lê o texto é o `statement_parser`, e quem grava é `app/lib/notification_suggestions/`, pelo canal
+`vilanance/bank_notifications`. Os textos de aviso dos testes são sintéticos.
+
 iOS (simulador), dentro de `app/`: `flutter build ios --simulator` e depois
 `xcrun simctl install <udid> build/ios/iphonesimulator/Runner.app` (o `<udid>` sai
 de `xcrun simctl list devices`). Instalar por cima preserva o banco; desinstalar
@@ -173,8 +177,7 @@ Comandos acima e o `tasks/lessons.md`.
 **Ler da biblioteca quando chegar a hora, sem instalar** (`kit-router`):
 `architecture-decision-records` (decisão de arquitetura fora da spec),
 `accessibility` (auditar telas novas), `kotlin-patterns` e
-`kotlin-coroutines-flows` (widget e leitura de notificação nativos,
-ondas 3A/3B do `MELHORIAS.md`).
+`kotlin-coroutines-flows` (widget e leitura de notificação nativos).
 
 Instalação: `kit install <projeto> --with delivery` (evidência `pubspec.yaml` →
 `stack/flutter-dart`). A curadoria fica em `kit.json → manual` e sobrevive a um

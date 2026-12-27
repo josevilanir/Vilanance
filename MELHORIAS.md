@@ -109,8 +109,8 @@ atacar estes dois pontos:
 | **3B** | Sugestões offline pelas notificações do banco (Nubank/BB) + fila "Para revisar" com swipe | Sim (R14 + 3ª migration + Kotlin) | Grande |
 
 **Ordem de execução:** `0 → 1A → 1B → 1C → 2A → P → 2B → 3A → 3B`.
-Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). A 2B e a 3A fecharam em 2026-12-27.
-**Próxima: 3B.** A P.3 e a P.4
+Da Onda P, valeram só a P.1 e a P.2 (fechada em 2026-12-25). A 2B, a 3A e a 3B fecharam em 2026-12-27.
+**Todas as ondas previstas fecharam.** Falta a conferência final em tela. A P.3 e a P.4
 foram puladas e o lançamento está pausado (ver as decisões no início da Onda P).
 Toda a **Onda 1** entrega o maior salto visual e de usabilidade **sem nenhuma
 migration de banco**.
@@ -376,6 +376,13 @@ só a tela prova. Em claro e escuro:
   virada do mês; TalkBack no resumo e no "+".
 - [ ] "+" do widget com o app fechado, aberto, bloqueado e com o seletor de arquivo ou o
   compartilhar por cima; reabrir pelos recentes não pode abrir o `+ Lançar` de novo.
+- [ ] Sugestões do banco (T18), só no aparelho: ligar, "Configuração restrita" do Android 13+,
+  voltar com e sem a permissão, tirar a permissão depois, desligar. Fonte grande.
+- [ ] Compra real no Nubank e no BB: aviso com o app aberto, fechado e com o aparelho reiniciado;
+  repetir com o app bloqueado. Conferir valor, nome, data e conta da sugestão.
+- [ ] Para revisar (T17): sensação dos gestos, "Desfazer", seletores, confirmações, item retido,
+  claro e escuro, fonte grande e modo discreto. Card "N para revisar" no Início.
+- [ ] No iPhone: a linha "Sugestões do banco" não aparece.
 - [ ] TalkBack e VoiceOver no botão de detalhes, na folha de Vincular, nas abas, no "+", no mês, em "Entradas", nos filtros e na alça.
 
 Já visto no simulador em 2026-12-22, antes da decisão: o hero, com curva, projeção,
@@ -1028,6 +1035,43 @@ opção não aparece, e o extrato segue como entrada.
 
 **Riscos mitigados:** parser tolerante (falha = ignora, nunca grava lixo); se o
 Android matar o serviço em background, o extrato continua sendo a fonte da verdade.
+
+**Fechada em 2026-12-27**, em nove fatias: `leitor-de-avisos` (6627c39), `regras-da-sugestao`
+(a28ff7c), `escuta-nativa` (ac9e8e3), `banco-v5` (2d71100), `coleta` (ff8fe37), `aceitar-sugestao`
+(61e1eb0), `ativar-sugestoes` (5db3160), `fila-para-revisar` (2e555dd) e `fechar-3b`. Nada visto em
+tela, e o Kotlin foi provado só por compilação e revisão.
+
+Roteiro no aparelho (APK `vilanance-0.1.0-onda-3b.apk`, instalado por cima do anterior):
+1. Abrir o app e conferir que os lançamentos continuam lá (o banco passa para o schema v5).
+2. Ajustes, "Sugestões do banco": ligar e dar a permissão na tela do Android. No Android 13 ou
+   mais novo, se aparecer "Configuração restrita", liberar pelos detalhes do app e voltar.
+3. Fazer uma compra pequena no cartão e esperar o aviso do banco, com o app fechado.
+4. Abrir o app: o Início mostra "1 para revisar". Conferir nome, valor, data e conta.
+5. Deslizar para a direita, conferir no Extrato, tocar em "Desfazer" e aceitar de novo.
+6. Se não aparecer nada, olhar "Avisos que não entendi" na mesma tela dos Ajustes e copiar o texto
+   à mão, trocando nome e valor: é ele que recalibra o leitor.
+7. No fechamento, receber a fatura e conferir que a compra conciliou e conta uma vez só.
+
+Diferenças para o texto acima (a R14 da spec é a que vale):
+- Só viram sugestão compra e Pix ou transferência enviada. Pix recebido, estorno, recusada,
+  fatura e propaganda são ignorados.
+- A fila só tem sugestões do banco; os importados em "Outros" ficaram de fora.
+- Proteções novas contra contar duas vezes: "Parece já lançado" (R14.7), "Pode já estar no
+  extrato" (R14.8) e "Aguardando o recebimento" (R14.10).
+- O aviso com valor que o app não entendeu aparece em T18, só para leitura (R14.9).
+- Aceitar tem a categoria e a conta pedidas na hora quando faltam. Segurar não faz nada.
+- Fora do plano (0fa9914): cobertura, situação do mês, histórico e faturas do cartão perdiam o que
+  fosse gravado durante a primeira leitura. Corrigido, com teste.
+
+Pendências:
+- **Os textos dos avisos são sintéticos.** O leitor precisa ser recalibrado com um aviso real do
+  Nubank e um do BB. Até lá, um texto diferente cai em "Avisos que não entendi".
+- Aceitar uma sugestão, apagar o lançamento pelo Extrato e lançar à mão outra compra igual, de
+  mesmo valor e até 3 dias, pode deixar a sugestão dessa outra sem o "Parece já lançado". Fechar
+  isso pede uma coluna que ligue a sugestão ao lançamento.
+- Com a gravação da fila nativa falhando (disco cheio, Keystore fora), o aviso novo se perde sem
+  sinal. A compra chega pelo extrato.
+- Fabricante que mata o serviço em segundo plano pode atrasar ou perder avisos.
 
 ---
 

@@ -214,3 +214,24 @@ Formato:
 **Causa raiz**: a mensagem carregava o pedido, em vez de só avisar que havia um.
 **Regra**: o nativo guarda o pedido até o Dart buscá-lo (`takeLaunch`); a mensagem é só aviso, e o Dart também busca ao montar e ao retomar.
 **Corrigido**: `MainActivity.kt` e `WidgetLaunchListener`. O arquivo compartilhado com o app aberto (`shared`) ainda vai dentro da mensagem: não mexi, fora da fatia.
+
+## [2026-12-27] — Ler e só depois assinar perde a mudança do meio
+**Contexto**: Onda 3B, fila "Para revisar" (fatia `aceitar-sugestao`).
+**Erro**: `watch()` fazia `yield await read()` e só depois assinava `tableUpdates`; o que fosse gravado durante a primeira leitura não aparecia até outra mudança. A revisão achou.
+**Causa raiz**: `tableUpdates` é broadcast e não guarda evento sem ouvinte.
+**Regra**: stream relido a cada mudança assina antes da primeira leitura: `db.watchTables({…}).asyncMap((_) => read())` (`database/table_changes.dart`). O teste grava logo depois do `listen`, sem esperar a primeira leitura.
+**Corrigido**: `ReviewQueue.watch`, com teste. As outras quatro leituras com o mesmo desenho (cobertura, situação do mês, histórico e faturas do cartão) foram corrigidas junto. O teste `watched_reads_test.dart` grava em 60 instantes diferentes e parte de um banco com um recebimento: gravar num instante só, ou com o banco vazio, não reproduzia o defeito. O resumo do widget já assinava antes de ler.
+
+## [2026-12-27] — Teste de tela que passa com a proteção removida
+**Contexto**: Onda 3B, T17 (fatia `fila-para-revisar`).
+**Erro**: quatro proteções podiam ser apagadas com a suíte verde: a trava de gesto duplo, o cancelar da confirmação, a direção bloqueada do item retido e a volta do item ao desfazer.
+**Causa raiz**: o teste conferia só o resultado no banco, que uma segunda proteção também garantia.
+**Regra**: teste de tela confere também o que a pessoa vê (quantas folhas abriram, se o diálogo fechou, se apareceu aviso), e cada proteção é removida uma vez para ver o teste dela falhar.
+**Corrigido**: os quatro testes de `review_queue_screen_test.dart`.
+
+## [2026-12-27] — Drift junta streams pelo SQL, sem olhar `readsFrom`
+**Contexto**: Onda 3B, fatia `fechar-3b`, ao corrigir a lição de cima nas outras leituras.
+**Erro**: usei `customSelect('SELECT 1', readsFrom: …)` em quatro lugares. Com duas leituras abertas, a segunda recebia o stream da primeira e não avisava das próprias tabelas. A suíte completa achou; os testes da correção, que abrem uma leitura por vez, passavam.
+**Causa raiz**: a chave do cache do Drift é o SQL mais as variáveis.
+**Regra**: aviso de mudança de tabela só por `watchTables`, que põe os nomes no SQL. Teste de stream abre duas leituras ao mesmo tempo.
+**Corrigido**: as quatro leituras, com teste em `table_changes_test.dart`.
