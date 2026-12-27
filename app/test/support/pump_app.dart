@@ -8,11 +8,13 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/home_widget/data/home_widget_bridge.dart';
 import 'package:vilanance/import_batches/data/statement_file_source.dart';
+import 'package:vilanance/notification_suggestions/data/bank_notifications_bridge.dart';
 import 'package:vilanance/people/data/text_sharer.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
 import 'fake_authenticator.dart';
+import 'fake_bank_notifications_bridge.dart';
 import 'fake_home_widget_bridge.dart';
 import 'fake_statement_files.dart';
 import 'fake_text_sharer.dart';
@@ -35,6 +37,7 @@ Future<void> pumpApp(
   DeviceAuthenticator? authenticator,
   TextSharer? textSharer,
   HomeWidgetBridge? homeWidget,
+  BankNotificationsBridge? bankNotifications,
   bool onboarded = true,
   double bottomInset = 0,
   List<Override> overrides = const [],
@@ -70,6 +73,9 @@ Future<void> pumpApp(
         textSharerProvider.overrideWithValue(textSharer ?? FakeTextSharer()),
         homeWidgetBridgeProvider.overrideWithValue(
           homeWidget ?? FakeHomeWidgetBridge(),
+        ),
+        bankNotificationsBridgeProvider.overrideWithValue(
+          bankNotifications ?? FakeBankNotificationsBridge(),
         ),
         ...overrides,
       ],

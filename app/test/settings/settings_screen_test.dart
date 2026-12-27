@@ -6,10 +6,12 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/import_batches/presentation/history_screen.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/notification_suggestions/data/bank_notifications_bridge.dart';
 import 'package:vilanance/security/data/device_authenticator.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
 import '../support/fake_authenticator.dart';
+import '../support/fake_bank_notifications_bridge.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
 
@@ -24,8 +26,16 @@ void main() {
     auth = FakeAuthenticator();
   });
 
-  Future<void> open(WidgetTester tester) async {
-    await pumpApp(tester, db, authenticator: auth);
+  Future<void> open(
+    WidgetTester tester, {
+    FakeBankNotificationsBridge? bankNotifications,
+  }) async {
+    await pumpApp(
+      tester,
+      db,
+      authenticator: auth,
+      bankNotifications: bankNotifications,
+    );
     await tester.tap(find.text('Ajustes').last);
     await settle(tester);
   }
@@ -157,6 +167,34 @@ void main() {
       findsOneWidget,
     );
     expect(await AccountsRepository(db).active(), hasLength(1));
+    await unmountApp(tester);
+  });
+
+  testWidgets('R13.6 apagar tudo desliga as sugestões e esvazia a fila', (
+    tester,
+  ) async {
+    final notifications = FakeBankNotificationsBridge(enabled: true);
+    await open(tester, bankNotifications: notifications);
+    notifications.queue.add(
+      QueuedNotice(
+        id: 'n1',
+        key: 'k1',
+        package: 'com.nu.production',
+        title: 'Compra aprovada',
+        text: r'Compra de R$ 10,00 APROVADA em CAFE',
+        postedAt: testToday,
+      ),
+    );
+
+    await tapVisible(tester, find.text('Apagar todos os dados'));
+    await tester.tap(find.text('Continuar'));
+    await settle(tester);
+    await tester.tap(find.text('Apagar tudo'));
+    await settle(tester);
+
+    expect(notifications.enabled, isFalse);
+    expect(notifications.queue, isEmpty);
+    expect(await db.select(db.notificationSuggestions).get(), isEmpty);
     await unmountApp(tester);
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'home_widget/presentation/widget_publisher.dart';
+import 'notification_suggestions/presentation/suggestion_collector.dart';
 import 'security/presentation/lock_gate.dart';
 import 'shell/router.dart';
 import 'theme/app_theme.dart';
@@ -18,8 +19,9 @@ class VilananceApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     routerConfig: ref.watch(routerProvider),
     // T00 por cima de todas as rotas, inclusive as em tela cheia.
-    builder: (context, child) =>
-        WidgetPublisher(child: LockGate(child: child!)),
+    builder: (context, child) => WidgetPublisher(
+      child: SuggestionCollector(child: LockGate(child: child!)),
+    ),
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
     locale: _ptBr,

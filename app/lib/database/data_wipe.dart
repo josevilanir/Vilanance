@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../notification_suggestions/application/suggestion_intake.dart';
 import 'app_database.dart';
 import 'database_provider.dart';
 import 'seed.dart';
@@ -18,5 +19,6 @@ Future<void> wipeAllData(AppDatabase db) => db.transaction(() async {
 
 final wipeAllDataProvider = Provider<Future<void> Function()>((ref) {
   final db = ref.watch(appDatabaseProvider);
-  return () => wipeAllData(db);
+  final intake = ref.watch(suggestionIntakeProvider);
+  return () => intake.eraseWith(() => wipeAllData(db));
 });
