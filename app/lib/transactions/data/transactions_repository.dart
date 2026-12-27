@@ -217,6 +217,19 @@ class TransactionsRepository {
           ))
           .get();
 
+  Future<List<TransactionRow>> confirmedOrManualBetween(
+    DateTime from,
+    DateTime to,
+  ) =>
+      (_db.select(_db.transactions)..where(
+            (t) =>
+                (t.recordStatus.equalsValue(RecordStatus.confirmed) |
+                    t.origin.equalsValue(TransactionOrigin.manual)) &
+                t.purchaseDate.isBiggerOrEqualValue(from) &
+                t.purchaseDate.isSmallerOrEqualValue(to),
+          ))
+          .get();
+
   /// T08: o que entrou numa fatura (importados confirmados).
   Future<List<TransactionRow>> confirmedInStatement(String statementId) =>
       (_db.select(_db.transactions)..where(

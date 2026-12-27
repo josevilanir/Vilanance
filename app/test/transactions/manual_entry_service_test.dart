@@ -159,6 +159,21 @@ void main() {
     expect(await db.select(db.installmentGroups).get(), isEmpty);
   });
 
+  test('R9.3 lembra a última conta, salvo quando o rascunho pede', () async {
+    await service.save(
+      ManualEntryDraft(
+        amountCents: 100,
+        categoryId: cat[SystemCategory.leisure],
+        accountId: card,
+        date: today,
+        rememberAccount: false,
+      ),
+    );
+    expect((await SettingsRepository(db).get()).lastManualAccountId, isNull);
+    await service.save(draft());
+    expect((await SettingsRepository(db).get()).lastManualAccountId, card);
+  });
+
   test('R9.8 descrição com regra sugere a categoria', () async {
     expect(
       await service.suggestCategory('Uber'),

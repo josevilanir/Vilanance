@@ -88,6 +88,24 @@ class SuggestionsRepository {
   Future<List<SuggestionRow>> pending() =>
       _newestFirst(SuggestionStatus.pending).get();
 
+  Future<List<SuggestionRow>> acceptedSince(DateTime from) => (_newestFirst(
+    SuggestionStatus.accepted,
+  )..where((s) => s.postedAt.isBiggerOrEqualValue(from.toUtc()))).get();
+
+  Stream<void> watchQueueInputs() => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.notificationSuggestions,
+          _db.transactions,
+          _db.importBatches,
+          _db.accounts,
+          _db.categories,
+          _db.merchantRules,
+        },
+      )
+      .watch();
+
   Stream<List<SuggestionRow>> watchUnread() =>
       _newestFirst(SuggestionStatus.unread).watch();
 

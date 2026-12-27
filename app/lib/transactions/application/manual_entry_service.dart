@@ -15,6 +15,9 @@ import '../../people/data/people_repository.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/transactions_repository.dart';
 
+typedef MerchantReader =
+    ({String cleanName, String? categoryId}) Function(String description);
+
 /// O que a pessoa preencheu no + Lançar (T06).
 @immutable
 class ManualEntryDraft {
@@ -30,6 +33,7 @@ class ManualEntryDraft {
     this.ownTransfer = false,
     this.batchId,
     this.shares = const [],
+    this.rememberAccount = true,
   });
 
   /// Valor digitado, sempre positivo: o sinal sai de [income].
@@ -51,6 +55,8 @@ class ManualEntryDraft {
 
   /// R19.1: de quem é parte do valor total digitado, em módulo.
   final List<PersonShare> shares;
+
+  final bool rememberAccount;
 
   /// R10.9: a parte que é sua, a que entra no teto.
   int get ownAmountCents =>
@@ -222,9 +228,11 @@ class ManualEntryService {
       for (final MapEntry(:key, :value) in sharesOfRow.entries) {
         if (value.isNotEmpty) await _people.replaceShares(key, value);
       }
-      await _settings.update(
-        AppSettingsCompanion(lastManualAccountId: Value(account.id)),
-      );
+      if (draft.rememberAccount) {
+        await _settings.update(
+          AppSettingsCompanion(lastManualAccountId: Value(account.id)),
+        );
+      }
       final month = await _monthStatus.completeness(
         YearMonth.of(purchase),
         today: now,
@@ -242,19 +250,27 @@ class ManualEntryService {
   /// R9.8: a categoria que as regras dão para [description], se alguma der.
   Future<String?> suggestCategory(String description) async {
     if (description.trim().isEmpty) return null;
+    return (await merchantReader())(description).categoryId;
+  }
+
+  Future<MerchantReader> merchantReader() async {
     final systemIds = await _categories.systemIds();
     final rules = [
       ...await _merchantRules.userRules(),
       ...toMerchantRules(systemMerchantRules, (c) => systemIds[c]!),
     ];
-    final suggested = resolveMerchant(description, rules).categoryId;
-    final isUsable = (await _categories.all()).any(
-      (c) =>
-          c.id == suggested &&
-          !c.archived &&
-          c.nature == CategoryNature.expense,
-    );
-    return isUsable ? suggested : null;
+    final usable = {
+      for (final c in await _categories.all())
+        if (!c.archived && c.nature == CategoryNature.expense) c.id,
+    };
+    return (String description) {
+      final resolved = resolveMerchant(description, rules);
+      final categoryId = resolved.categoryId;
+      return (
+        cleanName: resolved.cleanName,
+        categoryId: usable.contains(categoryId) ? categoryId : null,
+      );
+    };
   }
 
   /// R9.9: descrições já usadas.
