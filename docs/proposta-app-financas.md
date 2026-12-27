@@ -381,8 +381,8 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R13.1** Biometria (ou PIN do aparelho) ao abrir.
 - **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
 - **R13.3** Conteúdo oculto fora do app, por sistema. **Android:** `FLAG_SECURE`, que esconde o conteúdo nos apps recentes e bloqueia capturas. **iOS:** uma cobertura sobre a janela (`PrivacyCover`) esconde o conteúdo no seletor de apps; o sistema não permite bloquear a captura de tela, então ela continua possível.
-- **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia.
-- **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado. Vale também para a meta, o anel, o guardado e o card de investimentos (R15), inclusive para leitor de tela.
+- **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia. Fora do banco cifrado fica só o resumo do widget da tela inicial, enquanto houver um (R21.2).
+- **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado. Vale também para a meta, o anel, o guardado e o card de investimentos (R15), inclusive para leitor de tela, e para o widget da tela inicial (R21.3).
 - **R13.6** Apagar todos os dados, com confirmação dupla.
 
 ### 5.14 Ritmo do mês
@@ -417,6 +417,16 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R15.4** **Guardado (estimado)** é o investido líquido acumulado até o mês mostrado, inclusive. Pode ficar negativo (resgate de dinheiro guardado antes do app). O app não vê o rendimento dentro da corretora, e a tela diz isso.
 - **R15.5** **Reconhecimento ao receber um arquivo:** só na conta corrente e só nos tipos compra, entrada e transferência; o texto do banco diz que é investimento e o sinal decide entre as duas categorias (saída = aporte, entrada = resgate). Ordem: regra da pessoa (R7.3), investimento, regra de sistema, tipo. Compra no cartão, Pix a uma pessoa, rendimento da conta, IOF, tarifa e estorno não viram investimento.
 - **R15.6** Investimento não tem partes de outras pessoas (R19): o lançamento de investimento não aceita pessoa, e trocar para Investimento um lançamento com pessoa é recusado com o motivo. No "+ Lançar", com Investimento escolhido, "De quem é" some e a marcação não é gravada, mas volta se a pessoa trocar de categoria; em "Todos" (R7.2), o manual conciliado que tem pessoa fica como está.
+
+### 5.17 Widget na tela inicial
+
+Só no Android. É um resumo que se vê sem abrir o app, e um atalho para lançar.
+
+- **R21.1** Mostra o **gasto acompanhado do mês corrente** sobre a **soma dos tetos**, os mesmos números do bloco Acompanhados do Início (R10.4), e nunca o mês escolhido no seletor. A barra é o gasto sobre os tetos, com as faixas de R10.5 e cheia no máximo em 100%. Sem teto, mostra só o gasto, sem barra; sem categoria acompanhada, convida a escolher.
+- **R21.2** O widget nunca abre o banco. O app grava para ele, na área privada do próprio app e fora do banco cifrado, só o mês, o nome do mês, o texto do valor, a porcentagem e a faixa. O resumo só existe com um widget na tela: sem nenhum, é apagado. Também é apagado ao apagar todos os dados (R13.6) e enquanto o onboarding (T01) não foi feito. O app atualiza o resumo quando os números mudam, mesmo com a tela bloqueada: o que está no widget fica visível a quem vê a tela inicial.
+- **R21.3** No modo discreto (R13.5) o resumo leva só `R$ ••••`, sem porcentagem nem faixa, e o número real não fica gravado para o widget. Ligar ou desligar o modo atualiza o widget na hora.
+- **R21.4** Virado o mês sem o app ter sido aberto, o widget não mostra o mês velho: pede para abrir o Vilanance. A troca pode levar algumas horas depois da virada.
+- **R21.5** O **"+"** abre o T06 depois do T00 (R13.1), uma vez só por toque; se a autenticação falhar, o pedido continua valendo. Sem onboarding, abre o T01 e o pedido é descartado. Com o T06 já aberto, não abre outro nem apaga o que foi digitado. Tocar no resto do widget só abre o app. O widget não vai para a tela de bloqueio do aparelho.
 
 ---
 
@@ -476,6 +486,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate
 | T13 | Análise por Categorias e Limites | Tela empilhada | Início |
 | T14 | Investimentos (meta em anel) | Tela empilhada | T07; Início |
 | T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07 |
+| T16 | Widget | Widget na tela inicial (só Android) | Lista de widgets do sistema |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
 ### Navegação principal
@@ -496,6 +507,9 @@ flowchart TD
 
     Share([Share sheet do Android ou do iOS]) --> T00
     T00 -.->|arquivo recebido| T05
+
+    Widget([T16 Widget]) --> T00
+    T00 -.->|+ do widget| T06
 
     NAV{{Barra inferior: 3 abas}}
     T02 --> NAV
@@ -541,7 +555,7 @@ Formato: **Objetivo · Como se chega · O que mostra · O que o usuário pode fa
 
 **Objetivo:** impedir acesso sem autenticação.
 
-**Como se chega:** ao abrir o app; ao voltar do segundo plano após o tempo configurado; antes de processar um arquivo do share sheet.
+**Como se chega:** ao abrir o app; ao voltar do segundo plano após o tempo configurado; antes de processar um arquivo do share sheet; antes de abrir o T06 pedido pelo "+" do widget (R21.5).
 
 **O que mostra:** nome do app e o prompt de biometria. Nenhum dado financeiro.
 
@@ -549,7 +563,7 @@ Formato: **Objetivo · Como se chega · O que mostra · O que o usuário pode fa
 
 **Regras:** R13.1–R13.3.
 
-**Para onde vai:** T01 (primeira vez), T05 (veio do share sheet) ou a última tela.
+**Para onde vai:** T01 (primeira vez), T05 (veio do share sheet), T06 (veio do "+" do widget) ou a última tela.
 
 ---
 
@@ -721,7 +735,7 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 
 **Objetivo:** registrar um gasto acompanhado em **5 segundos**.
 
-**Como se chega:** botão "+" acima da barra inferior (nas 3 abas); "+" numa linha do bloco Acompanhados (categoria já preenchida).
+**Como se chega:** botão "+" acima da barra inferior (nas 3 abas); "+" numa linha do bloco Acompanhados (categoria já preenchida); "+" do widget (T16), depois do T00.
 
 **O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber; com o celular deitado ou fonte muito grande, rola a folha inteira):
 1. **Gasto | Entrada** no topo, com o fechar.
@@ -868,6 +882,32 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 
 ---
 
+### T16 — Widget
+
+**Objetivo:** ver quanto já foi gasto do que se quer controlar e lançar sem procurar o app.
+
+**Como se chega:** lista de widgets do Android; a prévia mostra valores de exemplo, nunca os da pessoa.
+
+**O que mostra** (uma linha de altura, largura redimensionável, claro ou escuro conforme o sistema):
+- O nome do mês corrente.
+- O gasto acompanhado sobre a soma dos tetos ("R$ 812,40 de R$ 1.350,00") e a barra na cor da faixa (R10.5).
+- O botão **"+"**, à direita.
+
+**Ações:** tocar no "+" → T00 e depois T06; tocar no resto → abre o app.
+
+**Regras:** R10.4, R10.5, R13.1, R13.5, R21.
+
+**Estados:**
+- Recém-colocado, sem resumo ou com o mês virado (R21.4): "Abra o Vilanance para atualizar", sem número e sem barra. O "+" continua funcionando.
+- Sem teto: só o gasto, sem barra. Sem categoria acompanhada: convite para escolher.
+- Modo discreto (R21.3): `R$ ••••`, sem barra.
+
+O leitor de tela ouve o mês, o valor e a situação da barra; o "+" é anunciado à parte.
+
+**Para onde vai:** T00.
+
+---
+
 ## 9. Fluxos ponta a ponta
 
 ### F01 — Um mês típico ⭐
@@ -924,10 +964,10 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **C
 | v0.2 | App no iOS, só no iPhone do dono (arquivos, Face ID e cobertura da tela; sem App Store) |
 | v0.2 | Leitura de PDF (fatura BB, fatura Nubank), incluindo PDF com senha |
 | v0.2 | Projeção de parcelas importadas e comprometimento futuro |
+| v0.2 | Widget na tela inicial do Android, com o gasto acompanhado do mês e o "+" para lançar (R21, T16) |
 | v0.2 | Lembrete opcional no fechamento da fatura ("Sua fatura do Nubank fechou. Receber agora?") |
 | v0.3 | Radar de assinaturas e aumento silencioso de preço |
 | v0.3 | Detecção automática de transferências entre contas próprias |
-| v0.3 | Widget de tela inicial do Android para "+ Lançar" |
 | v0.4 | Divisão de contas (modo casal / grupos) |
 | v0.4 | Fechamento mensal ("Wrapped") |
 | Futuro | Backend com sync, IA para formatos desconhecidos |

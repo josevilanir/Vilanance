@@ -24,18 +24,24 @@ class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var pendingPick: MethodChannel.Result? = null
     private var initialShared: Uri? = null
+    private var homeWidget: HomeWidgetChannel? = null
+    private var pendingLaunch = false
     private val io = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // R13.3: conteúdo oculto em apps recentes e fora de capturas de tela.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        if (savedInstanceState == null) initialShared = sharedUri(intent)
+        if (savedInstanceState == null) {
+            initialShared = sharedUri(intent)
+            pendingLaunch = isNewEntry(intent)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         TextShare(this).attach(flutterEngine.dartExecutor.binaryMessenger)
+        homeWidget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger, ::takeLaunch)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -50,6 +56,11 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (isNewEntry(intent)) {
+            pendingLaunch = true
+            homeWidget?.launch()
+            return
+        }
         val uri = sharedUri(intent) ?: return
         read(
             uri,
@@ -101,6 +112,16 @@ class MainActivity : FlutterFragmentActivity() {
         }
         read(uri, onFile = result::success, onError = { code, message -> result.error(code, message, null) })
     }
+
+    private fun takeLaunch(): Boolean {
+        val launch = pendingLaunch
+        pendingLaunch = false
+        return launch
+    }
+
+    private fun isNewEntry(intent: Intent?): Boolean =
+        intent?.action == HomeWidget.ACTION_NEW_ENTRY &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     /** Lê fora da UI thread e responde nela, com limite de tamanho. */
     private fun read(

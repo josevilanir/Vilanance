@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_widget_label">Gasto do mês</string>
+    <string name="home_widget_description">Gasto acompanhado do mês e atalho para lançar</string>
+    <string name="home_widget_stale">Abra o Vilanance para atualizar</string>
+    <string name="home_widget_add">Lançar um gasto</string>
+    <string name="home_widget_within">%1$d%% dos tetos, dentro</string>
+    <string name="home_widget_attention">%1$d%% dos tetos, atenção</string>
+    <string name="home_widget_exceeded">tetos estourados</string>
+    <string name="home_widget_example_title">Dezembro</string>
+    <string name="home_widget_example_value">R$ 812,40 de R$ 1.350,00</string>
+</resources>

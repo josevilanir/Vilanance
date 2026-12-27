@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_widget_surface">#171B1A</color>
+    <color name="home_widget_divider">#242A28</color>
+    <color name="home_widget_text">#EDF1EF</color>
+    <color name="home_widget_text_variant">#A4ADA9</color>
+    <color name="home_widget_primary">#8AB0A7</color>
+    <color name="home_widget_on_primary">#04201A</color>
+    <color name="home_widget_track">#262D2B</color>
+    <color name="home_widget_warning">#E0A63F</color>
+    <color name="home_widget_danger">#E5675E</color>
+</resources>
