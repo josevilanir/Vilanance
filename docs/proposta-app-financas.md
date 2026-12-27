@@ -196,6 +196,19 @@ Como antes:
 | percentual, valorCentavos | — |
 | vigenteDesde, vigenteAté | R10.6 |
 
+### Sugestão (`NotificationSuggestion`)
+| Campo | Descrição |
+|---|---|
+| id, chaveDoAviso | A chave do aviso no Android mais o horário dele, única (R14.4) |
+| pacote, impressãoDigital, horário | O app do banco, o resumo cifrado de pacote e texto, e quando o aviso chegou |
+| situação | `pendente`, `aceita`, `descartada` ou `não entendida` |
+| valorCentavos, estabelecimento, tipo, parcelas | O que o app leu do aviso; o valor é o total, positivo |
+| contaEscolhida, categoriaEscolhida | Só o que a pessoa escolheu antes de aceitar |
+| textoOriginal | Só nas não entendidas (R14.9) |
+| criadaEm | — |
+
+A sugestão não é um lançamento: fica em tabela própria, fora de todos os números (R14.2).
+
 ### Configurações (`Settings`)
 Biometria, tempo para bloquear, modo discreto, onboarding concluído, renda de referência, meta mensal de investimento (R15.3), última conta usada no "+ Lançar".
 
@@ -381,7 +394,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R13.1** Biometria (ou PIN do aparelho) ao abrir.
 - **R13.2** Rebloqueio após 30 s em segundo plano; configurável.
 - **R13.3** Conteúdo oculto fora do app, por sistema. **Android:** `FLAG_SECURE`, que esconde o conteúdo nos apps recentes e bloqueia capturas. **iOS:** uma cobertura sobre a janela (`PrivacyCover`) esconde o conteúdo no seletor de apps; o sistema não permite bloquear a captura de tela, então ela continua possível.
-- **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia. Fora do banco cifrado fica só o resumo do widget da tela inicial, enquanto houver um (R21.2).
+- **R13.4** Dados criptografados no aparelho; nada enviado a servidor. Nada sai do aparelho sem a pessoa mandar: o resumo de uma pessoa (R19.9) e qualquer exportação só saem por ação dela, com prévia. Fora do banco cifrado ficam só o resumo do widget da tela inicial, enquanto houver um (R21.2), e a fila de avisos do banco, que é cifrada com uma chave do próprio aparelho e guarda o aviso só até o app abrir, no máximo 200 avisos e 30 dias (R14).
 - **R13.5** Modo discreto: valores ocultos (`R$ ••••`), estado lembrado. Vale também para a meta, o anel, o guardado e o card de investimentos (R15), inclusive para leitor de tela, e para o widget da tela inicial (R21.3).
 - **R13.6** Apagar todos os dados, com confirmação dupla.
 
@@ -427,6 +440,23 @@ Só no Android. É um resumo que se vê sem abrir o app, e um atalho para lança
 - **R21.3** No modo discreto (R13.5) o resumo leva só `R$ ••••`, sem porcentagem nem faixa, e o número real não fica gravado para o widget. Ligar ou desligar o modo atualiza o widget na hora.
 - **R21.4** Virado o mês sem o app ter sido aberto, o widget não mostra o mês velho: pede para abrir o Vilanance. A troca pode levar algumas horas depois da virada.
 - **R21.5** O **"+"** abre o T06 depois do T00 (R13.1), uma vez só por toque; se a autenticação falhar, o pedido continua valendo. Sem onboarding, abre o T01 e o pedido é descartado. Com o T06 já aberto, não abre outro nem apaga o que foi digitado. Tocar no resto do widget só abre o app. O widget não vai para a tela de bloqueio do aparelho.
+
+### 5.18 Sugestões pelas notificações do banco
+
+Só no Android. O app do banco avisa uma compra, o Vilanance lê o aviso no próprio aparelho e o mostra como **sugestão**, que a pessoa aceita ou descarta. O extrato continua sendo a fonte da verdade: aviso perdido chega por ele.
+
+- **R14.1** Só são lidos os avisos do Nubank (`com.nu.production`) e do Banco do Brasil (`br.com.bb.android`). Os demais são descartados sem gravar, assim como o aviso sem `R$`, para nunca guardar código de verificação. Viram sugestão a compra no crédito, a compra no débito e o Pix ou transferência enviada. Pix recebido, estorno, compra recusada, fatura e propaganda são ignorados: chegam pelo extrato. No Nubank, compra sem "débito" no texto é no crédito; no BB, compra sem tipo fica sem tipo.
+- **R14.2** A sugestão não entra em soma, teto nem gráfico até ser aceita.
+- **R14.3** A sugestão aceita vira um **lançamento manual normal** e concilia por R11. A conta sai do banco e do tipo: se só uma conta ativa serve, é usada; se nenhuma ou várias servem, a pessoa escolhe ao aceitar. No Pix, o manual leva o nome da categoria (R9.3) e o favorecido vai para a observação, para nunca sair no resumo de cobrança (R19.9).
+- **R14.4** O mesmo aviso entra uma vez só: a chave é a do aviso no Android mais o horário dele. De reserva, o mesmo texto do mesmo app em até 5 minutos é repetido, qualquer que seja a situação da sugestão. Duas compras iguais nesse intervalo podem virar uma só; a outra chega pelo extrato.
+- **R14.5** A categoria é sugerida pelas regras de estabelecimento (R7), calculada na hora de mostrar. Sem categoria, aceitar abre o seletor; fechar o seletor não aceita nada.
+- **R14.6** Vem **desligado**. Ligar mostra antes uma tela que explica o que é lido, o que é guardado e que nada sai do aparelho, e só então pede a permissão do Android. Ligado = opção do app e permissão do Android. Aviso anterior à ativação é ignorado. Desligar apaga a fila de avisos ainda não lidos; as sugestões já na lista ficam.
+- **R14.7** Sugestão com um lançamento igual já existente (mesma conta e valor, até 3 dias de diferença, um para um) mostra **"Parece já lançado"** e pede confirmação para aceitar. Na parcelada, o total é comparado com a primeira parcela vezes o número delas.
+- **R14.8** O extrato vence. A sugestão com data mais de 3 dias antes do fim da cobertura da conta (R12.1) sai da fila, porque aceita ela não conciliaria mais. Nos 3 últimos dias cobertos ela fica, com o aviso **"Pode já estar no extrato"** e confirmação, porque a compra pode vir só no arquivo seguinte (R11.3). Desfazer o recebimento a devolve.
+- **R14.9** O aviso com valor que o app não entendeu não some calado (R4.5): o texto fica no banco cifrado (os últimos 20, por até 30 dias) e aparece no T18, só para leitura. Dos avisos entendidos o texto não é guardado.
+- **R14.10** Como a conciliação roda uma vez por lote (R11.1), a sugestão da conta de um lote em staging, com data até o fim do período dele, fica **retida** ("Aguardando o recebimento") e não pode ser aceita até o lote ser confirmado ou descartado.
+
+As regras R14.7, R14.8 e R14.10 valem de novo na hora de aceitar, com a conta que a pessoa acabou de escolher.
 
 ---
 
@@ -487,6 +517,8 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate
 | T14 | Investimentos (meta em anel) | Tela empilhada | T07; Início |
 | T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07 |
 | T16 | Widget | Widget na tela inicial (só Android) | Lista de widgets do sistema |
+| T17 | Para revisar | Tela empilhada (só Android) | Início |
+| T18 | Sugestões do banco | Tela empilhada (só Android) | T07 |
 | D01 | Diálogo "Aplicar para outros" | Diálogo | T04, Recebimento |
 
 ### Navegação principal
@@ -524,6 +556,7 @@ flowchart TD
     T13 -->|Ver no Extrato| T03
     T02 -->|Card de investimentos| T14[T14 Investimentos]
     T14 --> T04
+    T02 -->|N para revisar| T17[T17 Para revisar]
     T03 --> T04[T04 Detalhe]
     T04 --> D01[D01 Aplicar para outros]
 
@@ -540,6 +573,7 @@ flowchart TD
     T07 --> T14
     T07 --> T15[T15 Pessoas]
     T15 --> T04
+    T07 --> T18[T18 Sugestões do banco]
     T08 -->|Importar extrato| T05
 ```
 
@@ -597,7 +631,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
    - Curva do ritmo do mês e projeção (R20).
    - Chip `vs mês anterior`: liga e desliga a curva do mês anterior (R20.7).
    - Variação do total vs mês anterior, em texto (só entre meses completos).
-3. **Ação pendente**, um card só: o lote em staging ("Continuar recebimento") vem antes da conta por fechar, que mostra o período que falta (R12.3) e o botão **Receber** (abre T05). Faltando mais de uma conta, mostra a primeira e "e mais N", que abre T05 com a cobertura de todas.
+3. **Ação pendente**, um card só, nesta ordem: o lote em staging ("Continuar recebimento"); depois as sugestões na fila ("N para revisar", que abre T17, só no Android, R14); depois a conta por fechar, que mostra o período que falta (R12.3) e o botão **Receber** (abre T05). Faltando mais de uma conta, mostra a primeira e "e mais N", que abre T05 com a cobertura de todas.
 4. **Acompanhados:**
    - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
    - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
@@ -608,9 +642,9 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 7. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
 8. **Por conta:** quanto saiu de cada conta, sem os aportes (R15.2); é o bloco que mostra os vários bancos num lugar só.
 
-**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; card de investimentos → T14; "+" numa linha → T06 com a categoria; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
+**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; card de investimentos → T14; "+" numa linha → T06 com a categoria; "N para revisar" → T17; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
 
-**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R15, R19.2, R19.3, R20.
+**Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R14, R15, R19.2, R19.3, R20.
 
 **Estados:**
 - Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."
@@ -757,7 +791,7 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 
 ### T07 — Ajustes
 
-Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência; Investimentos, T14; Pessoas, T15) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
+Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11; Sugestões do banco, T18, só Android) · **Categorias e regras** (Categorias, T09; Regras, T10) · **Controle do mês** (Tetos e acompanhamento, T12, com a renda de referência; Investimentos, T14; Pessoas, T15) · **Segurança** · **Dados** (backup, apagar tudo) · **Sobre**.
 
 ---
 
@@ -908,6 +942,40 @@ O leitor de tela ouve o mês, o valor e a situação da barra; o "+" é anunciad
 
 ---
 
+### T17 — Para revisar
+
+**Objetivo:** decidir em poucos gestos o que os avisos do banco sugeriram.
+
+**Como se chega:** card de ação pendente do Início ("N para revisar"). Só no Android.
+
+**O que mostra:** a lista das sugestões pendentes, cada uma com o estabelecimento ou favorecido, o valor, a data, a conta, a categoria sugerida (R14.5) e, na parcelada, o número de parcelas. Quando vale, o aviso "Parece já lançado" (R14.7), "Pode já estar no extrato" (R14.8) ou "Aguardando o recebimento" (R14.10).
+
+**Ações:** deslizar para a direita aceita (R14.3); deslizar para a esquerda descarta; as duas com **"Desfazer"** por 5 s. Tocar abre o seletor de categoria, e a escolha fica gravada na sugestão. Sem categoria ou conta, aceitar abre o seletor. O leitor de tela tem ações equivalentes aos gestos.
+
+**Regras:** R13.5, R14.2 a R14.5, R14.7, R14.8, R14.10.
+
+**Estados:** fila vazia; item retido, que não desliza para aceitar; modo discreto, com os valores ocultos.
+
+**Para onde vai:** T02.
+
+---
+
+### T18 — Sugestões do banco
+
+**Objetivo:** explicar o recurso e ligar ou desligar com clareza.
+
+**Como se chega:** T07, grupo Seus bancos. Só no Android; no iPhone a linha não existe.
+
+**O que mostra:** o que é lido (os avisos do Nubank e do BB), o que é guardado, que nada sai do aparelho; a chave de ligar e a situação ("Falta a permissão" quando a opção foi ligada sem a permissão do Android); os avisos não entendidos, só para leitura (R14.9), escondidos no modo discreto.
+
+**Ações:** ligar, que abre a permissão do sistema; desligar. Em app instalado fora da loja, o Android 13 ou mais novo pode barrar a permissão como "Configuração restrita": a tela explica o caminho (informações do app, três pontos, permitir) e abre as informações do app.
+
+**Regras:** R13.4, R13.5, R14.1, R14.6, R14.9.
+
+**Para onde vai:** T07.
+
+---
+
 ## 9. Fluxos ponta a ponta
 
 ### F01 — Um mês típico ⭐
@@ -965,6 +1033,7 @@ O leitor de tela ouve o mês, o valor e a situação da barra; o "+" é anunciad
 | v0.2 | Leitura de PDF (fatura BB, fatura Nubank), incluindo PDF com senha |
 | v0.2 | Projeção de parcelas importadas e comprometimento futuro |
 | v0.2 | Widget na tela inicial do Android, com o gasto acompanhado do mês e o "+" para lançar (R21, T16) |
+| v0.2 | Sugestões pelas notificações do Nubank e do BB no Android, na fila "Para revisar" (R14, T17, T18) |
 | v0.2 | Lembrete opcional no fechamento da fatura ("Sua fatura do Nubank fechou. Receber agora?") |
 | v0.3 | Radar de assinaturas e aumento silencioso de preço |
 | v0.3 | Detecção automática de transferências entre contas próprias |
