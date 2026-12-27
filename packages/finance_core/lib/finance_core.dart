@@ -31,6 +31,7 @@ export 'src/reconciliation/reconcile.dart';
 export 'src/reconciliation/reconciliation_models.dart';
 export 'src/shares/shareable_description.dart';
 export 'src/shares/shares.dart';
+export 'src/suggestions/suggestion_rules.dart';
 export 'src/summary/category_shares.dart';
 export 'src/summary/investments.dart';
 export 'src/summary/month_summary.dart';
