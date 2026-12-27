@@ -11,6 +11,7 @@ import 'package:vilanance/app.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/people/application/people_providers.dart';
 import 'package:vilanance/people/data/people_repository.dart';
@@ -70,6 +71,25 @@ void main() {
 
   Future<void> openDetails(WidgetTester tester) =>
       tapAndSettle(tester, detailsPill);
+
+  Future<void> pickInvestment(WidgetTester tester) async {
+    await tapVisible(tester, find.byKey(const Key('category-more')));
+    final option = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.text('Investimento'),
+    );
+    await tester.scrollUntilVisible(
+      option,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tapVisible(tester, option);
+  }
 
   Future<void> closeDetails(WidgetTester tester) =>
       tapVisible(tester, find.text('Pronto'));
@@ -207,6 +227,90 @@ void main() {
       await unmountApp(tester);
     },
   );
+
+  testWidgets('R15.6 com Investimento escolhido "De quem é" não aparece', (
+    tester,
+  ) async {
+    await start(tester);
+    await typeAmount(tester, '5000');
+    await pickInvestment(tester);
+    await openDetails(tester);
+
+    expect(field, findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 trocar para Investimento tira a marcação feita', (
+    tester,
+  ) async {
+    await start(tester);
+    await typeAmount(tester, '5000');
+    await tapAndSettle(tester, lazer);
+    await markWhole(tester, ana);
+
+    await pickInvestment(tester);
+
+    expect(find.bySemanticsLabel('Adicionar detalhes'), findsOneWidget);
+    await tapAndSettle(tester, save);
+    expect((await rows()).single.categoryId, investmentCategoryId);
+    expect((await rows()).single.othersCents, 0);
+    expect(await sharesOfRows(), [<String, int>{}]);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 voltar de Investimento traz a marcação de volta', (
+    tester,
+  ) async {
+    await start(tester);
+    await typeAmount(tester, '5000');
+    await tapAndSettle(tester, lazer);
+    await markWhole(tester, ana);
+    await pickInvestment(tester);
+
+    await tapAndSettle(tester, lazer);
+
+    expect(find.bySemanticsLabel('Detalhes preenchidos'), findsOneWidget);
+    await tapAndSettle(tester, save);
+    expect(await sharesOfRows(), [
+      {ana: -5000},
+    ]);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 R9.8 com pessoa marcada a descrição não sugere '
+      'Investimento', (tester) async {
+    await db
+        .into(db.merchantRules)
+        .insert(
+          MerchantRulesCompanion.insert(
+            id: 'r',
+            pattern: 'reserva',
+            matchType: RuleMatchType.contains,
+            categoryId: const Value(investmentCategoryId),
+            origin: RuleOrigin.user,
+            createdAt: DateTime.utc(2026),
+          ),
+        );
+    await start(tester);
+    await typeAmount(tester, '5000');
+    await markWhole(tester, ana);
+
+    await openDetails(tester);
+    await tester.enterText(
+      find.byKey(const Key('lancar-description')),
+      'Reserva',
+    );
+    await settle(tester);
+    expect(field, findsOneWidget);
+    await closeDetails(tester);
+    await tapAndSettle(tester, lazer);
+    await tapAndSettle(tester, save);
+
+    expect(await sharesOfRows(), [
+      {ana: -5000},
+    ]);
+    await unmountApp(tester);
+  });
 
   testWidgets('R19.3 passar por Entrada limpa a marcação', (tester) async {
     await start(tester);

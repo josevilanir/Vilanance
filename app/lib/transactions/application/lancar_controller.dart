@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/database_provider.dart';
 import '../../people/application/owner_choice.dart';
+import '../data/transactions_repository.dart';
 import 'lancar_form.dart';
 import 'manual_entry_service.dart';
 
@@ -82,7 +83,9 @@ class LancarController extends Notifier<LancarForm> {
     if (!ref.mounted || state.categoryTouched || state.description != text) {
       return;
     }
-    state = suggested == null
+    final dropsOwner =
+        isInvestmentCategory(suggested) && state.owner is! OwnerMine;
+    state = suggested == null || dropsOwner
         ? state.copyWith(clearCategory: true)
         : state.copyWith(categoryId: suggested);
   }
@@ -105,7 +108,7 @@ class LancarController extends Notifier<LancarForm> {
         income: state.income,
         ownTransfer: state.ownTransfer,
         batchId: args.batchId,
-        shares: state.owner.sharesFor(state.amountCents),
+        shares: state.effectiveOwner.sharesFor(state.amountCents),
       ),
     );
     if (result is ManualEntryRejected && ref.mounted) {

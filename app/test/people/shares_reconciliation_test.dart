@@ -6,6 +6,7 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/import_batches/application/batch_confirmation_service.dart';
 import 'package:vilanance/import_batches/application/batch_history_service.dart';
 import 'package:vilanance/import_batches/application/batch_reconciliation_service.dart';
@@ -78,6 +79,7 @@ void main() {
     List<PersonShare> shares = const [],
     int installments = 1,
     String? description,
+    String? categoryId,
   }) async {
     final saved =
         await container
@@ -85,7 +87,7 @@ void main() {
                 .save(
                   ManualEntryDraft(
                     amountCents: cents,
-                    categoryId: restaurants,
+                    categoryId: categoryId ?? restaurants,
                     accountId: card,
                     date: date,
                     description: description,
@@ -274,6 +276,110 @@ void main() {
 
       expect(await sharesByPerson(db, magalu), {ana: -6000, bia: -3000});
       expect(await owedNow(db), {ana: 6000, bia: 3000});
+    });
+  });
+
+  group('R15.6 a categoria final decide as partes', () {
+    Future<void> recognizedAsInvestment(String id) =>
+        (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+          const TransactionsCompanion(categoryId: Value(investmentCategoryId)),
+        );
+
+    test('R15.6 R19.6 manual dividido vence o importado reconhecido como '
+        'investimento', () async {
+      await launch(8000, barDay, shares: [PersonShare(ana, 4000)]);
+      final batchId = await reconciled(barFile);
+      final bar = await imported(batchId, 'PAG*BARDOZE');
+      await recognizedAsInvestment(bar);
+      final summary = await confirmation.summary(batchId);
+
+      await confirmation.confirm(batchId);
+
+      expect((await row(bar)).categoryId, restaurants);
+      expect(await sharesByPerson(db, bar), {ana: -4000});
+      expect(await owedNow(db), {ana: 4000});
+      expect(summary.fileSpentCents, 4000);
+      expect(await batchOwnerSpent(batchId), 4000);
+    });
+
+    test('R15.6 manual em investimento tira a marcação feita no '
+        'importado', () async {
+      await launch(8000, barDay, categoryId: investmentCategoryId);
+      final batchId = await reconciled(barFile);
+      final bar = await imported(batchId, 'PAG*BARDOZE');
+      await reconciliation.setPairDeclined(bar, declined: true);
+      await people.assign(bar, [PersonShare(bia, -2000)]);
+      await (db.update(db.transactions)..where((t) => t.id.equals(bar))).write(
+        const TransactionsCompanion(sharesOneOff: Value(true)),
+      );
+      await reconciliation.setPairDeclined(bar, declined: false);
+      final summary = await confirmation.summary(batchId);
+
+      await confirmation.confirm(batchId);
+
+      expect((await row(bar)).categoryId, investmentCategoryId);
+      expect((await row(bar)).othersCents, 0);
+      expect((await row(bar)).sharesOneOff, isFalse);
+      expect(await sharesByPerson(db, bar), isEmpty);
+      expect(await owedNow(db), isEmpty);
+      expect(summary.fileSpentCents, 0);
+      expect(await batchOwnerSpent(batchId), 0);
+    });
+
+    test(
+      'R15.6 R19.5 parcela reconhecida como investimento não herda',
+      () async {
+        final first = await reconciled(
+          cardCsv(['2026-10-12,Loja Sofa - Parcela 1/3,100.00']),
+        );
+        await confirmation.confirm(first);
+        final one = (await repo.byBatch(first)).single.id;
+        await people.assign(one, [PersonShare(ana, -5000)], andNext: true);
+        final second = await reconciled(
+          cardCsv([
+            '2026-11-12,Loja Sofa - Parcela 2/3,100.00',
+          ], name: 'fatura-2.csv'),
+        );
+        final two = (await repo.byBatch(second)).single.id;
+        await recognizedAsInvestment(two);
+        final summary = await confirmation.summary(second);
+
+        await confirmation.confirm(second);
+
+        expect(summary.inheritedShares, isEmpty);
+        expect(await sharesByPerson(db, two), isEmpty);
+        expect((await row(two)).othersCents, 0);
+      },
+    );
+  });
+
+  group('R15.6 "Todos" com manual conciliado que tem pessoa', () {
+    test('R15.6 R7.2 passa, e separar devolve o manual como era', () async {
+      final manual = (await launch(
+        8000,
+        barDay,
+        shares: [PersonShare(ana, 4000)],
+      )).single;
+      final batchId = await reconciled(barFile);
+      final bar = await imported(batchId, 'PAG*BARDOZE');
+      await confirmation.confirm(batchId);
+      await people.assign(bar, const []);
+
+      await transactions.recategorize(
+        bar,
+        scope: ApplyScope.all,
+        newCategoryId: investmentCategoryId,
+      );
+
+      expect((await row(bar)).categoryId, investmentCategoryId);
+      expect((await row(manual)).categoryId, restaurants);
+
+      await transactions.separate(bar);
+
+      expect((await row(manual)).categoryId, restaurants);
+      expect(await sharesByPerson(db, manual), {ana: -4000});
+      expect((await row(manual)).othersCents, -4000);
+      expect(await sharesByPerson(db, bar), isEmpty);
     });
   });
 

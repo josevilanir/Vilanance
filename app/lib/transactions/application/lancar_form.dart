@@ -2,6 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../people/application/owner_choice.dart';
+import '../data/transactions_repository.dart';
 
 @immutable
 class LancarForm {
@@ -42,17 +43,24 @@ class LancarForm {
       note.trim().isNotEmpty ||
       installments > 1 ||
       ownTransfer ||
-      owner is! OwnerMine;
+      effectiveOwner is! OwnerMine;
+
+  OwnerChoice get effectiveOwner =>
+      isInvestmentCategory(categoryId) ? const OwnerMine() : owner;
 
   bool get ownerFits =>
       amountCents == 0 ||
-      owner.sharesFor(amountCents).length == owner.personIds.length;
+      effectiveOwner.sharesFor(amountCents).length ==
+          effectiveOwner.personIds.length;
+
+  bool get takesOwner =>
+      !income && !ownTransfer && !isInvestmentCategory(categoryId);
 
   bool get showsOwnerProblem => ownerRefused && !ownerFits;
 
   int get budgetImpactCents {
     if (ownTransfer) return 0;
-    final shares = owner.sharesFor(amountCents);
+    final shares = effectiveOwner.sharesFor(amountCents);
     if (installments < 2) return amountCents - _sum(shares);
     final parts = [
       for (final p in splitIntoInstallments(amountCents, installments))

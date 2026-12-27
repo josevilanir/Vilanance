@@ -5,7 +5,9 @@ import '../../transactions/data/transactions_repository.dart';
 
 /// R19.3: transferência própria e pagamento de fatura não guardam partes.
 bool canHoldShares(TransactionRow row) =>
-    !row.ownTransfer && row.type != TransactionType.billPayment;
+    !row.ownTransfer &&
+    row.type != TransactionType.billPayment &&
+    !isInvestmentCategory(row.categoryId);
 
 /// R19.6: as partes que o importado herda dos manuais que absorveu.
 List<PersonShare> carriedShares(

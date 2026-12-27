@@ -116,6 +116,11 @@ class _Plan {
   late final Set<String> excludedIds = {for (final r in staged.excluded) r.id};
   late final Set<String> addedIds = {for (final r in staged.addedManuals) r.id};
 
+  String finalCategoryId(TransactionRow imported) =>
+      acceptedByImported[imported.id]?.manual.categoryId ??
+      imported.categoryId ??
+      categoryFallback(imported.type);
+
   /// A linha como ficará depois de confirmar, ou nula se for apagada.
   TransactionRow? after(TransactionRow r) {
     if (excludedIds.contains(r.id)) return null;
@@ -124,8 +129,7 @@ class _Plan {
     }
     if (r.batchId == staged.batch.id) {
       final merged = acceptedByImported[r.id];
-      final categoryId =
-          merged?.manual.categoryId ?? r.categoryId ?? categoryFallback(r.type);
+      final categoryId = finalCategoryId(r);
       final shares = newShares[r.id];
       return r.copyWith(
         recordStatus: RecordStatus.confirmed,
@@ -330,7 +334,16 @@ class BatchConfirmationService {
     final result = <String, List<PersonShare>>{};
     for (final p in plan.staged.accepted) {
       final imported = p.imported;
-      if (!canHoldShares(imported)) continue;
+      final settled = imported.copyWith(
+        categoryId: Value(plan.finalCategoryId(imported)),
+      );
+      if (!canHoldShares(settled)) {
+        if (isInvestmentCategory(settled.categoryId)) {
+          result[imported.id] = const [];
+          plan.carriedOneOff[imported.id] = false;
+        }
+        continue;
+      }
       final manuals = [p.manual, ...?plan.superseded[imported.id]];
       final carried = carriedShares(
         manuals,
@@ -341,7 +354,7 @@ class BatchConfirmationService {
       if (carried.isNotEmpty) {
         result[imported.id] = carried;
         plan.carriedOneOff[imported.id] = isOneOff;
-      } else if (isOneOff && _takesShares(imported)) {
+      } else if (isOneOff && _takesShares(settled)) {
         plan.carriedOneOff[imported.id] = true;
       }
     }

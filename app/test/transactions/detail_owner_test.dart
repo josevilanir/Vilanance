@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/people/application/people_service.dart';
 import 'package:vilanance/people/data/people_repository.dart';
@@ -205,6 +206,113 @@ void main() {
     expect(await sharesByPerson(db, 'm'), isEmpty);
     expect((await rowById('m')).othersCents, 0);
     expect(find.text('Sua'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  Future<void> categorize(String id, String categoryId) =>
+      (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(categoryId: Value(categoryId)),
+      );
+
+  Future<void> pickInvestment(WidgetTester tester) async {
+    final list = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      inSheet('Investimento'),
+      200,
+      scrollable: list.first,
+    );
+    await tap(tester, inSheet('Investimento'));
+  }
+
+  testWidgets('R15.6 aporte não oferece "De quem é"', (tester) async {
+    await insert('m');
+    await categorize('m', investmentCategoryId);
+    await openDetail(tester);
+
+    expect(find.text('Investimento'), findsOneWidget);
+    expect(ownerRow(), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 resgate não oferece "De quem veio"', (tester) async {
+    await insert('m', cents: 10000, type: TransactionType.income);
+    await categorize('m', investmentWithdrawalCategoryId);
+    await openDetail(tester);
+
+    expect(find.text('Resgate de investimento'), findsOneWidget);
+    expect(ownerRow('De quem veio'), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 mudar para Investimento com pessoa diz o motivo e não '
+      'altera nada', (tester) async {
+    await insert('m');
+    await people.replaceShares('m', [PersonShare(ana, -10000)]);
+    await openDetail(tester);
+
+    await tap(tester, find.text('Categoria'));
+    await pickInvestment(tester);
+
+    expect(
+      find.text('Tire a pessoa antes de mudar para Investimento.'),
+      findsOneWidget,
+    );
+    expect((await rowById('m')).categoryId, isNull);
+    expect(await sharesByPerson(db, 'm'), {ana: -10000});
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 R7.2 "Todos" com uma pessoa em outro lançamento diz o '
+      'motivo', (tester) async {
+    await insert('m', date: DateTime.utc(2026, 10, 13));
+    await insert('n');
+    await people.replaceShares('n', [PersonShare(ana, -10000)]);
+    await pushDetail(tester, 'm');
+
+    await tap(tester, find.text('Categoria'));
+    await pickInvestment(tester);
+    await tap(tester, find.text('Todos'));
+    await tap(tester, find.text('Aplicar'));
+
+    expect(
+      find.text(
+        'Algum dos lançamentos tem pessoa. '
+        'Tire a pessoa antes de mudar para Investimento.',
+      ),
+      findsOneWidget,
+    );
+    expect((await rowById('m')).categoryId, isNull);
+    expect((await rowById('n')).categoryId, isNull);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 trocar em massa no Extrato diz o motivo e mantém a '
+      'seleção', (tester) async {
+    await insert('m');
+    await insert('n', description: 'Cinema Sol');
+    await people.replaceShares('n', [PersonShare(ana, -10000)]);
+    await pumpApp(tester, db);
+    await tap(tester, find.text('Extrato').last);
+    await tester.longPress(find.text('Padaria Sol'));
+    await settle(tester);
+    await tap(tester, find.text('Cinema Sol'));
+
+    await tap(tester, find.byTooltip('Trocar categoria'));
+    await pickInvestment(tester);
+
+    expect(
+      find.text(
+        'Algum dos lançamentos tem pessoa. '
+        'Tire a pessoa antes de mudar para Investimento.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('2 selecionados'), findsOneWidget);
+    expect((await rowById('m')).categoryId, isNull);
+    expect((await rowById('n')).categoryId, isNull);
     await unmountApp(tester);
   });
 

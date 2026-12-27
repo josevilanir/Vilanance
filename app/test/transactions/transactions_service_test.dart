@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/import_batches/application/batch_history_service.dart';
 import 'package:vilanance/people/data/people_repository.dart';
 import 'package:vilanance/transactions/application/transactions_service.dart';
@@ -270,6 +271,97 @@ void main() {
     expect((await find('b'))!.categoryId, lazer);
     expect((await find('a'))!.ownTransfer, isTrue);
     expect((await find('b'))!.ownTransfer, isFalse);
+  });
+
+  group('R15.6 trocar para investimento um lançamento com pessoa', () {
+    late PeopleRepository people;
+    late String ana;
+    late String? before;
+
+    setUp(() async {
+      people = PeopleRepository(db);
+      ana = await people.create(name: 'Ana', now: today);
+      await insert('a');
+      await insert('b');
+      await people.replaceShares('b', [PersonShare(ana, -3000)]);
+      before = (await find('a'))!.categoryId;
+    });
+
+    final refused = throwsA(isA<SharedInvestmentException>());
+
+    Future<void> expectUntouched() async {
+      for (final id in ['a', 'b']) {
+        expect((await find(id))!.categoryId, before, reason: id);
+        expect((await find(id))!.cleanDescription, 'Cinema', reason: id);
+      }
+      expect(await sharesByPerson(db, 'b'), {ana: -3000});
+      expect(await db.select(db.merchantRules).get(), isEmpty);
+    }
+
+    test('R15.6 em massa, um com pessoa recusa todos', () async {
+      await expectLater(
+        service.changeCategory({'a', 'b'}, investmentCategoryId),
+        refused,
+      );
+      await expectUntouched();
+    });
+
+    for (final scope in [ApplyScope.onlyThis, ApplyScope.thisAndFuture]) {
+      test('R15.6 ${scope.name} no lançamento com pessoa recusa', () async {
+        await expectLater(
+          service.recategorize(
+            'b',
+            scope: scope,
+            newCategoryId: investmentCategoryId,
+          ),
+          refused,
+        );
+        await expectUntouched();
+      });
+    }
+
+    test('R15.6 R7.2 "Todos" recusa por um alcançado com pessoa', () async {
+      await expectLater(
+        service.recategorize(
+          'a',
+          scope: ApplyScope.all,
+          newCategoryId: investmentCategoryId,
+          newDescription: 'Nu Reserva',
+        ),
+        refused,
+      );
+      await expectUntouched();
+    });
+
+    test('R15.6 entrada de uma pessoa não vira resgate', () async {
+      await insert('pix', amountCents: 5000, type: TransactionType.transferIn);
+      await people.replaceShares('pix', [PersonShare(ana, 5000)]);
+
+      await expectLater(
+        service.changeCategory({'pix'}, investmentWithdrawalCategoryId),
+        refused,
+      );
+      expect((await find('pix'))!.categoryId, isNull);
+    });
+
+    test('R15.6 sem pessoa a troca acontece', () async {
+      await service.changeCategory({'a'}, investmentCategoryId);
+
+      expect((await find('a'))!.categoryId, investmentCategoryId);
+    });
+
+    test('R15.6 desfazer a transferência não devolve a pessoa a um '
+        'investimento', () async {
+      final change = (await service.setOwnTransfer('b', value: true))!;
+      await service.changeCategory({'b'}, investmentCategoryId);
+
+      await service.undoOwnTransfer(change);
+
+      expect((await find('b'))!.ownTransfer, isFalse);
+      expect((await find('b'))!.categoryId, investmentCategoryId);
+      expect(await sharesByPerson(db, 'b'), isEmpty);
+      expect((await find('b'))!.othersCents, 0);
+    });
   });
 
   group('T04 só manual aberto muda valor, data e conta', () {

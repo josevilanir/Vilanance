@@ -49,6 +49,13 @@ class OwnTransferChange {
   final List<TransactionShareRow> shares;
 }
 
+class SharedInvestmentException implements Exception {
+  const SharedInvestmentException();
+
+  @override
+  String toString() => 'SharedInvestmentException';
+}
+
 /// Edições de lançamentos confirmados (T03, T04). Toda regra de integridade
 /// fica aqui, não na tela: R11 (nada conta duas vezes, manual nunca é
 /// perdido) e o que só manual aberto pode mudar.
@@ -79,10 +86,41 @@ class TransactionsService {
 
   /// T03 seleção múltipla: trocar a categoria.
   Future<void> changeCategory(Set<String> ids, String categoryId) =>
-      _transactions.updateMany(
-        ids,
-        TransactionsCompanion(categoryId: Value(categoryId)),
-      );
+      _inTransaction(() async {
+        await _refuseSharedInvestment(ids, categoryId);
+        await _transactions.updateMany(
+          ids,
+          TransactionsCompanion(categoryId: Value(categoryId)),
+        );
+      });
+
+  Future<void> _refuseSharedInvestment(
+    Set<String> ids,
+    String? categoryId,
+  ) async {
+    if (!isInvestmentCategory(categoryId)) return;
+    if ((await _people.sharesOf(ids)).isNotEmpty) {
+      throw const SharedInvestmentException();
+    }
+  }
+
+  Future<Set<String>> _leavingKeptManuals(
+    String targetId,
+    Set<String> ids,
+    String? categoryId,
+  ) async {
+    if (!isInvestmentCategory(categoryId)) return ids;
+    final shared = {
+      for (final s in await _people.sharesOf(ids)) s.transactionId,
+    };
+    final kept = {
+      for (final row in await _transactions.byIds(shared))
+        if (row.id != targetId &&
+            row.reconciliationStatus == ReconciliationStatus.reconciled)
+          row.id,
+    };
+    return ids.difference(kept);
+  }
 
   /// T03 seleção múltipla: "Entre contas" (R2.2) sai das somas e das partes (R19.3).
   Future<void> markOwnTransfer(Set<String> ids) => _inTransaction(() async {
@@ -136,6 +174,7 @@ class TransactionsService {
           id,
           const TransactionsCompanion(ownTransfer: Value(false)),
         );
+        if (isInvestmentCategory(row.categoryId)) return;
         await _people.restoreShares(change.shares);
       });
 
@@ -170,8 +209,14 @@ class TransactionsService {
       newCleanName: newName,
       newCategoryId: newCategoryId,
     );
-    await _transactions.updateMany(
+    final ids = await _leavingKeptManuals(
+      id,
       plan.transactionIds,
+      newCategoryId,
+    );
+    await _refuseSharedInvestment(ids, newCategoryId);
+    await _transactions.updateMany(
+      ids,
       TransactionsCompanion(
         cleanDescription: Value.absentIfNull(newName),
         categoryId: Value.absentIfNull(newCategoryId),

@@ -7,6 +7,7 @@ import '../../../theme/choice_sheet.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transactions_list_providers.dart';
 import '../../application/transactions_service.dart';
+import '../investment_refusal.dart';
 import '../undo_snack_bar.dart';
 
 /// T03 em seleção múltipla: trocar categoria, marcar entre contas, excluir.
@@ -56,7 +57,16 @@ class SelectionAppBar extends ConsumerWidget implements PreferredSizeWidget {
       );
       final categoryId = picked?.value;
       if (categoryId == null) return;
-      await service.changeCategory(targetIds, categoryId);
+      try {
+        await service.changeCategory(targetIds, categoryId);
+      } on SharedInvestmentException {
+        showInvestmentRefusal(
+          messenger,
+          categoryName: categories.firstWhere((x) => x.id == categoryId).name,
+          isMany: targetIds.length > 1,
+        );
+        return;
+      }
       selection.clear();
     }
 

@@ -126,8 +126,13 @@ class ManualEntryService {
     if (draft.income && draft.installments > 1) {
       throw ArgumentError('Entrada não é parcelada (R9.7)');
     }
-    if (draft.shares.isNotEmpty && (draft.income || draft.ownTransfer)) {
-      throw ArgumentError('Só gasto tem partes de outras pessoas (R19.3)');
+    if (draft.shares.isNotEmpty &&
+        (draft.income ||
+            draft.ownTransfer ||
+            isInvestmentCategory(draft.categoryId))) {
+      throw ArgumentError(
+        'Só gasto tem partes de outras pessoas (R19.3, R15.6)',
+      );
     }
 
     final account = await _accounts.byId(draft.accountId);

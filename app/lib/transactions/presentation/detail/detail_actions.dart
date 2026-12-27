@@ -9,6 +9,7 @@ import '../../../theme/input_dialogs.dart';
 import '../../../theme/money_input.dart';
 import '../../application/detail_providers.dart';
 import '../../application/transactions_service.dart';
+import '../investment_refusal.dart';
 import '../undo_snack_bar.dart';
 import 'apply_scope_dialog.dart';
 
@@ -76,12 +77,17 @@ class DetailActions {
         newDescription: newDescription,
         newCategoryId: newCategoryId,
       );
-      await service.recategorize(
-        id,
-        scope: ApplyScope.onlyThis,
-        newDescription: newDescription,
-        newCategoryId: newCategoryId,
-      );
+      try {
+        await service.recategorize(
+          id,
+          scope: ApplyScope.onlyThis,
+          newDescription: newDescription,
+          newCategoryId: newCategoryId,
+        );
+      } on SharedInvestmentException {
+        _refuseInvestment(messenger, newCategoryId, isMany: false);
+        return;
+      }
       if (!messenger.mounted) return;
       showUndoSnackBar(
         messenger,
@@ -103,13 +109,31 @@ class DetailActions {
       to: detail.categories.where((c) => c.id == newCategoryId).firstOrNull,
     );
     if (scope == null) return;
-    await service.recategorize(
-      id,
-      scope: scope,
-      newDescription: newDescription,
-      newCategoryId: newCategoryId,
-    );
+    try {
+      await service.recategorize(
+        id,
+        scope: scope,
+        newDescription: newDescription,
+        newCategoryId: newCategoryId,
+      );
+    } on SharedInvestmentException {
+      _refuseInvestment(
+        messenger,
+        newCategoryId,
+        isMany: scope != ApplyScope.onlyThis,
+      );
+    }
   }
+
+  void _refuseInvestment(
+    ScaffoldMessengerState messenger,
+    String? categoryId, {
+    required bool isMany,
+  }) => showInvestmentRefusal(
+    messenger,
+    categoryName: detail.categories.firstWhere((c) => c.id == categoryId).name,
+    isMany: isMany,
+  );
 
   Future<void> editNote() async {
     final note = await showTextInputDialog(

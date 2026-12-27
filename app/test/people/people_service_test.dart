@@ -6,6 +6,7 @@ import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
+import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/people/application/people_providers.dart';
 import 'package:vilanance/people/application/people_service.dart';
 import 'package:vilanance/transactions/application/manual_entry_service.dart';
@@ -120,6 +121,66 @@ void main() {
     }
     fail('devia ter recusado');
   }
+
+  group('R15.6 investimento não tem pessoa', () {
+    test('R15.6 marcar pessoa num aporte é recusado', () async {
+      await purchase('aporte', 9000);
+      await transactions.changeCategory({'aporte'}, investmentCategoryId);
+
+      expect(
+        await refusal(
+          () => service.assign('aporte', [PersonShare(ana, -9000)]),
+        ),
+        ShareRefusal.investment,
+      );
+      expect(await sharesByPerson(db, 'aporte'), isEmpty);
+    });
+
+    test('R15.6 ligar pessoa a um resgate é recusado', () async {
+      await insertManualEntry(
+        db,
+        id: 'resgate',
+        accountId: wallet,
+        cents: 9000,
+        income: true,
+        date: DateTime.utc(2026, 10, 5),
+        categoryId: investmentWithdrawalCategoryId,
+      );
+
+      expect(
+        await refusal(() => service.linkPayment('resgate', ana)),
+        ShareRefusal.investment,
+      );
+      expect(await sharesByPerson(db, 'resgate'), isEmpty);
+    });
+
+    test('R15.6 "esta e as próximas" pula a parcela em investimento', () async {
+      final ids = await installments();
+      await transactions.changeCategory({ids[1]}, investmentCategoryId);
+
+      await service.assign(ids[0], [PersonShare(ana, -3000)], andNext: true);
+
+      expect(await sharesByPerson(db, ids[1]), isEmpty);
+      expect(await sharesByPerson(db, ids[2]), {ana: -3000});
+    });
+
+    test('R15.6 "+ Lançar" com partes em investimento não grava', () async {
+      final save = container
+          .read(manualEntryServiceProvider)
+          .save(
+            ManualEntryDraft(
+              amountCents: 9000,
+              categoryId: investmentCategoryId,
+              accountId: card,
+              date: DateTime.utc(2026, 10, 5),
+              shares: [PersonShare(ana, 9000)],
+            ),
+          );
+
+      await expectLater(save, throwsArgumentError);
+      expect(await db.select(db.transactions).get(), isEmpty);
+    });
+  });
 
   group('R19.1 marcar de quem é a compra', () {
     test('R19.1 marcar inteira tira a compra do gasto do dono', () async {

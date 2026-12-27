@@ -20,6 +20,7 @@ enum ShareRefusal {
   notRefund,
   reconciled,
   invalidSplit,
+  investment,
 }
 
 class ShareRefusedException implements Exception {
@@ -269,6 +270,9 @@ class PeopleService {
     }
     if (row.type == TransactionType.billPayment) {
       throw const ShareRefusedException(ShareRefusal.billPayment);
+    }
+    if (isInvestmentCategory(row.categoryId)) {
+      throw const ShareRefusedException(ShareRefusal.investment);
     }
     if (row.reconciliationStatus == ReconciliationStatus.reconciled) {
       throw const ShareRefusedException(ShareRefusal.reconciled);

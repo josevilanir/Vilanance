@@ -364,10 +364,12 @@ LedgerEntry toLedgerEntry(TransactionRow r) => LedgerEntry(
   merchant: r.cleanDescription,
   ownTransfer: r.ownTransfer,
   othersCents: r.othersCents,
-  isInvestment:
-      r.categoryId == investmentCategoryId ||
-      r.categoryId == investmentWithdrawalCategoryId,
+  isInvestment: isInvestmentCategory(r.categoryId),
 );
+
+bool isInvestmentCategory(String? categoryId) =>
+    categoryId == investmentCategoryId ||
+    categoryId == investmentWithdrawalCategoryId;
 
 ManualEntry toManualEntry(TransactionRow r) => ManualEntry(
   id: r.id,

@@ -12,6 +12,7 @@ import '../../theme/category_badge.dart';
 import '../../theme/tokens.dart';
 import '../../transactions/application/transactions_service.dart';
 import '../../transactions/presentation/detail/apply_scope_dialog.dart';
+import '../../transactions/presentation/investment_refusal.dart';
 import '../application/batch_reconciliation_service.dart';
 import 'review_owner_chip.dart';
 
@@ -143,6 +144,8 @@ class ReviewTile extends ConsumerWidget {
       return;
     }
     final service = ref.read(transactionsServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final target = categories.firstWhere((c) => c.id == picked.value);
     final affected = await service.countSameMerchant(row.id);
     if (!context.mounted) return;
     final scope = await showApplyScopeDialog(
@@ -150,14 +153,22 @@ class ReviewTile extends ConsumerWidget {
       merchant: row.cleanDescription,
       affected: affected,
       from: current,
-      to: categories.firstWhere((c) => c.id == picked.value),
+      to: target,
     );
     if (scope == null) return;
-    await service.recategorize(
-      row.id,
-      scope: scope,
-      newCategoryId: picked.value,
-    );
+    try {
+      await service.recategorize(
+        row.id,
+        scope: scope,
+        newCategoryId: picked.value,
+      );
+    } on SharedInvestmentException {
+      showInvestmentRefusal(
+        messenger,
+        categoryName: target.name,
+        isMany: scope != ApplyScope.onlyThis,
+      );
+    }
   }
 }
 

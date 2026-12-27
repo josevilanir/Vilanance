@@ -416,7 +416,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R15.3** A **meta** é mensal e única. Não há histórico: vale a atual em qualquer mês mostrado. O progresso é o investido líquido do mês sobre a meta, de 0 a 100%: líquido negativo é 0, acima da meta é 100%, e sem meta não há progresso. Guardar e resgatar o mesmo valor no mês não cumpre a meta.
 - **R15.4** **Guardado (estimado)** é o investido líquido acumulado até o mês mostrado, inclusive. Pode ficar negativo (resgate de dinheiro guardado antes do app). O app não vê o rendimento dentro da corretora, e a tela diz isso.
 - **R15.5** **Reconhecimento ao receber um arquivo:** só na conta corrente e só nos tipos compra, entrada e transferência; o texto do banco diz que é investimento e o sinal decide entre as duas categorias (saída = aporte, entrada = resgate). Ordem: regra da pessoa (R7.3), investimento, regra de sistema, tipo. Compra no cartão, Pix a uma pessoa, rendimento da conta, IOF, tarifa e estorno não viram investimento.
-- **R15.6** Investimento não tem partes de outras pessoas (R19): o lançamento de investimento não aceita pessoa, e trocar para Investimento um lançamento com pessoa é recusado com o motivo.
+- **R15.6** Investimento não tem partes de outras pessoas (R19): o lançamento de investimento não aceita pessoa, e trocar para Investimento um lançamento com pessoa é recusado com o motivo. No "+ Lançar", com Investimento escolhido, "De quem é" some e a marcação não é gravada, mas volta se a pessoa trocar de categoria; em "Todos" (R7.2), o manual conciliado que tem pessoa fica como está.
 
 ---
 

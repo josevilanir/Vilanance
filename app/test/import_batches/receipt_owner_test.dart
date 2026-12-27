@@ -145,6 +145,28 @@ void main() {
     await tap(tester, inSheet(name));
   }
 
+  Future<void> makeInvestment(WidgetTester tester, String description) async {
+    await tap(
+      tester,
+      find.descendant(
+        of: tile(description),
+        matching: find.byType(ActionChip).first,
+      ),
+    );
+    await tester.scrollUntilVisible(
+      inSheet('Investimento'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tap(tester, inSheet('Investimento'));
+    await tap(tester, find.text('Aplicar'));
+  }
+
   Future<void> answerScope(WidgetTester tester, String option) async {
     await tap(tester, find.text(option));
     await tap(tester, find.text('Aplicar'));
@@ -182,6 +204,36 @@ void main() {
     await choose(tester, 'iFood', 'Ana');
     expect(await sharesOf('Ifd*Ifood'), {ana: -4590});
     expect(chipText('iFood', 'De Ana'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 T05 mudar para Investimento com pessoa diz o motivo', (
+    tester,
+  ) async {
+    await reach(tester, simpleFile);
+    await choose(tester, 'Padaria Sao Jose', 'Ana');
+    final before = (await imported('Padaria Sao Jose')).categoryId;
+
+    await makeInvestment(tester, 'Padaria Sao Jose');
+
+    expect(
+      find.textContaining('Tire a pessoa antes de mudar para Investimento.'),
+      findsOneWidget,
+    );
+    expect((await imported('Padaria Sao Jose')).categoryId, before);
+    expect(await sharesOf('Padaria Sao Jose'), {ana: -1840});
+    await unmountApp(tester);
+  });
+
+  testWidgets('R15.6 T05 investimento não oferece "De quem é"', (tester) async {
+    await reach(tester, simpleFile);
+
+    await makeInvestment(tester, 'Padaria Sao Jose');
+    await openDetails(tester);
+    await see(tester, tile('Padaria Sao Jose'));
+
+    expect(chipText('Padaria Sao Jose', 'Investimento'), findsOneWidget);
+    expect(chip('Padaria Sao Jose'), findsNothing);
     await unmountApp(tester);
   });
 

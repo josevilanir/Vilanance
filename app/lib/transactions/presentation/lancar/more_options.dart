@@ -87,7 +87,7 @@ class _MoreOptionsState extends ConsumerState<MoreOptions> {
           value: form.ownTransfer,
           onChanged: controller.setOwnTransfer,
         ),
-        if (!form.income && !form.ownTransfer) OwnerField(args: widget.args),
+        if (form.takesOwner) OwnerField(args: widget.args),
       ],
     );
   }
