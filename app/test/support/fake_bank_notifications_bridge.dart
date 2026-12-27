@@ -18,6 +18,7 @@ class FakeBankNotificationsBridge implements BankNotificationsBridge {
   bool enabled;
   bool granted;
 
+  Object? statusError;
   Object? peekError;
   Object? ackError;
   Object? enableError;
@@ -33,6 +34,7 @@ class FakeBankNotificationsBridge implements BankNotificationsBridge {
   @override
   Future<NotificationAccess> status() async {
     calls.add('status');
+    if (statusError case final error?) throw error;
     return (enabled: enabled, granted: granted);
   }
 

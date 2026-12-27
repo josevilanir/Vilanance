@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../notification_suggestions/data/bank_notifications_bridge.dart';
 import '../../shell/routes.dart';
 import '../../theme/components.dart';
 import '../application/settings_providers.dart';
@@ -38,6 +39,12 @@ class SettingsScreen extends ConsumerWidget {
             'Histórico de recebimentos',
             Routes.receiptHistory,
           ),
+          if (ref.watch(bankNotificationsBridgeProvider).isSupported)
+            link(
+              Icons.notifications_active_outlined,
+              'Sugestões do banco',
+              Routes.bankSuggestions,
+            ),
           const Overline('Categorias e regras', height: 40),
           link(Icons.category_outlined, 'Categorias', Routes.categories),
           link(Icons.rule_rounded, 'Regras de estabelecimentos', Routes.rules),
