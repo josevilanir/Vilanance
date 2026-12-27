@@ -26,6 +26,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var initialShared: Uri? = null
     private var homeWidget: HomeWidgetChannel? = null
     private var pendingLaunch = false
+    private var bankNotifications: BankNotificationChannel? = null
     private val io = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,6 +43,8 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         TextShare(this).attach(flutterEngine.dartExecutor.binaryMessenger)
         homeWidget = HomeWidgetChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger, ::takeLaunch)
+        bankNotifications?.detach()
+        bankNotifications = BankNotificationChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -85,6 +88,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        bankNotifications?.detach()
         io.shutdown()
         super.onDestroy()
     }

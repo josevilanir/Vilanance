@@ -9,4 +9,5 @@
     <string name="home_widget_exceeded">tetos estourados</string>
     <string name="home_widget_example_title">Dezembro</string>
     <string name="home_widget_example_value">R$ 812,40 de R$ 1.350,00</string>
+    <string name="bank_notifications_label">Sugestões do banco</string>
 </resources>
