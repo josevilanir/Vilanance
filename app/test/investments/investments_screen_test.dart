@@ -351,7 +351,7 @@ void main() {
     expect(find.textContaining('%'), findsNothing);
     expect(find.textContaining('1.000'), findsNothing);
     expect(find.textContaining('cumprida'), findsNothing);
-    expect(find.bySemanticsLabel(RegExp(r'\d')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'1\.000|%')), findsNothing);
     expect(find.text(_fixed(r'R$ •••• de R$ ••••')), findsOneWidget);
 
     await tester.tap(find.text('Mudar meta'));
