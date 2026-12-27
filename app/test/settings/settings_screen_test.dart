@@ -34,6 +34,8 @@ void main() {
 
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.scrollUntilVisible(finder, 200);
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await settle(tester);
     await tester.tap(finder);
     await settle(tester);
   }

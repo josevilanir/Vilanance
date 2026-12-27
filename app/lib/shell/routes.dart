@@ -14,6 +14,8 @@ abstract final class Routes {
 
   static const people = '/pessoas';
 
+  static const investments = '/investimentos';
+
   /// T01, só na primeira execução.
   static const welcome = '/boas-vindas';
 

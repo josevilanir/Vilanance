@@ -72,6 +72,24 @@ class TransactionsRepository {
     month,
   ).watch().map((rows) => rows.map(toLedgerEntry).toList());
 
+  Stream<List<LedgerEntry>> watchInvestments() =>
+      (_db.select(_db.transactions)
+            ..where(
+              (t) =>
+                  t.categoryId.isIn(const [
+                    investmentCategoryId,
+                    investmentWithdrawalCategoryId,
+                  ]) &
+                  t.recordStatus.equalsValue(RecordStatus.confirmed),
+            )
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.purchaseDate),
+              (t) => OrderingTerm.desc(t.createdAt),
+              (t) => OrderingTerm(expression: t.id),
+            ]))
+          .watch()
+          .map((rows) => rows.map(toLedgerEntry).toList());
+
   /// T03: lançamentos confirmados com competência em [month], do mais
   /// recente para o mais antigo. Staging nunca aparece fora do recebimento (R4.3).
   Stream<List<TransactionRow>> watchConfirmedIn(YearMonth month) =>
