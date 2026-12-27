@@ -1,11 +1,13 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:statement_parser/statement_parser.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/budgets/data/budgets_repository.dart';
 import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/data_wipe.dart';
+import 'package:vilanance/notification_suggestions/data/suggestions_repository.dart';
 import 'package:vilanance/people/data/people_repository.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
@@ -74,6 +76,22 @@ void main() {
       final people = PeopleRepository(db);
       final ana = await people.create(name: 'Ana', now: now);
       await people.replaceShares('t', [PersonShare(ana, -1000)]);
+      final suggestions = SuggestionsRepository(db);
+      await suggestions.saveUnderstood(
+        noticeKey: 'k',
+        package: 'com.nu.production',
+        fingerprint: 'fp',
+        postedAt: now,
+        amountCents: 3750,
+        merchant: 'Cinemark',
+        kind: BankNoticeKind.creditPurchase,
+      );
+      final suggestion = (await suggestions.pending()).single.id;
+      await suggestions.chooseAccount(suggestion, card);
+      await suggestions.chooseCategory(
+        suggestion,
+        cat[SystemCategory.leisure]!,
+      );
       await SettingsRepository(db).update(
         const AppSettingsCompanion(
           onboardingDone: Value(true),
@@ -88,6 +106,7 @@ void main() {
       expect(await db.select(db.importBatches).get(), isEmpty);
       expect(await db.select(db.transactionShares).get(), isEmpty);
       expect(await db.select(db.people).get(), isEmpty);
+      expect(await db.select(db.notificationSuggestions).get(), isEmpty);
       expect(await db.select(db.budgets).get(), isEmpty);
       final accounts = await AccountsRepository(db).active();
       expect(accounts.map((a) => a.kind), [AccountKind.wallet]);

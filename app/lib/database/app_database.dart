@@ -1,11 +1,12 @@
 import 'package:drift/drift.dart';
 import 'package:finance_core/finance_core.dart';
+import 'package:statement_parser/statement_parser.dart';
 
 import 'converters.dart';
 import 'seed.dart';
 import 'tables.dart';
 
-export 'tables.dart' show BatchStatus;
+export 'tables.dart' show BatchStatus, SuggestionStatus;
 
 part 'app_database.g.dart';
 
@@ -22,13 +23,14 @@ part 'app_database.g.dart';
     MerchantRules,
     Budgets,
     AppSettings,
+    NotificationSuggestions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -54,6 +56,10 @@ class AppDatabase extends _$AppDatabase {
           appSettings,
           appSettings.investmentGoalCents,
         );
+      }
+      if (from < 5) {
+        await m.createTable(notificationSuggestions);
+        await _createMissingIndex(m, suggestionFingerprint);
       }
     },
     beforeOpen: (details) async {

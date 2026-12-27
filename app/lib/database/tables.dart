@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:finance_core/finance_core.dart';
+import 'package:statement_parser/statement_parser.dart';
 
 import 'converters.dart';
 
@@ -267,6 +268,32 @@ class AppSettings extends Table {
 
   /// R9.3: última conta usada no "+ Lançar".
   TextColumn get lastManualAccountId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+enum SuggestionStatus { pending, accepted, discarded, unread }
+
+@DataClassName('SuggestionRow')
+@TableIndex(name: 'suggestion_fingerprint', columns: {#fingerprint})
+class NotificationSuggestions extends Table {
+  TextColumn get id => text()();
+  TextColumn get noticeKey => text().unique()();
+  TextColumn get package => text()();
+  TextColumn get fingerprint => text()();
+  DateTimeColumn get postedAt => dateTime()();
+  TextColumn get status => textEnum<SuggestionStatus>()();
+  IntColumn get amountCents => integer().nullable()();
+  TextColumn get merchant => text().nullable()();
+  TextColumn get kind => textEnum<BankNoticeKind>().nullable()();
+  IntColumn get installments => integer().withDefault(const Constant(1))();
+  TextColumn get chosenAccountId =>
+      text().nullable().references(Accounts, #id)();
+  TextColumn get chosenCategoryId =>
+      text().nullable().references(Categories, #id)();
+  TextColumn get rawText => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};

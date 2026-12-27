@@ -7053,6 +7053,859 @@ class AppSettingsCompanion extends UpdateCompanion<SettingsRow> {
   }
 }
 
+class $NotificationSuggestionsTable extends NotificationSuggestions
+    with TableInfo<$NotificationSuggestionsTable, SuggestionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NotificationSuggestionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noticeKeyMeta = const VerificationMeta(
+    'noticeKey',
+  );
+  @override
+  late final GeneratedColumn<String> noticeKey = GeneratedColumn<String>(
+    'notice_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _packageMeta = const VerificationMeta(
+    'package',
+  );
+  @override
+  late final GeneratedColumn<String> package = GeneratedColumn<String>(
+    'package',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postedAtMeta = const VerificationMeta(
+    'postedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> postedAt = GeneratedColumn<DateTime>(
+    'posted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SuggestionStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SuggestionStatus>(
+        $NotificationSuggestionsTable.$converterstatus,
+      );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _merchantMeta = const VerificationMeta(
+    'merchant',
+  );
+  @override
+  late final GeneratedColumn<String> merchant = GeneratedColumn<String>(
+    'merchant',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BankNoticeKind?, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<BankNoticeKind?>(
+        $NotificationSuggestionsTable.$converterkindn,
+      );
+  static const VerificationMeta _installmentsMeta = const VerificationMeta(
+    'installments',
+  );
+  @override
+  late final GeneratedColumn<int> installments = GeneratedColumn<int>(
+    'installments',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _chosenAccountIdMeta = const VerificationMeta(
+    'chosenAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> chosenAccountId = GeneratedColumn<String>(
+    'chosen_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id)',
+    ),
+  );
+  static const VerificationMeta _chosenCategoryIdMeta = const VerificationMeta(
+    'chosenCategoryId',
+  );
+  @override
+  late final GeneratedColumn<String> chosenCategoryId = GeneratedColumn<String>(
+    'chosen_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES categories (id)',
+    ),
+  );
+  static const VerificationMeta _rawTextMeta = const VerificationMeta(
+    'rawText',
+  );
+  @override
+  late final GeneratedColumn<String> rawText = GeneratedColumn<String>(
+    'raw_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    noticeKey,
+    package,
+    fingerprint,
+    postedAt,
+    status,
+    amountCents,
+    merchant,
+    kind,
+    installments,
+    chosenAccountId,
+    chosenCategoryId,
+    rawText,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'notification_suggestions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SuggestionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('notice_key')) {
+      context.handle(
+        _noticeKeyMeta,
+        noticeKey.isAcceptableOrUnknown(data['notice_key']!, _noticeKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noticeKeyMeta);
+    }
+    if (data.containsKey('package')) {
+      context.handle(
+        _packageMeta,
+        package.isAcceptableOrUnknown(data['package']!, _packageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packageMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('posted_at')) {
+      context.handle(
+        _postedAtMeta,
+        postedAt.isAcceptableOrUnknown(data['posted_at']!, _postedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_postedAtMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('merchant')) {
+      context.handle(
+        _merchantMeta,
+        merchant.isAcceptableOrUnknown(data['merchant']!, _merchantMeta),
+      );
+    }
+    if (data.containsKey('installments')) {
+      context.handle(
+        _installmentsMeta,
+        installments.isAcceptableOrUnknown(
+          data['installments']!,
+          _installmentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chosen_account_id')) {
+      context.handle(
+        _chosenAccountIdMeta,
+        chosenAccountId.isAcceptableOrUnknown(
+          data['chosen_account_id']!,
+          _chosenAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chosen_category_id')) {
+      context.handle(
+        _chosenCategoryIdMeta,
+        chosenCategoryId.isAcceptableOrUnknown(
+          data['chosen_category_id']!,
+          _chosenCategoryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('raw_text')) {
+      context.handle(
+        _rawTextMeta,
+        rawText.isAcceptableOrUnknown(data['raw_text']!, _rawTextMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SuggestionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SuggestionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      noticeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notice_key'],
+      )!,
+      package: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}package'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      postedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}posted_at'],
+      )!,
+      status: $NotificationSuggestionsTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      ),
+      merchant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}merchant'],
+      ),
+      kind: $NotificationSuggestionsTable.$converterkindn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        ),
+      ),
+      installments: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}installments'],
+      )!,
+      chosenAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chosen_account_id'],
+      ),
+      chosenCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chosen_category_id'],
+      ),
+      rawText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_text'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NotificationSuggestionsTable createAlias(String alias) {
+    return $NotificationSuggestionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SuggestionStatus, String, String> $converterstatus =
+      const EnumNameConverter<SuggestionStatus>(SuggestionStatus.values);
+  static JsonTypeConverter2<BankNoticeKind, String, String> $converterkind =
+      const EnumNameConverter<BankNoticeKind>(BankNoticeKind.values);
+  static JsonTypeConverter2<BankNoticeKind?, String?, String?> $converterkindn =
+      JsonTypeConverter2.asNullable($converterkind);
+}
+
+class SuggestionRow extends DataClass implements Insertable<SuggestionRow> {
+  final String id;
+  final String noticeKey;
+  final String package;
+  final String fingerprint;
+  final DateTime postedAt;
+  final SuggestionStatus status;
+  final int? amountCents;
+  final String? merchant;
+  final BankNoticeKind? kind;
+  final int installments;
+  final String? chosenAccountId;
+  final String? chosenCategoryId;
+  final String? rawText;
+  final DateTime createdAt;
+  const SuggestionRow({
+    required this.id,
+    required this.noticeKey,
+    required this.package,
+    required this.fingerprint,
+    required this.postedAt,
+    required this.status,
+    this.amountCents,
+    this.merchant,
+    this.kind,
+    required this.installments,
+    this.chosenAccountId,
+    this.chosenCategoryId,
+    this.rawText,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['notice_key'] = Variable<String>(noticeKey);
+    map['package'] = Variable<String>(package);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['posted_at'] = Variable<DateTime>(postedAt);
+    {
+      map['status'] = Variable<String>(
+        $NotificationSuggestionsTable.$converterstatus.toSql(status),
+      );
+    }
+    if (!nullToAbsent || amountCents != null) {
+      map['amount_cents'] = Variable<int>(amountCents);
+    }
+    if (!nullToAbsent || merchant != null) {
+      map['merchant'] = Variable<String>(merchant);
+    }
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(
+        $NotificationSuggestionsTable.$converterkindn.toSql(kind),
+      );
+    }
+    map['installments'] = Variable<int>(installments);
+    if (!nullToAbsent || chosenAccountId != null) {
+      map['chosen_account_id'] = Variable<String>(chosenAccountId);
+    }
+    if (!nullToAbsent || chosenCategoryId != null) {
+      map['chosen_category_id'] = Variable<String>(chosenCategoryId);
+    }
+    if (!nullToAbsent || rawText != null) {
+      map['raw_text'] = Variable<String>(rawText);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  NotificationSuggestionsCompanion toCompanion(bool nullToAbsent) {
+    return NotificationSuggestionsCompanion(
+      id: Value(id),
+      noticeKey: Value(noticeKey),
+      package: Value(package),
+      fingerprint: Value(fingerprint),
+      postedAt: Value(postedAt),
+      status: Value(status),
+      amountCents: amountCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountCents),
+      merchant: merchant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(merchant),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      installments: Value(installments),
+      chosenAccountId: chosenAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chosenAccountId),
+      chosenCategoryId: chosenCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chosenCategoryId),
+      rawText: rawText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rawText),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SuggestionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SuggestionRow(
+      id: serializer.fromJson<String>(json['id']),
+      noticeKey: serializer.fromJson<String>(json['noticeKey']),
+      package: serializer.fromJson<String>(json['package']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      postedAt: serializer.fromJson<DateTime>(json['postedAt']),
+      status: $NotificationSuggestionsTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+      amountCents: serializer.fromJson<int?>(json['amountCents']),
+      merchant: serializer.fromJson<String?>(json['merchant']),
+      kind: $NotificationSuggestionsTable.$converterkindn.fromJson(
+        serializer.fromJson<String?>(json['kind']),
+      ),
+      installments: serializer.fromJson<int>(json['installments']),
+      chosenAccountId: serializer.fromJson<String?>(json['chosenAccountId']),
+      chosenCategoryId: serializer.fromJson<String?>(json['chosenCategoryId']),
+      rawText: serializer.fromJson<String?>(json['rawText']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'noticeKey': serializer.toJson<String>(noticeKey),
+      'package': serializer.toJson<String>(package),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'postedAt': serializer.toJson<DateTime>(postedAt),
+      'status': serializer.toJson<String>(
+        $NotificationSuggestionsTable.$converterstatus.toJson(status),
+      ),
+      'amountCents': serializer.toJson<int?>(amountCents),
+      'merchant': serializer.toJson<String?>(merchant),
+      'kind': serializer.toJson<String?>(
+        $NotificationSuggestionsTable.$converterkindn.toJson(kind),
+      ),
+      'installments': serializer.toJson<int>(installments),
+      'chosenAccountId': serializer.toJson<String?>(chosenAccountId),
+      'chosenCategoryId': serializer.toJson<String?>(chosenCategoryId),
+      'rawText': serializer.toJson<String?>(rawText),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SuggestionRow copyWith({
+    String? id,
+    String? noticeKey,
+    String? package,
+    String? fingerprint,
+    DateTime? postedAt,
+    SuggestionStatus? status,
+    Value<int?> amountCents = const Value.absent(),
+    Value<String?> merchant = const Value.absent(),
+    Value<BankNoticeKind?> kind = const Value.absent(),
+    int? installments,
+    Value<String?> chosenAccountId = const Value.absent(),
+    Value<String?> chosenCategoryId = const Value.absent(),
+    Value<String?> rawText = const Value.absent(),
+    DateTime? createdAt,
+  }) => SuggestionRow(
+    id: id ?? this.id,
+    noticeKey: noticeKey ?? this.noticeKey,
+    package: package ?? this.package,
+    fingerprint: fingerprint ?? this.fingerprint,
+    postedAt: postedAt ?? this.postedAt,
+    status: status ?? this.status,
+    amountCents: amountCents.present ? amountCents.value : this.amountCents,
+    merchant: merchant.present ? merchant.value : this.merchant,
+    kind: kind.present ? kind.value : this.kind,
+    installments: installments ?? this.installments,
+    chosenAccountId: chosenAccountId.present
+        ? chosenAccountId.value
+        : this.chosenAccountId,
+    chosenCategoryId: chosenCategoryId.present
+        ? chosenCategoryId.value
+        : this.chosenCategoryId,
+    rawText: rawText.present ? rawText.value : this.rawText,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SuggestionRow copyWithCompanion(NotificationSuggestionsCompanion data) {
+    return SuggestionRow(
+      id: data.id.present ? data.id.value : this.id,
+      noticeKey: data.noticeKey.present ? data.noticeKey.value : this.noticeKey,
+      package: data.package.present ? data.package.value : this.package,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      postedAt: data.postedAt.present ? data.postedAt.value : this.postedAt,
+      status: data.status.present ? data.status.value : this.status,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      merchant: data.merchant.present ? data.merchant.value : this.merchant,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      installments: data.installments.present
+          ? data.installments.value
+          : this.installments,
+      chosenAccountId: data.chosenAccountId.present
+          ? data.chosenAccountId.value
+          : this.chosenAccountId,
+      chosenCategoryId: data.chosenCategoryId.present
+          ? data.chosenCategoryId.value
+          : this.chosenCategoryId,
+      rawText: data.rawText.present ? data.rawText.value : this.rawText,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SuggestionRow(')
+          ..write('id: $id, ')
+          ..write('noticeKey: $noticeKey, ')
+          ..write('package: $package, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('postedAt: $postedAt, ')
+          ..write('status: $status, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('merchant: $merchant, ')
+          ..write('kind: $kind, ')
+          ..write('installments: $installments, ')
+          ..write('chosenAccountId: $chosenAccountId, ')
+          ..write('chosenCategoryId: $chosenCategoryId, ')
+          ..write('rawText: $rawText, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    noticeKey,
+    package,
+    fingerprint,
+    postedAt,
+    status,
+    amountCents,
+    merchant,
+    kind,
+    installments,
+    chosenAccountId,
+    chosenCategoryId,
+    rawText,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SuggestionRow &&
+          other.id == this.id &&
+          other.noticeKey == this.noticeKey &&
+          other.package == this.package &&
+          other.fingerprint == this.fingerprint &&
+          other.postedAt == this.postedAt &&
+          other.status == this.status &&
+          other.amountCents == this.amountCents &&
+          other.merchant == this.merchant &&
+          other.kind == this.kind &&
+          other.installments == this.installments &&
+          other.chosenAccountId == this.chosenAccountId &&
+          other.chosenCategoryId == this.chosenCategoryId &&
+          other.rawText == this.rawText &&
+          other.createdAt == this.createdAt);
+}
+
+class NotificationSuggestionsCompanion extends UpdateCompanion<SuggestionRow> {
+  final Value<String> id;
+  final Value<String> noticeKey;
+  final Value<String> package;
+  final Value<String> fingerprint;
+  final Value<DateTime> postedAt;
+  final Value<SuggestionStatus> status;
+  final Value<int?> amountCents;
+  final Value<String?> merchant;
+  final Value<BankNoticeKind?> kind;
+  final Value<int> installments;
+  final Value<String?> chosenAccountId;
+  final Value<String?> chosenCategoryId;
+  final Value<String?> rawText;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const NotificationSuggestionsCompanion({
+    this.id = const Value.absent(),
+    this.noticeKey = const Value.absent(),
+    this.package = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.postedAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.installments = const Value.absent(),
+    this.chosenAccountId = const Value.absent(),
+    this.chosenCategoryId = const Value.absent(),
+    this.rawText = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NotificationSuggestionsCompanion.insert({
+    required String id,
+    required String noticeKey,
+    required String package,
+    required String fingerprint,
+    required DateTime postedAt,
+    required SuggestionStatus status,
+    this.amountCents = const Value.absent(),
+    this.merchant = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.installments = const Value.absent(),
+    this.chosenAccountId = const Value.absent(),
+    this.chosenCategoryId = const Value.absent(),
+    this.rawText = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       noticeKey = Value(noticeKey),
+       package = Value(package),
+       fingerprint = Value(fingerprint),
+       postedAt = Value(postedAt),
+       status = Value(status),
+       createdAt = Value(createdAt);
+  static Insertable<SuggestionRow> custom({
+    Expression<String>? id,
+    Expression<String>? noticeKey,
+    Expression<String>? package,
+    Expression<String>? fingerprint,
+    Expression<DateTime>? postedAt,
+    Expression<String>? status,
+    Expression<int>? amountCents,
+    Expression<String>? merchant,
+    Expression<String>? kind,
+    Expression<int>? installments,
+    Expression<String>? chosenAccountId,
+    Expression<String>? chosenCategoryId,
+    Expression<String>? rawText,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (noticeKey != null) 'notice_key': noticeKey,
+      if (package != null) 'package': package,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (postedAt != null) 'posted_at': postedAt,
+      if (status != null) 'status': status,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (merchant != null) 'merchant': merchant,
+      if (kind != null) 'kind': kind,
+      if (installments != null) 'installments': installments,
+      if (chosenAccountId != null) 'chosen_account_id': chosenAccountId,
+      if (chosenCategoryId != null) 'chosen_category_id': chosenCategoryId,
+      if (rawText != null) 'raw_text': rawText,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NotificationSuggestionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? noticeKey,
+    Value<String>? package,
+    Value<String>? fingerprint,
+    Value<DateTime>? postedAt,
+    Value<SuggestionStatus>? status,
+    Value<int?>? amountCents,
+    Value<String?>? merchant,
+    Value<BankNoticeKind?>? kind,
+    Value<int>? installments,
+    Value<String?>? chosenAccountId,
+    Value<String?>? chosenCategoryId,
+    Value<String?>? rawText,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return NotificationSuggestionsCompanion(
+      id: id ?? this.id,
+      noticeKey: noticeKey ?? this.noticeKey,
+      package: package ?? this.package,
+      fingerprint: fingerprint ?? this.fingerprint,
+      postedAt: postedAt ?? this.postedAt,
+      status: status ?? this.status,
+      amountCents: amountCents ?? this.amountCents,
+      merchant: merchant ?? this.merchant,
+      kind: kind ?? this.kind,
+      installments: installments ?? this.installments,
+      chosenAccountId: chosenAccountId ?? this.chosenAccountId,
+      chosenCategoryId: chosenCategoryId ?? this.chosenCategoryId,
+      rawText: rawText ?? this.rawText,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (noticeKey.present) {
+      map['notice_key'] = Variable<String>(noticeKey.value);
+    }
+    if (package.present) {
+      map['package'] = Variable<String>(package.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (postedAt.present) {
+      map['posted_at'] = Variable<DateTime>(postedAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $NotificationSuggestionsTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (merchant.present) {
+      map['merchant'] = Variable<String>(merchant.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $NotificationSuggestionsTable.$converterkindn.toSql(kind.value),
+      );
+    }
+    if (installments.present) {
+      map['installments'] = Variable<int>(installments.value);
+    }
+    if (chosenAccountId.present) {
+      map['chosen_account_id'] = Variable<String>(chosenAccountId.value);
+    }
+    if (chosenCategoryId.present) {
+      map['chosen_category_id'] = Variable<String>(chosenCategoryId.value);
+    }
+    if (rawText.present) {
+      map['raw_text'] = Variable<String>(rawText.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationSuggestionsCompanion(')
+          ..write('id: $id, ')
+          ..write('noticeKey: $noticeKey, ')
+          ..write('package: $package, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('postedAt: $postedAt, ')
+          ..write('status: $status, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('merchant: $merchant, ')
+          ..write('kind: $kind, ')
+          ..write('installments: $installments, ')
+          ..write('chosenAccountId: $chosenAccountId, ')
+          ..write('chosenCategoryId: $chosenCategoryId, ')
+          ..write('rawText: $rawText, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7069,6 +7922,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MerchantRulesTable merchantRules = $MerchantRulesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $NotificationSuggestionsTable notificationSuggestions =
+      $NotificationSuggestionsTable(this);
   late final Index txAccountDate = Index(
     'tx_account_date',
     'CREATE INDEX tx_account_date ON transactions (account_id, purchase_date)',
@@ -7089,6 +7944,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'share_person',
     'CREATE INDEX share_person ON transaction_shares (person_id)',
   );
+  late final Index suggestionFingerprint = Index(
+    'suggestion_fingerprint',
+    'CREATE INDEX suggestion_fingerprint ON notification_suggestions (fingerprint)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7105,11 +7964,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     merchantRules,
     budgets,
     appSettings,
+    notificationSuggestions,
     txAccountDate,
     txCompetence,
     txReconciliation,
     txBatch,
     sharePerson,
+    suggestionFingerprint,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7229,6 +8090,31 @@ final class $$AccountsTableReferences
     ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$NotificationSuggestionsTable, List<SuggestionRow>>
+  _notificationSuggestionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.notificationSuggestions,
+        aliasName: 'accounts__id__notification_suggestions__chosen_account_id',
+      );
+
+  $$NotificationSuggestionsTableProcessedTableManager
+  get notificationSuggestionsRefs {
+    final manager =
+        $$NotificationSuggestionsTableTableManager(
+          $_db,
+          $_db.notificationSuggestions,
+        ).filter(
+          (f) => f.chosenAccountId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _notificationSuggestionsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -7393,6 +8279,32 @@ class $$AccountsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> notificationSuggestionsRefs(
+    Expression<bool> Function($$NotificationSuggestionsTableFilterComposer f) f,
+  ) {
+    final $$NotificationSuggestionsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.notificationSuggestions,
+          getReferencedColumn: (t) => t.chosenAccountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$NotificationSuggestionsTableFilterComposer(
+                $db: $db,
+                $table: $db.notificationSuggestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -7603,6 +8515,33 @@ class $$AccountsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> notificationSuggestionsRefs<T extends Object>(
+    Expression<T> Function($$NotificationSuggestionsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$NotificationSuggestionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.notificationSuggestions,
+          getReferencedColumn: (t) => t.chosenAccountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$NotificationSuggestionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.notificationSuggestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$AccountsTableTableManager
@@ -7623,6 +8562,7 @@ class $$AccountsTableTableManager
             bool importBatchesRefs,
             bool installmentGroupsRefs,
             bool transactionsRefs,
+            bool notificationSuggestionsRefs,
           })
         > {
   $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
@@ -7702,6 +8642,7 @@ class $$AccountsTableTableManager
                 importBatchesRefs = false,
                 installmentGroupsRefs = false,
                 transactionsRefs = false,
+                notificationSuggestionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7710,6 +8651,7 @@ class $$AccountsTableTableManager
                     if (importBatchesRefs) db.importBatches,
                     if (installmentGroupsRefs) db.installmentGroups,
                     if (transactionsRefs) db.transactions,
+                    if (notificationSuggestionsRefs) db.notificationSuggestions,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7794,6 +8736,26 @@ class $$AccountsTableTableManager
                           referencedColumn: 'account_id',
                           typedResults: items,
                         ),
+                      if (notificationSuggestionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AccountRow,
+                          $AccountsTable,
+                          SuggestionRow,
+                          $NotificationSuggestionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._notificationSuggestionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).notificationSuggestionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'chosen_account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7819,6 +8781,7 @@ typedef $$AccountsTableProcessedTableManager =
         bool importBatchesRefs,
         bool installmentGroupsRefs,
         bool transactionsRefs,
+        bool notificationSuggestionsRefs,
       })
     >;
 typedef $$CategoriesTableCreateCompanionBuilder =
@@ -7902,6 +8865,32 @@ final class $$CategoriesTableReferences
     ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_budgetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$NotificationSuggestionsTable, List<SuggestionRow>>
+  _notificationSuggestionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.notificationSuggestions,
+        aliasName:
+            'categories__id__notification_suggestions__chosen_category_id',
+      );
+
+  $$NotificationSuggestionsTableProcessedTableManager
+  get notificationSuggestionsRefs {
+    final manager =
+        $$NotificationSuggestionsTableTableManager(
+          $_db,
+          $_db.notificationSuggestions,
+        ).filter(
+          (f) => f.chosenCategoryId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _notificationSuggestionsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8036,6 +9025,32 @@ class $$CategoriesTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> notificationSuggestionsRefs(
+    Expression<bool> Function($$NotificationSuggestionsTableFilterComposer f) f,
+  ) {
+    final $$NotificationSuggestionsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.notificationSuggestions,
+          getReferencedColumn: (t) => t.chosenCategoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$NotificationSuggestionsTableFilterComposer(
+                $db: $db,
+                $table: $db.notificationSuggestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -8205,6 +9220,33 @@ class $$CategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> notificationSuggestionsRefs<T extends Object>(
+    Expression<T> Function($$NotificationSuggestionsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$NotificationSuggestionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.notificationSuggestions,
+          getReferencedColumn: (t) => t.chosenCategoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$NotificationSuggestionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.notificationSuggestions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$CategoriesTableTableManager
@@ -8224,6 +9266,7 @@ class $$CategoriesTableTableManager
             bool transactionsRefs,
             bool merchantRulesRefs,
             bool budgetsRefs,
+            bool notificationSuggestionsRefs,
           })
         > {
   $$CategoriesTableTableManager(_$AppDatabase db, $CategoriesTable table)
@@ -8298,6 +9341,7 @@ class $$CategoriesTableTableManager
                 transactionsRefs = false,
                 merchantRulesRefs = false,
                 budgetsRefs = false,
+                notificationSuggestionsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8305,6 +9349,7 @@ class $$CategoriesTableTableManager
                     if (transactionsRefs) db.transactions,
                     if (merchantRulesRefs) db.merchantRules,
                     if (budgetsRefs) db.budgets,
+                    if (notificationSuggestionsRefs) db.notificationSuggestions,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8369,6 +9414,26 @@ class $$CategoriesTableTableManager
                           referencedColumn: 'category_id',
                           typedResults: items,
                         ),
+                      if (notificationSuggestionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CategoryRow,
+                          $CategoriesTable,
+                          SuggestionRow,
+                          $NotificationSuggestionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CategoriesTableReferences
+                              ._notificationSuggestionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).notificationSuggestionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'chosen_category_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8393,6 +9458,7 @@ typedef $$CategoriesTableProcessedTableManager =
         bool transactionsRefs,
         bool merchantRulesRefs,
         bool budgetsRefs,
+        bool notificationSuggestionsRefs,
       })
     >;
 typedef $$StatementsTableCreateCompanionBuilder =
@@ -13160,6 +14226,617 @@ typedef $$AppSettingsTableProcessedTableManager =
       SettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$NotificationSuggestionsTableCreateCompanionBuilder =
+    NotificationSuggestionsCompanion Function({
+      required String id,
+      required String noticeKey,
+      required String package,
+      required String fingerprint,
+      required DateTime postedAt,
+      required SuggestionStatus status,
+      Value<int?> amountCents,
+      Value<String?> merchant,
+      Value<BankNoticeKind?> kind,
+      Value<int> installments,
+      Value<String?> chosenAccountId,
+      Value<String?> chosenCategoryId,
+      Value<String?> rawText,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$NotificationSuggestionsTableUpdateCompanionBuilder =
+    NotificationSuggestionsCompanion Function({
+      Value<String> id,
+      Value<String> noticeKey,
+      Value<String> package,
+      Value<String> fingerprint,
+      Value<DateTime> postedAt,
+      Value<SuggestionStatus> status,
+      Value<int?> amountCents,
+      Value<String?> merchant,
+      Value<BankNoticeKind?> kind,
+      Value<int> installments,
+      Value<String?> chosenAccountId,
+      Value<String?> chosenCategoryId,
+      Value<String?> rawText,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$NotificationSuggestionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $NotificationSuggestionsTable,
+          SuggestionRow
+        > {
+  $$NotificationSuggestionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AccountsTable _chosenAccountIdTable(_$AppDatabase db) => db.accounts
+      .createAlias('notification_suggestions__chosen_account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager? get chosenAccountId {
+    final $_column = $_itemColumn<String>('chosen_account_id');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_chosenAccountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CategoriesTable _chosenCategoryIdTable(_$AppDatabase db) =>
+      db.categories.createAlias(
+        'notification_suggestions__chosen_category_id__categories__id',
+      );
+
+  $$CategoriesTableProcessedTableManager? get chosenCategoryId {
+    final $_column = $_itemColumn<String>('chosen_category_id');
+    if ($_column == null) return null;
+    final manager = $$CategoriesTableTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_chosenCategoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$NotificationSuggestionsTableFilterComposer
+    extends Composer<_$AppDatabase, $NotificationSuggestionsTable> {
+  $$NotificationSuggestionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get noticeKey => $composableBuilder(
+    column: $table.noticeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get postedAt => $composableBuilder(
+    column: $table.postedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SuggestionStatus, SuggestionStatus, String>
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BankNoticeKind?, BankNoticeKind, String>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get installments => $composableBuilder(
+    column: $table.installments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rawText => $composableBuilder(
+    column: $table.rawText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get chosenAccountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableFilterComposer get chosenCategoryId {
+    final $$CategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenCategoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NotificationSuggestionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NotificationSuggestionsTable> {
+  $$NotificationSuggestionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get noticeKey => $composableBuilder(
+    column: $table.noticeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get package => $composableBuilder(
+    column: $table.package,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get postedAt => $composableBuilder(
+    column: $table.postedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get merchant => $composableBuilder(
+    column: $table.merchant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get installments => $composableBuilder(
+    column: $table.installments,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rawText => $composableBuilder(
+    column: $table.rawText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get chosenAccountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableOrderingComposer get chosenCategoryId {
+    final $$CategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenCategoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NotificationSuggestionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NotificationSuggestionsTable> {
+  $$NotificationSuggestionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get noticeKey =>
+      $composableBuilder(column: $table.noticeKey, builder: (column) => column);
+
+  GeneratedColumn<String> get package =>
+      $composableBuilder(column: $table.package, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get postedAt =>
+      $composableBuilder(column: $table.postedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SuggestionStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get merchant =>
+      $composableBuilder(column: $table.merchant, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<BankNoticeKind?, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get installments => $composableBuilder(
+    column: $table.installments,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rawText =>
+      $composableBuilder(column: $table.rawText, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get chosenAccountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CategoriesTableAnnotationComposer get chosenCategoryId {
+    final $$CategoriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.chosenCategoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CategoriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NotificationSuggestionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NotificationSuggestionsTable,
+          SuggestionRow,
+          $$NotificationSuggestionsTableFilterComposer,
+          $$NotificationSuggestionsTableOrderingComposer,
+          $$NotificationSuggestionsTableAnnotationComposer,
+          $$NotificationSuggestionsTableCreateCompanionBuilder,
+          $$NotificationSuggestionsTableUpdateCompanionBuilder,
+          (SuggestionRow, $$NotificationSuggestionsTableReferences),
+          SuggestionRow,
+          PrefetchHooks Function({bool chosenAccountId, bool chosenCategoryId})
+        > {
+  $$NotificationSuggestionsTableTableManager(
+    _$AppDatabase db,
+    $NotificationSuggestionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NotificationSuggestionsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$NotificationSuggestionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$NotificationSuggestionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> noticeKey = const Value.absent(),
+                Value<String> package = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<DateTime> postedAt = const Value.absent(),
+                Value<SuggestionStatus> status = const Value.absent(),
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<BankNoticeKind?> kind = const Value.absent(),
+                Value<int> installments = const Value.absent(),
+                Value<String?> chosenAccountId = const Value.absent(),
+                Value<String?> chosenCategoryId = const Value.absent(),
+                Value<String?> rawText = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationSuggestionsCompanion(
+                id: id,
+                noticeKey: noticeKey,
+                package: package,
+                fingerprint: fingerprint,
+                postedAt: postedAt,
+                status: status,
+                amountCents: amountCents,
+                merchant: merchant,
+                kind: kind,
+                installments: installments,
+                chosenAccountId: chosenAccountId,
+                chosenCategoryId: chosenCategoryId,
+                rawText: rawText,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String noticeKey,
+                required String package,
+                required String fingerprint,
+                required DateTime postedAt,
+                required SuggestionStatus status,
+                Value<int?> amountCents = const Value.absent(),
+                Value<String?> merchant = const Value.absent(),
+                Value<BankNoticeKind?> kind = const Value.absent(),
+                Value<int> installments = const Value.absent(),
+                Value<String?> chosenAccountId = const Value.absent(),
+                Value<String?> chosenCategoryId = const Value.absent(),
+                Value<String?> rawText = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationSuggestionsCompanion.insert(
+                id: id,
+                noticeKey: noticeKey,
+                package: package,
+                fingerprint: fingerprint,
+                postedAt: postedAt,
+                status: status,
+                amountCents: amountCents,
+                merchant: merchant,
+                kind: kind,
+                installments: installments,
+                chosenAccountId: chosenAccountId,
+                chosenCategoryId: chosenCategoryId,
+                rawText: rawText,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NotificationSuggestionsTable, SuggestionRow>(
+                    table,
+                  ),
+                  $$NotificationSuggestionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({chosenAccountId = false, chosenCategoryId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (chosenAccountId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chosenAccountId,
+                                    referencedTable:
+                                        $$NotificationSuggestionsTableReferences
+                                            ._chosenAccountIdTable(db),
+                                    referencedColumn:
+                                        $$NotificationSuggestionsTableReferences
+                                            ._chosenAccountIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (chosenCategoryId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.chosenCategoryId,
+                                    referencedTable:
+                                        $$NotificationSuggestionsTableReferences
+                                            ._chosenCategoryIdTable(db),
+                                    referencedColumn:
+                                        $$NotificationSuggestionsTableReferences
+                                            ._chosenCategoryIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$NotificationSuggestionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NotificationSuggestionsTable,
+      SuggestionRow,
+      $$NotificationSuggestionsTableFilterComposer,
+      $$NotificationSuggestionsTableOrderingComposer,
+      $$NotificationSuggestionsTableAnnotationComposer,
+      $$NotificationSuggestionsTableCreateCompanionBuilder,
+      $$NotificationSuggestionsTableUpdateCompanionBuilder,
+      (SuggestionRow, $$NotificationSuggestionsTableReferences),
+      SuggestionRow,
+      PrefetchHooks Function({bool chosenAccountId, bool chosenCategoryId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13186,4 +14863,9 @@ class $AppDatabaseManager {
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$NotificationSuggestionsTableTableManager get notificationSuggestions =>
+      $$NotificationSuggestionsTableTableManager(
+        _db,
+        _db.notificationSuggestions,
+      );
 }

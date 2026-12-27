@@ -131,6 +131,31 @@ Future<List<String>> _stepThreeStatements(SchemaVerifier verifier) async {
   ];
 }
 
+Future<List<String>> _stepFiveStatements(SchemaVerifier verifier) async {
+  final v5 = await verifier.schemaAt(5);
+  String sqlOf(String name) =>
+      v5.rawDatabase.select('SELECT sql FROM sqlite_master WHERE name = ?', [
+            name,
+          ]).single['sql']
+          as String;
+  return [sqlOf('notification_suggestions'), sqlOf('suggestion_fingerprint')];
+}
+
+void _insertLedgerAtV4(CommonDatabase raw) {
+  _insertLedgerAtV3(raw);
+  raw.execute('UPDATE app_settings SET investment_goal_cents = 20000');
+}
+
+Future<void> _expectLedgerFromV4(AppDatabase db) async {
+  expect(await db.select(db.transactions).get(), hasLength(5));
+  expect((await db.select(db.people).get()).single.name, 'Ana');
+  final share = await db.select(db.transactionShares).getSingle();
+  expect(share.amountCents, -3000);
+  final settings = await db.select(db.appSettings).getSingle();
+  expect(settings.investmentGoalCents, 20000);
+  expect(await db.select(db.notificationSuggestions).get(), isEmpty);
+}
+
 Future<void> _expectInvestmentCategories(AppDatabase db) async {
   final categories = await db.select(db.categories).get();
   final byKey = {for (final c in categories) c.systemKey: c};
@@ -158,12 +183,12 @@ void main() {
     verifier = SchemaVerifier(GeneratedHelper());
   });
 
-  test('R19.1 v2 → v4 guarda o que já existe e começa sem partes', () async {
+  test('R19.1 v2 → v5 guarda o que já existe e começa sem partes', () async {
     final schema = await verifier.schemaAt(2);
     _insertLedgerAtV2(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
 
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     final rows = {
       for (final r in await db.select(db.transactions).get()) r.id: r,
@@ -188,11 +213,11 @@ void main() {
     await db.close();
   });
 
-  test('R19.11 v2 → v4 cria as tabelas prontas para gravar e apagar', () async {
+  test('R19.11 v2 → v5 cria as tabelas prontas para gravar e apagar', () async {
     final schema = await verifier.schemaAt(2);
     _insertLedgerAtV2(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     await db.customStatement(
       'INSERT INTO people (id, name, archived, created_at) '
@@ -210,7 +235,7 @@ void main() {
   });
 
   test(
-    'R19.1 R15.1 v1 → v4 passa pelas três migrações sem perder nada',
+    'R19.1 R15.1 v1 → v5 passa pelas quatro migrações sem perder nada',
     () async {
       final schema = await verifier.schemaAt(1);
       _insertAccount(schema.rawDatabase);
@@ -222,7 +247,7 @@ void main() {
       );
       final db = AppDatabase(schema.newConnection());
 
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
 
       final account = await (db.select(
         db.accounts,
@@ -238,12 +263,12 @@ void main() {
     },
   );
 
-  test('R15.1 v3 → v4 guarda tudo e cria as duas categorias', () async {
+  test('R15.1 v3 → v5 guarda tudo e cria as duas categorias', () async {
     final schema = await verifier.schemaAt(3);
     _insertLedgerAtV3(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
 
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     final rows = await db.select(db.transactions).get();
     expect(rows, hasLength(5));
@@ -270,10 +295,10 @@ void main() {
     schema.rawDatabase.execute(_goalColumn);
     final db = AppDatabase(schema.newConnection());
 
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     await _expectInvestmentCategories(db);
-    expect(schema.rawDatabase.userVersion, 4);
+    expect(schema.rawDatabase.userVersion, 5);
     await db.close();
   });
 
@@ -283,12 +308,12 @@ void main() {
       final schema = await verifier.schemaAt(3);
       _insertLedgerAtV3(schema.rawDatabase);
       final first = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(first, 4);
+      await verifier.migrateAndValidate(first, 5);
       await first.close();
       schema.rawDatabase.userVersion = 3;
 
       final again = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(again, 4);
+      await verifier.migrateAndValidate(again, 5);
       await again.close();
 
       final db = AppDatabase(schema.newConnection());
@@ -301,14 +326,14 @@ void main() {
   );
 
   for (var done = 1; done <= 5; done++) {
-    test('R19.1 v2 → v4 retoma o passo 3 parado em $done de 5', () async {
+    test('R19.1 v2 → v5 retoma o passo 3 parado em $done de 5', () async {
       final statements = await _stepThreeStatements(verifier);
       final schema = await verifier.schemaAt(2);
       _insertLedgerAtV2(schema.rawDatabase);
       statements.take(done).forEach(schema.rawDatabase.execute);
       final db = AppDatabase(schema.newConnection());
 
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
 
       expect(await db.select(db.transactions).get(), hasLength(5));
       await _expectInvestmentCategories(db);
@@ -322,13 +347,13 @@ void main() {
         'DEFAULT 0 CHECK (pair_declined IN (0, 1))',
   ];
   for (var done = 1; done <= stepTwoStatements.length; done++) {
-    test('R11.1 v1 → v4 retoma o passo 2 parado em $done de 2', () async {
+    test('R11.1 v1 → v5 retoma o passo 2 parado em $done de 2', () async {
       final schema = await verifier.schemaAt(1);
       _insertAccount(schema.rawDatabase);
       stepTwoStatements.take(done).forEach(schema.rawDatabase.execute);
       final db = AppDatabase(schema.newConnection());
 
-      await verifier.migrateAndValidate(db, 4);
+      await verifier.migrateAndValidate(db, 5);
 
       await _expectInvestmentCategories(db);
       await db.close();
@@ -346,7 +371,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
 
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     final names = {
       for (final c in await db.select(db.categories).get()) c.id: c.name,
@@ -371,7 +396,7 @@ void main() {
     );
     final db = AppDatabase(schema.newConnection());
 
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     final system = await (db.select(
       db.categories,
@@ -379,4 +404,32 @@ void main() {
     expect(system.name, 'Investimento');
     await db.close();
   });
+
+  test('R14.2 v4 → v5 guarda tudo e começa sem sugestões', () async {
+    final schema = await verifier.schemaAt(4);
+    _insertLedgerAtV4(schema.rawDatabase);
+    final db = AppDatabase(schema.newConnection());
+
+    await verifier.migrateAndValidate(db, 5);
+
+    await _expectLedgerFromV4(db);
+    expect(schema.rawDatabase.userVersion, 5);
+    await db.close();
+  });
+
+  for (var done = 1; done <= 2; done++) {
+    test('R14.4 v4 → v5 retoma o passo 5 parado em $done de 2', () async {
+      final statements = await _stepFiveStatements(verifier);
+      final schema = await verifier.schemaAt(4);
+      _insertLedgerAtV4(schema.rawDatabase);
+      statements.take(done).forEach(schema.rawDatabase.execute);
+      final db = AppDatabase(schema.newConnection());
+
+      await verifier.migrateAndValidate(db, 5);
+
+      await _expectLedgerFromV4(db);
+      expect(schema.rawDatabase.userVersion, 5);
+      await db.close();
+    });
+  }
 }
