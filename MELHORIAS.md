@@ -13,6 +13,12 @@ competência pela data da compra (R1), **100% offline — nada sai do aparelho**
 
 ---
 
+## Pendência aberta: R13.3 suspensa no Android (2026-12-28)
+
+**R13.3 suspensa no Android (2026-12-28): religar o `FLAG_SECURE` ao fim dos ajustes de tela**
+(`MainActivity.onCreate`). Até lá, o APK de release também mostra os valores em capturas de tela e
+nos apps recentes. A spec não muda.
+
 ## Diretriz de produto desta versão
 
 O protótipo v0.1 provou o motor (conciliação, parser, banco cifrado), mas no uso
