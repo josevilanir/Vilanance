@@ -1081,6 +1081,43 @@ Pendências:
 
 ---
 
+## Onda 4 — Telas mais limpas pelo uso real (sem migration)
+
+**Motivo:** no uso diário, telas carregadas, ações escondidas e um "Conferir" que nunca zerava.
+Sem mudança de schema e sem dependência nova. A spec é a que vale para o comportamento.
+
+**Decisões da pessoa (2026-12-28):**
+- **Conferir** conta e lista só "Não encontrado". Aguardando e Não lançado ficam nos filtros
+  avançados; a R11.9 continua informativa.
+- Uma **exclamação** substitui a pílula "2/4 extratos"; com tudo recebido, nada aparece. O toque
+  resume o que falta, com "Receber".
+- **A receber:** card sempre visível no Início com "Adicionar", o mesmo em Pessoas, e pílula
+  "De quem é" no `+ Lançar`.
+
+**Escolhas de implementação:**
+- A exclamação é neutra no mês corrente e `warning` em mês passado parcial.
+- No editor de teto, arrastar muda o rascunho e "Salvar teto" grava; digitar continua possível.
+- A curva do mês anterior segue atrás do chip `vs mês anterior`, desligado por padrão (R20.7).
+- Em Investimentos, a evolução é uma linha do guardado acumulado e lista só os meses com movimento.
+
+**Fatias em aberto:**
+- [ ] `spec-telas` — registrar as regras e telas na spec.
+- [ ] `conferir-contador` — Conferir só com "Não encontrado" (T03, R11.8).
+- [ ] `extrato-categorias` — categorias seguem o tipo (T03).
+- [ ] `extrato-topo` — tipo em pílula que expande; contas nos filtros avançados (T03).
+- [ ] `inicio-topo` — Acompanhados primeiro; exclamação no cabeçalho (T02, R12.3).
+- [ ] `a-receber` — "Adicionar" no Início e em Pessoas; "De quem é" no `+ Lançar` (R19.3, T06).
+- [ ] `ritmo-contraste` — curva do mês anterior legível, com a diferença em frase (R20.7).
+- [ ] `analise-controles` — controles simétricos no topo da Análise (T13).
+- [ ] `analise-folha` — lançamentos da categoria numa folha (T13).
+- [ ] `limite-arrastavel` — barra arrastável também no editor de teto (T12, R10.12).
+- [ ] `investimentos-carrossel` — Investimentos em quatro páginas (T14).
+- [ ] `fechar-telas` — conferir no emulador e registrar a lição do contador.
+
+No iPhone fica pendente, porque só compila no Mac.
+
+---
+
 ## Checklist por fatia (definição de pronto)
 
 - [ ] Regras novas/alteradas registradas em `docs/proposta-app-financas.md` com ID antes do código.

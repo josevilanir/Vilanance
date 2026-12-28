@@ -339,7 +339,7 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 
 - **R12.1** A **cobertura** de uma conta importável é a maior data `períodoFim` entre seus lotes confirmados.
 - **R12.2** Um mês está **completo** quando todas as contas importáveis ativas têm cobertura até o último dia do mês. Caso contrário, está **parcial**.
-- **R12.3** No mês parcial, o Dashboard mostra o total com a etiqueta **"Parcial"** e diz o que falta ("Falta a fatura do Nubank de novembro para fechar os dias 26 a 31"). Com lote em staging, o card de ação pendente mostra primeiro o recebimento a continuar; o que falta volta quando ele for confirmado ou descartado.
+- **R12.3** No mês parcial, o Dashboard mostra o total com a etiqueta **"Parcial"**. Enquanto faltar arquivo de alguma conta, o cabeçalho mostra uma **exclamação**: neutra no mês corrente, em `warning` num mês passado parcial. O toque abre um resumo do que falta, conta por conta ("Falta a fatura do Nubank Cartão de 26/11 a 30/11"), com **"Receber"**. Com tudo recebido, nada aparece. O lote em staging continua no card de ação pendente.
 - **R12.4** O mês atual é sempre parcial; o Dashboard o mostra como **"Em andamento"**.
 - **R12.5** Contas sem nenhum lote recebido não bloqueiam o status "completo" de meses anteriores à criação da conta.
 
@@ -383,11 +383,11 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R10.9** **Prévia no "+ Lançar"**: consumo atual → depois de salvar. Conta só o que pesa no mês: em compra parcelada, a primeira parcela; em transferência própria, nada.
 - **R10.10** Avisos visuais dentro do app na v0.1; notificações ficam para depois.
 - **R10.11** Sem acúmulo de sobra entre meses.
-- **R10.12** **Ajuste arrastando** (T13, "Ajustar limites"): só no mês corrente, porque mudar o teto vale dele em diante (R10.6).
+- **R10.12** **Ajuste arrastando** (T13, "Ajustar limites", e o editor de teto do T12). No T13 só vale no mês corrente, porque mudar o teto vale dele em diante (R10.6).
   - O valor anda em passos de **R$ 10** até R$ 1.000 e de **R$ 50** acima, sempre no passo mais próximo, com mínimo de R$ 10.
   - A régua termina no maior entre o dobro do limite, 1,5 vez o gasto e R$ 200, arredondado para cima no passo, e não muda durante o arrasto.
-  - Grava uma vez, ao soltar.
-  - Em teto percentual grava o percentual equivalente sobre a base (R10.3) e mostra o valor recalculado dele, que pode diferir do passo por centavos. O arrasto para em 100% da base (nunca abaixo do mínimo de R$ 10); um teto que já passa disso só pode diminuir por ele, e o teclado aceita valor maior. Sem base, avisa e oferece trocar para valor fixo.
+  - No T13 grava uma vez, ao soltar. No editor, arrastar só muda o rascunho; quem grava é "Salvar teto".
+  - Em teto percentual grava o percentual equivalente sobre a base (R10.3) e mostra o valor recalculado dele, que pode diferir do passo por centavos. O arrasto para em 100% da base (nunca abaixo do mínimo de R$ 10); um teto que já passa disso só pode diminuir por ele, e a digitação aceita mais. Sem base, o T13 avisa e oferece trocar para valor fixo, e o editor fica só com o campo de percentual.
 
 ### 5.13 Privacidade e segurança
 
@@ -406,13 +406,16 @@ A regra mais importante do app: **o que foi lançado à mão e depois aparece no
 - **R20.4** No mês atual a curva vai até hoje. Lançamento com data futura fica fora da curva até o dia chegar, mas segue no total do mês.
 - **R20.5** Projeção linear em centavos inteiros: gasto até hoje × dias do mês ÷ dia de hoje, arredondada para o centavo mais próximo e nunca menor que o já lançado no mês.
 - **R20.6** Sem projeção em mês passado, sem gasto ou antes do dia 3.
-- **R20.7** `vs mês anterior` sobrepõe a curva do mês anterior ao selecionado. No modo discreto (R13.5) nenhum valor da curva aparece, nem para leitor de tela.
+- **R20.7** `vs mês anterior` sobrepõe a curva do mês anterior ao selecionado. O chip vem desligado. Ligado:
+  - A curva anterior tem cor própria (`comparison`), é contínua e termina num ponto; tracejada é só a projeção. Uma legenda diz qual é qual.
+  - Uma frase diz a diferença até o mesmo dia: "R$ 120,00 a menos que em novembro até o dia 28" ("a mais" quando gastou mais; sem diferença, diz que está igual). O dia é o último da curva mostrada (R20.4); se o mês anterior for mais curto, a conta dele para no último dia que tem. O leitor de tela ouve a mesma frase.
+  - No modo discreto (R13.5) nenhum valor da curva aparece, nem a frase, nem para leitor de tela.
 
 ### 5.15 De quem é essa compra?
 
 - **R19.1** Todo gasto é da pessoa dona do app, salvo marcação. Pode ser de outra pessoa por inteiro ou em parte. A parte de cada pessoa tem o sinal do lançamento, nunca é zero, uma pessoa aparece uma vez só e a soma das partes não passa do valor. Na divisão igual entre a dona e outras pessoas, as partes somam exatamente o total em centavos e a sobra do arredondamento fica com a dona.
 - **R19.2** Só a parte da dona entra em gastos, categorias, estabelecimentos, contas, tetos (R10), gráficos, ritmo (R20), investido (R15) e Livre no mês (R2.3). Compra inteira de outra pessoa não cria linha em categoria nem em estabelecimento. A conferência com o banco, a conciliação, a deduplicação e o total da fatura usam sempre o valor cheio.
-- **R19.3** A parte dos outros vira **a receber**, fora de Entradas. A dívida de uma pessoa é a soma das partes dela com o sinal trocado, só nos lançamentos que contam (§5.2): staging (R4.3), manual conciliado (R11.6), transferência própria (R2.2) e pagamento de fatura ficam fora, mesmo que tenham partes gravadas. Transferência própria e pagamento de fatura não podem ter partes.
+- **R19.3** A parte dos outros vira **a receber**, fora de Entradas. A dívida de uma pessoa é a soma das partes dela com o sinal trocado, só nos lançamentos que contam (§5.2): staging (R4.3), manual conciliado (R11.6), transferência própria (R2.2) e pagamento de fatura ficam fora, mesmo que tenham partes gravadas. Transferência própria e pagamento de fatura não podem ter partes. A dívida nasce sempre da marcação de um lançamento: o **"Adicionar"** de "A receber" (T02 e T15) é um atalho que pergunta a pessoa e abre o "+ Lançar" com ela (T06). O que é salvo aumenta a dívida dela e não soma nos gastos da dona (R19.2).
 - **R19.4** Entrada ligada a uma pessoa é sempre inteira dela: a parte é o valor todo. Ela abate a dívida, não conta como renda nem entra na base dos tetos percentuais (R10.3). Pagamento parcial deixa saldo; pagamento a mais vira crédito da pessoa (saldo negativo).
 - **R19.5** Parcelas seguintes herdam a marcação. Ao mudar, o app pergunta se vale só para esta ou para esta e as próximas.
 - **R19.6** Ao conciliar (R11), a marcação do manual passa para o importado e o manual guarda a dele. Vale mesmo que o importado já tenha sido marcado na conferência; se o manual não tem partes, fica a do importado. Se o valor mudou (gorjeta), as partes são refeitas na mesma proporção, com arredondamento para baixo e a sobra com a dona. Se a compra era inteira de outras pessoas, continua inteira e soma exato. Parte que chega a zero sai. Parcelas absorvidas (R11.5) somam as partes por pessoa no importado. Desfazer (R11.10, R11.11) restaura o manual com as partes originais. Ao separar (R11.10) um manual que tem partes, o importado que continua perde todas as dele (e a marca "só esta"); se o manual não tem partes, a marcação do importado fica.
@@ -506,7 +509,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate
 | T03 | Extrato | Aba | Barra inferior; atalhos do Início e do T13 |
 | T04 | Detalhe do lançamento | Tela empilhada | T03, Recebimento |
 | T05 | Recebimento (escolher arquivo + resultado numa tela) | Tela cheia | Início; "Importar extrato" no T08; T11 (retomar); T01; share sheet |
-| T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão "+"** acima da barra, nas 3 abas |
+| T06 | **+ Lançar** (formulário manual) | Bottom sheet em tela cheia | **Botão "+"** acima da barra, nas 3 abas; "Adicionar" de A receber (T02, T15) |
 | T07 | Ajustes | Aba | Barra inferior |
 | T08 | Contas | Tela empilhada | T07 |
 | T09 | Categorias | Tela empilhada | T07 |
@@ -515,7 +518,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate
 | T12 | Tetos e categorias acompanhadas | Tela empilhada | T07; Início |
 | T13 | Análise por Categorias e Limites | Tela empilhada | Início |
 | T14 | Investimentos (meta em anel) | Tela empilhada | T07; Início |
-| T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07 |
+| T15 | Pessoas e detalhe de uma pessoa | Telas empilhadas | T07; Início |
 | T16 | Widget | Widget na tela inicial (só Android) | Lista de widgets do sistema |
 | T17 | Para revisar | Tela empilhada (só Android) | Início |
 | T18 | Sugestões do banco | Tela empilhada (só Android) | T07 |
@@ -526,7 +529,7 @@ Salário · Freelance · Rendimentos · Reembolsos · Outras Entradas · Resgate
 Barra inferior flutuante com 3 abas, **Início · Extrato · Ajustes**, e o botão **"+"** acima dela, à direita.
 
 - **"+"** é a ação do dia a dia: abre o T06 nas 3 abas. Some apenas durante a seleção múltipla do Extrato, para não cobrir a lista.
-- Não há aba de recebimento. Importar o arquivo do banco, a ação do fechamento, começa no Início (card de ação pendente e pílula de cobertura), no detalhe de uma conta (T08, "Importar extrato") ou no compartilhamento do sistema.
+- Não há aba de recebimento. Importar o arquivo do banco, a ação do fechamento, começa no Início (a exclamação do cabeçalho, R12.3, e o card "Continuar recebimento"), no detalhe de uma conta (T08, "Importar extrato") ou no compartilhamento do sistema.
 - Lote pendente aparece no card "Continuar recebimento" do Início.
 - O mês é um só para Início, Extrato, T13 e T14: trocar numa tela troca nas outras.
 
@@ -550,7 +553,10 @@ flowchart TD
     NAV --> T07[T07 Ajustes]
     NAV -->|+| T06[T06 Lançar]
 
-    T02 -->|Receber, cobertura, Continuar| T05[T05 Recebimento]
+    T02 -->|Receber, Continuar| T05[T05 Recebimento]
+    T02 -->|Adicionar em A receber| T06
+    T02 -->|A receber| T15
+    T15 -->|Adicionar| T06
     T02 -->|Gerenciar| T12
     T02 -->|Por categoria, Entradas| T13[T13 Análise]
     T13 -->|Ver no Extrato| T03
@@ -623,26 +629,26 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 **Como se chega:** aba Início; após confirmar um lote ou salvar um lançamento.
 
 **O que mostra (cards, de cima para baixo, nesta ordem em todo status):**
-1. **Cabeçalho:** mês (seletor por setas ou arrastando, um mês por gesto, até o corrente; o mesmo do Extrato e do T13), pílula de cobertura (`2/4 extratos`), que abre T05, e botão de modo discreto.
-2. **Hero, todos os bancos:**
+1. **Cabeçalho:** mês (seletor por setas ou arrastando, um mês por gesto, até o corrente; o mesmo do Extrato e do T13), a exclamação de arquivo faltando, só quando falta algo (R12.3), e botão de modo discreto.
+2. **Acompanhados:**
+   - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
+   - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
+   - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
+   - Contagem discreta: "6 lançamentos aguardando fatura".
+3. **Hero, todos os bancos:**
    - Gastos totais com o status: **Em andamento** · **Parcial** · **Completo** (R12).
    - Com compra de outra pessoa no mês, o destaque é a parte da dona (R19.2) e a linha de baixo soma a dos outros: "R$ 3.200,00 com a parte dos outros". Só aparece quando essa parte é positiva.
    - Entradas e **Livre no mês** (R2.3); havendo aporte ou resgate no mês, também **Investido**, o líquido (R15.2).
    - Curva do ritmo do mês e projeção (R20).
    - Chip `vs mês anterior`: liga e desliga a curva do mês anterior (R20.7).
    - Variação do total vs mês anterior, em texto (só entre meses completos).
-3. **Ação pendente**, um card só, nesta ordem: o lote em staging ("Continuar recebimento"); depois as sugestões na fila ("N para revisar", que abre T17, só no Android, R14); depois a conta por fechar, que mostra o período que falta (R12.3) e o botão **Receber** (abre T05). Faltando mais de uma conta, mostra a primeira e "e mais N", que abre T05 com a cobertura de todas.
-4. **Acompanhados:**
-   - Total gasto nas categorias acompanhadas e soma dos tetos ("R$ 812,40 de R$ 1.350,00").
-   - Uma barra por categoria acompanhada (com teto) ou só o valor (sem teto), ordenadas da mais consumida para a menos.
-   - Atalho "+ Lançar" contextual em cada linha (abre T06 com a categoria preenchida).
-   - Contagem discreta: "6 lançamentos aguardando fatura".
+4. **Ação pendente**, um card só, nesta ordem: o lote em staging ("Continuar recebimento"); depois as sugestões na fila ("N para revisar", que abre T17, só no Android, R14). Sem nenhum dos dois, o card não aparece: o arquivo que falta é a exclamação do cabeçalho.
 5. **Investimentos** (R15): anel pequeno da meta e o investido líquido do mês; tocar abre T14. Só existe com meta definida ou algum investimento já lançado.
-6. **A receber** (R19.3): o que cada pessoa deve até este mês, somando os meses anteriores, inclusive a arquivada; as três maiores dívidas primeiro, com o total de todas no título quando houver mais de uma pessoa, e "Ver todas". Não muda com o mês escolhido e aparece também em mês sem lançamentos. Quem só tem crédito ou parcelas futuras não entra; sem ninguém devendo, o card não aparece. Falha na leitura é dita no próprio card.
-7. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 com a categoria escolhida; com mais de 5, "Ver todas" abre T13.
+6. **A receber** (R19.3): o que cada pessoa deve até este mês, somando os meses anteriores, inclusive a arquivada; as três maiores dívidas primeiro, com o total de todas no título quando houver mais de uma pessoa, e "Ver todas". Não muda com o mês escolhido e aparece também em mês sem lançamentos. Quem só tem crédito ou parcelas futuras não entra. O card aparece sempre, com **"Adicionar"** (R19.3); sem ninguém devendo, diz "Ninguém te deve agora". Enquanto carrega, não ocupa espaço. Falha na leitura é dita no próprio card.
+7. **Por categoria:** barra empilhada do mês inteiro + lista das 5 maiores (acompanhadas e não acompanhadas, com o rótulo "Acompanhada" nas primeiras). O percentual é sobre a soma das categorias com gasto positivo. Tocar numa linha abre T13 já com a folha dessa categoria; com mais de 5, "Ver todas" abre T13.
 8. **Por conta:** quanto saiu de cada conta, sem os aportes (R15.2); é o bloco que mostra os vários bancos num lugar só.
 
-**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; pílula de cobertura, "Receber" e "e mais N" → T05; "Gerenciar" → T12; card de investimentos → T14; "+" numa linha → T06 com a categoria; "N para revisar" → T17; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
+**Ações:** trocar mês; modo discreto; tocar numa linha de Acompanhados → T03 filtrada; Por categoria e "Ver todas" → T13; tocar em Entradas → T13 em Entradas; exclamação → resumo do que falta, e o "Receber" dele fecha o resumo e abre T05; "Adicionar" em "A receber" → a folha "Quem vai te pagar?" e depois T06; "Gerenciar" → T12; card de investimentos → T14; "+" numa linha → T06 com a categoria; "N para revisar" → T17; tocar numa pessoa de "A receber" → T15 no detalhe dela; "Ver todas" do mesmo card → T15.
 
 **Regras:** R1, R2, R10.4, R10.5, R11.6, R12, R13.5, R14, R15, R19.2, R19.3, R20.
 
@@ -650,6 +656,7 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 - Início do mês sem lançamentos: bloco Acompanhados com barras vazias e "Nenhum gasto acompanhado ainda. Toque em + Lançar quando gastar."
 - Nenhuma categoria acompanhada: convite para escolher em T12.
 - Mês só com aporte ou resgate não é mês vazio.
+- Acompanhados é o primeiro card também no mês vazio.
 - Sem nenhum dado: estado vazio com "Lance seu primeiro gasto".
 
 ---
@@ -663,16 +670,15 @@ O acompanhamento já nasce com o padrão de R3.2; tetos e renda de referência s
 **O que mostra (de cima para baixo):**
 - Cabeçalho com o mês, o mesmo do Início e do T13.
 - Busca (descrição limpa, original e valor) e botão de **filtros avançados**, com o número de filtros ativos.
-- **Tipo**, em segmentos: `Tudo · Gastos · Entradas · Conferir`. Gastos e Entradas seguem o §5.2: Pix a terceiros e estorno ficam em Gastos; pagamento de fatura, transferência própria e investimento (R15.2), em nenhum. Investimento só aparece em **Tudo**, não entra no total do dia nem na faixa de resultado. **Conferir** reúne Aguardando fatura, Não encontrado e Não lançado, com contador em `warning`. "Não lançado", aqui e nos filtros avançados, é o da R11.9: gasto importado sem par, em categoria acompanhada.
-- **Categorias:** fileira rolável de badges com o nome embaixo, incluindo "Sem categoria"; aceita várias, com check nas escolhidas e "Todas" quando nenhuma filtra. Categoria arquivada que está em filtro aparece na fileira.
-- **Contas:** fileira de pílulas com ponto de cor; aceita várias.
-- **Filtros avançados** (folha): origem (manual, importado), situação da conciliação (aguardando fatura, não encontrado, não lançado, conciliado) e "Transferências" (enviadas, recebidas, entre contas e pagamento de fatura). Situação da conciliação e "Conferir" se excluem. Não há filtro de data: o mês já é o recorte.
+- **Filtros avançados** (folha): no alto, **Contas** ("Todas as contas" por padrão; aceita várias, e conta arquivada escolhida continua aparecendo); depois origem (manual, importado), situação da conciliação (aguardando fatura, não encontrado, não lançado, conciliado) e "Transferências" (enviadas, recebidas, entre contas e pagamento de fatura). As contas escolhidas entram no número de filtros ativos. "Não lançado" é o da R11.9: gasto importado sem par, em categoria acompanhada. Situação da conciliação e "Conferir" se excluem. Não há filtro de data: o mês já é o recorte.
+- **Categorias:** fileira rolável de badges com o nome embaixo, com check nas escolhidas, "Todas" quando nenhuma filtra e várias aceitas. Segue o tipo: em **Gastos**, só as de gasto; em **Entradas**, só as de entrada; em **Tudo** e **Conferir**, todas. As de investimento ficam fora de Gastos e Entradas (R15.2); "Sem categoria" vale em todos. Trocar o tipo tira do filtro a categoria incompatível e mantém a compatível. Categoria em filtro aparece na fileira mesmo arquivada ou vinda do T13.
+- **Tipo** e faixa de resultado, na mesma linha. O tipo é uma pílula com a opção atual ("Tudo ▾"); tocada, expande `Tudo · Gastos · Entradas · Conferir` no lugar e recolhe ao escolher. Gastos e Entradas seguem o §5.2: Pix a terceiros e estorno ficam em Gastos; pagamento de fatura, transferência própria e investimento (R15.2), em nenhum. Investimento só aparece em **Tudo**, não entra no total do dia nem na faixa de resultado. **Conferir** reúne só os **"Não encontrado"** (R11.8), o que pede decisão, com contador em `warning`, visível também na pílula recolhida quando há pendência. "Manter" tira o lançamento da conta. Aguardando fatura e Não lançado são informativos e ficam só nos filtros avançados.
 - Faixa de resultado ("N lançamentos · gastos R$ X", gastos líquidos; no segmento Entradas, "entradas R$ X"; em Tudo e Conferir, os gastos) e "Limpar filtros", que não muda o mês; estado vazio quando nada passa.
 - Lista agrupada por dia, com total do dia.
 - **Compra de outra pessoa** (R19.2): a linha destaca a parte da dona (R$ 0,00 quando é toda de outra; Pix ligado a uma pessoa, em cor neutra), apoia com o valor cheio ("de R$ 120,00"; o positivo, como estorno ou Pix, leva sinal: "de +R$ 120,00") e diz "De Ana", "Dividida com Ana", "Dividida com Ana e Bia" ou "Dividida com 3 pessoas" ("Com outra pessoa" se os nomes não puderem ser lidos). A busca por valor usa o valor cheio.
 - Etiquetas por item: `2/10`, **"Aguardando fatura"** (manual `aguardando`), **"Não encontrado"** (`naoEncontrado`, em `warning`), **"Conciliado"** (ícone discreto de vínculo), "Entre contas".
 
-Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre fileiras, cruzam (categoria **e** conta).
+Categorias somam entre si (uma **ou** outra), e contas também; categoria e conta se cruzam (categoria **e** conta).
 
 **Ações:** tocar → T04; seleção múltipla (mudar categoria, marcar entre contas, excluir). Um só selecionado é excluído na hora, com "Desfazer"; vários pedem confirmação (R9.13). Com gastos e entradas juntos, trocar categoria só avisa "Selecione só gastos ou só entradas" (R7.6). Trocar o mês ou qualquer filtro limpa a seleção.
 
@@ -701,9 +707,10 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 
 **Regras:** R7.2, R7.6, R9.13, R11.6, R11.8, R11.10, R11.12, R19.
 
-**Folha "De quem é essa compra?"** (T04, T05 e T06):
+**Folha "De quem é essa compra?"** (T04, T05, T06 e o "Adicionar" de A receber):
 - "Minha", as pessoas ativas (e a arquivada que já está na compra), "Nova pessoa" e "Dividir". Um toque numa pessoa leva a compra inteira para ela; a pessoa criada ali já fica escolhida, e nome repetido usa a que existe (R19.11).
 - **Dividir:** marcar quem participa. Partes iguais, com a sobra na sua parte, ou um valor por pessoa; "Concluir" não libera se a soma passar do valor (a folha diz quanto passou) ou faltar um valor. Sem valor digitado ainda, só partes iguais.
+- No "Adicionar" de A receber (T02, T15), o título é **"Quem vai te pagar?"**, sem "Minha" e sem "Dividir". Fechar sem escolher não abre o "+ Lançar".
 - Em entrada: "De quem veio?", com "De ninguém", as pessoas e "Nova pessoa", sem "Dividir" (R19.4).
 - No modo discreto os valores ficam escondidos.
 
@@ -719,7 +726,7 @@ Dentro de uma fileira os filtros somam (uma categoria **ou** outra); entre filei
 
 **Objetivo:** fechar o período com o arquivo do banco, **conciliando** o que já foi lançado à mão — em **duas telas**: escolher o arquivo e ver o resultado.
 
-**Como se chega:** no Início, pelo botão "Receber" do card de ação, pela pílula de cobertura, por "e mais N" ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; no Histórico (T11), ao retomar um lote; no fim do T01; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
+**Como se chega:** no Início, pelo "Receber" do resumo da exclamação (R12.3) ou por "Continuar recebimento"; no detalhe de uma conta (T08), por "Importar extrato" ou "Continuar recebimento"; no Histórico (T11), ao retomar um lote; no fim do T01; pelo share sheet. Sair devolve à tela de onde a pessoa veio; sem tela anterior, ao Início.
 
 **De quem é a compra** (R19): os novos do arquivo têm um chip ao lado do de categoria, que abre a folha do T04. A parcela que herda a marcação já mostra de quem é antes de confirmar.
 
@@ -769,19 +776,19 @@ Sem nenhuma pendência, a tela é o card de resumo, o botão "Ver todos os N lan
 
 **Objetivo:** registrar um gasto acompanhado em **5 segundos**.
 
-**Como se chega:** botão "+" acima da barra inferior (nas 3 abas); "+" numa linha do bloco Acompanhados (categoria já preenchida); "+" do widget (T16), depois do T00.
+**Como se chega:** botão "+" acima da barra inferior (nas 3 abas); "+" numa linha do bloco Acompanhados (categoria já preenchida); "+" do widget (T16), depois do T00; "Adicionar" de A receber, no Início e em Pessoas (a pessoa já escolhida).
 
 **O que mostra** (folha em altura total, sem o teclado do sistema; cabe numa tela, e só o miolo rola quando não couber; com o celular deitado ou fonte muito grande, rola a folha inteira):
 1. **Gasto | Entrada** no topo, com o fechar.
 2. **Valor** em destaque (R9.12).
 3. **Categoria:** grade de ícone e nome com as acompanhadas e **"Mais"** (R3.5). Em Entrada, as categorias de entrada, sem "Mais" (R7.6).
 4. **Prévia do teto** da categoria escolhida: "Lazer: R$ 280 → R$ 317 de R$ 450 (70%)".
-5. **Pílulas:** conta (a última usada), data ("Hoje" por padrão; Hoje, Ontem ou "Outro dia") e **"+ detalhes"**.
+5. **Pílulas:** conta (a última usada), data ("Hoje" por padrão; Hoje, Ontem ou "Outro dia"), **"De quem é"** ("De quem é: Minha" ou "De Ana"; abre a folha do T04, R19) e **"+ detalhes"**. "De quem é" só existe em gasto: some em entrada, transferência própria e investimento (R15.6).
 6. **Teclado próprio:** 1 a 9, 00, 0 e apagar (segurar limpa tudo); embaixo, "Salvar e outro" e "Salvar".
 
-**"+ detalhes"** abre uma segunda folha: descrição (com sugestões), parcelas (só em gasto), observação, transferência própria e, em gasto, "De quem é" (R19, folha do T04; a pílula "+ detalhes" fica marcada quando há pessoa). Ao reabrir, mostra o que já foi preenchido.
+**"+ detalhes"** abre uma segunda folha: descrição (com sugestões), parcelas (só em gasto), observação e transferência própria. Ao reabrir, mostra o que já foi preenchido.
 
-**Ações:** "Salvar" fecha e mostra um aviso de 5 s com "Desfazer". "Salvar e outro" mantém a folha aberta com conta, data e categoria e confirma dentro dela ("Lazer: R$ 12,50 salvo · Desfazer") até a próxima tecla.
+**Ações:** "Salvar" fecha e mostra um aviso de 5 s com "Desfazer". "Salvar e outro" mantém a folha aberta com conta, data e categoria e confirma dentro dela ("Lazer: R$ 12,50 salvo · Desfazer") até a próxima tecla. A pessoa volta para "Minha"; aberto pelo "Adicionar", mantém a última escolhida.
 
 **Regras:** R3.5, R7.6, R9.1–R9.12, R10.9.
 
@@ -837,7 +844,10 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11; Sugest
 - **Renda de referência** (R10.3): valor ou "Não informada"; um toque edita, vazio apaga. No modo discreto (R13.5), com renda informada, o toque só avisa para desligar o modo, porque editar mostraria o valor.
 - **Acompanhadas:** cada categoria com seu teto (ou "Sem teto"), barra do mês e ações editar teto / deixar de acompanhar.
 - **Não acompanhadas:** lista com o gasto do mês e "Acompanhar".
-- Editor de teto (bottom sheet): Percentual / Valor fixo, conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6).
+- Editor de teto (bottom sheet): Percentual / Valor fixo, barra arrastável nos dois modos (R10.12), conversão em tempo real, média dos últimos 3 meses, nota de vigência (R10.6) e "Salvar teto". Nada é gravado antes dele.
+  - Sem teto, a alça parte da média dos últimos 3 meses; sem média, do gasto do mês; sem gasto, de R$ 200.
+  - Digitar continua possível: o valor exato no teclado próprio (T06) e o percentual exato no campo. Percentual sem base fica só com o campo.
+  - No modo discreto (R13.5), alça, valor sobre o dedo, média, conversão e leitor de tela ficam sem valor.
 
 **Regras:** R3, R10.
 
@@ -851,11 +861,11 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11; Sugest
 
 **O que mostra:**
 - Cabeçalho com o mês, o mesmo do Início e do Extrato.
-- Segmentos `Gastos | Entradas` (R2, R2.4) e `Rosca | Barras`. Os totais são os mesmos do Início. Investimento não entra em nenhum dos dois (R15.2): a visão dele é a T14.
+- Segmentos `Gastos | Entradas` (R2, R2.4) na largura toda, metade para cada, o escolhido marcado por fundo e peso. Abaixo, `Rosca | Barras` à esquerda e "Ajustar limites" à direita; sem o ajuste (entradas, mês passado), `Rosca | Barras` ocupa a linha. Com fonte grande, a segunda linha empilha. Os totais são os mesmos do Início. Investimento não entra em nenhum dos dois (R15.2): a visão dele é a T14.
 - **Rosca:** total líquido do mês no centro; as 6 maiores categorias e **"Demais"**, que junta o resto e não é a categoria "Outros" nem "Sem categoria". O percentual é sobre a soma das categorias positivas; categoria zerada ou negativa (estorno maior que o gasto) fica fora.
 - **Barras:** valor por categoria, acompanhadas e maiores primeiro, com a marca do limite (R10). Acompanhada com teto e sem gasto também aparece.
-- **Toque numa fatia ou barra:** lista ali mesmo os lançamentos que contam naquela categoria, com o mesmo total dela, e "Ver no Extrato", que abre o T03 já filtrado com esse total. Lançamento dividido mostra a parte da dona e, como apoio, o valor cheio (R19.2). Tocar no centro ou fora do anel não seleciona nada.
-- **Estornos além dos gastos:** quando alguma categoria fica negativa, uma linha abaixo do gráfico traz a soma delas e lista os lançamentos. Somada às categorias positivas, dá o total do mês.
+- **Toque numa fatia ou barra:** abre uma folha com os lançamentos que contam naquela categoria, o mesmo total dela e "Ver no Extrato", que fecha a folha e abre o T03 já filtrado com esse total. Cabeçalho e "Ver no Extrato" ficam fixos; só a lista rola. Vindo do Início com a categoria, a folha abre uma vez só. Abrir um lançamento e voltar mantém a folha; excluir o único a fecha. Fechar limpa a seleção. Lançamento dividido mostra a parte da dona e, como apoio, o valor cheio (R19.2). Tocar no centro ou fora do anel não seleciona nada.
+- **Estornos além dos gastos:** quando alguma categoria fica negativa, uma linha abaixo do gráfico traz a soma delas e, tocada, abre a mesma folha com os lançamentos. Somada às categorias positivas, dá o total do mês.
 
 **Ajustar limites** (só no mês corrente): cada categoria acompanhada com teto ganha uma alça arrastável (R10.12), com vibração a cada passo, o valor acima do dedo e uma linha tracejada no gasto atual. Tocar no valor abre o teclado próprio (T06) para digitar o valor; em valor fixo, grava o exato. Acompanhada sem teto mostra "Definir limite". Falha ao gravar volta ao limite anterior e avisa; trocar de mês sai do ajuste.
 
@@ -873,17 +883,18 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11; Sugest
 
 **O que mostra:**
 - Cabeçalho com o mês, o mesmo do Início e do Extrato.
-- **Anel da meta:** investido líquido do mês sobre a meta (R15.3), com os valores em texto. Ao completar, uma animação curta, desligada quando o sistema pede menos animação.
-- **Guardado no mês** e **Guardado (estimado)** acumulado (R15.4).
-- **Linha do tempo** de 12 meses, terminando no mês mostrado, com aportes e resgates de cada um.
-- **Lançamentos do mês** (aportes e resgates); tocar abre o T04.
-- Aviso fixo: o app não vê o rendimento dentro da corretora; o guardado é a soma do que foi aplicado menos o que foi resgatado.
 
-**Ações:** definir, mudar e apagar a meta, no teclado próprio do T06; falha ao gravar mostra o motivo sem fechar a folha. Trocar o mês.
+Quatro páginas lado a lado, que se passam pelo gesto ou pelos indicadores (48 dp, com nome e posição para o leitor de tela). Cada uma rola na vertical, e trocar o mês mantém a página.
+1. **Meta:** anel com o investido líquido do mês sobre a meta (R15.3), com os valores em texto. Ao completar, uma animação curta, desligada quando o sistema pede menos animação.
+2. **Resumo:** **Guardado no mês** e **Guardado (estimado)** acumulado (R15.4), com o aviso fixo: o app não vê o rendimento dentro da corretora; o guardado é a soma do que foi aplicado menos o que foi resgatado.
+3. **Evolução:** uma linha do guardado acumulado nos 12 meses que terminam no mês mostrado e, abaixo, só os meses com movimento, com aportes e resgates em texto; sem nenhum neles, "Sem movimento nos últimos 12 meses".
+4. **Lançamentos do mês** (aportes e resgates); tocar abre o T04.
+
+**Ações:** definir, mudar e apagar a meta, no teclado próprio do T06; falha ao gravar mostra o motivo sem fechar a folha. Trocar o mês; passar as páginas.
 
 **Regras:** R13.5, R15.
 
-**Estados:** sem movimento, explica como começar (lançar um aporte ou receber o extrato); sem meta, convite para definir; no modo discreto nenhum valor aparece, nem para leitor de tela.
+**Estados:** sem nenhum movimento não há páginas: a meta, como começar (lançar um aporte ou receber o extrato) e o aviso do rendimento, numa tela só; sem meta, convite para definir; no modo discreto nenhum valor nem a linha aparece, nem para leitor de tela. Com o sistema pedindo menos animação, a troca de página pelo indicador não anima.
 
 ---
 
@@ -891,14 +902,15 @@ Agrupados: **Seus bancos** (Contas, T08; Histórico de recebimentos, T11; Sugest
 
 **Objetivo:** saber quanto cada pessoa deve e acertar a lista.
 
-**Como se chega:** Ajustes, "Pessoas".
+**Como se chega:** Ajustes, "Pessoas"; card "A receber" do Início.
 
 **Lista:**
 - Cada pessoa com a dívida (R19.3): "Ana deve R$ 40,00" ou "Ana tem R$ 10,00 de crédito" (R19.4), nunca só o sinal.
 - Havendo parcelas futuras, o saldo se separa pela competência em "Até este mês" e "Em parcelas futuras", que somam a dívida. Crédito agora com dívida depois (ou o contrário) aparece em duas frases, sem compensar um no outro.
 - O "este mês" é o corrente: na virada, o saldo se separa de novo ao retomar o app.
 - Quem está em zero, e a arquivada sem dívida, ficam à parte em "Sem dívida". Arquivada com dívida fica junto das que devem.
-- Sem ninguém, a tela explica como marcar uma compra.
+- **"Adicionar"**, o mesmo do Início (R19.3): pergunta quem vai pagar e abre o "+ Lançar".
+- Sem ninguém, a tela explica como marcar uma compra e mantém o "Adicionar".
 
 **Detalhe da pessoa:**
 - O saldo, separado como na lista.
