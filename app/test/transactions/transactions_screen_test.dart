@@ -178,8 +178,7 @@ void main() {
 
     expectSelected(tester, segment('Tudo'), true);
     expectSelected(tester, segment('Gastos'), false);
-    expect(segment('2'), findsNothing);
-    expect(segment('3'), findsOneWidget, reason: 'contador de Conferir');
+    expect(segment('1'), findsOneWidget, reason: 'contador de Conferir');
 
     await tapAndSettle(tester, segment('Entradas'));
     expectSelected(tester, segment('Entradas'), true);
@@ -193,7 +192,8 @@ void main() {
 
     await tapAndSettle(tester, segment('Conferir'));
     expect(find.text('Cinemark'), findsNothing);
-    expect(find.text('Pizza'), findsOneWidget);
+    expect(find.text('Pizza'), findsNothing);
+    expect(find.text('Livro'), findsOneWidget);
 
     await tapAndSettle(tester, segment('Tudo'));
     expect(find.text(r'4 lançamentos · gastos R$ 185,00'), findsOneWidget);
@@ -880,8 +880,8 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('R11.9 Conferir pela tela traz o importado sem par de categoria '
-      'acompanhada, sem o Uber', (tester) async {
+  testWidgets('R11.9 o importado sem par sai de Conferir e aparece no filtro '
+      '"Não lançado", sem o Uber', (tester) async {
     await insert('i2', 'Show', -3000, origin: TransactionOrigin.imported);
     await insert(
       'i3',
@@ -894,15 +894,39 @@ void main() {
 
     await tapAndSettle(tester, segment('Conferir'));
 
-    expect(find.text('Show'), findsOneWidget);
-    expect(find.text('Pizza'), findsOneWidget);
+    expect(segment('1'), findsOneWidget);
     expect(find.text('Livro'), findsOneWidget);
-    expect(find.text('Uber'), findsNothing);
-    expect(find.text('Cinemark'), findsNothing);
-    final list = await containerOf(
-      tester,
-    ).read(transactionGroupsProvider.future);
-    expect(list.reviewCount, 3);
+    for (final name in ['Show', 'Pizza', 'Uber', 'Cinemark']) {
+      expect(find.text(name), findsNothing, reason: name);
+    }
+
+    await tapAndSettle(tester, advanced);
+    await tapAndSettle(tester, inSheet('Não lançado'));
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await settle(tester);
+
+    expect(find.text('Show'), findsOneWidget);
+    for (final name in ['Livro', 'Pizza', 'Uber', 'Cinemark']) {
+      expect(find.text(name), findsNothing, reason: name);
+    }
+    await unmountApp(tester);
+  });
+
+  testWidgets('R11.8 "Manter" zera o contador e esvazia Conferir', (
+    tester,
+  ) async {
+    await (db.delete(db.transactions)..where((t) => t.id.equals('m2'))).go();
+    await openTransactions(tester);
+    expect(segment('1'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Livro'));
+    await tapAndSettle(tester, find.text('Manter'));
+    await tapAndSettle(tester, find.byType(BackButton));
+
+    expect(segment('1'), findsNothing);
+    await tapAndSettle(tester, segment('Conferir'));
+    expect(find.text('Livro'), findsNothing);
+    expect(find.text('Nada com esses filtros'), findsOneWidget);
     await unmountApp(tester);
   });
 

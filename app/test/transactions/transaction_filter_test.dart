@@ -307,16 +307,29 @@ void main() {
     TransactionList shown(TransactionFilter f) =>
         list(rows, f, paired: {'pareado'});
 
-    test('R11.9 Conferir reúne aguardando, não encontrado e não lançado, '
-        'sem salário nem Uber', () {
+    test('R11.8 Conferir traz só o não encontrado', () {
       final result = shown(all.copyWith(segment: KindSegment.review));
-      expect(ids(result.groups), [
-        'aguardando',
-        'naoEncontrado',
+      expect(ids(result.groups), ['naoEncontrado']);
+      expect(result.reviewCount, 1);
+    });
+
+    test('R11.9 aguardando e não lançado seguem nos filtros avançados', () {
+      List<String> idsIn(ReconciliationFilter state) =>
+          ids(shown(all.copyWith(reconciliation: () => state)).groups);
+      expect(idsIn(ReconciliationFilter.awaiting), ['aguardando']);
+      expect(idsIn(ReconciliationFilter.notLaunched), [
         'naoLancado',
         'pixNaoLancado',
       ]);
-      expect(result.reviewCount, 4);
+    });
+
+    test('R11.8/R11.9 "Manter" e "Não lançado" não entram em Conferir', () {
+      final result = list([
+        row('mantido', -100),
+        row('naoLancado', -300, origin: TransactionOrigin.imported),
+      ], all.copyWith(segment: KindSegment.review));
+      expect(result.reviewCount, 0);
+      expect(ids(result.groups), isEmpty);
     });
 
     test('R11.9 importado sem par fora das acompanhadas não tem situação', () {
@@ -340,7 +353,7 @@ void main() {
         transfersOnly: true,
       );
       expect(shown(filtered).count, 0);
-      expect(shown(filtered).reviewCount, 4);
+      expect(shown(filtered).reviewCount, 1);
     });
   });
 

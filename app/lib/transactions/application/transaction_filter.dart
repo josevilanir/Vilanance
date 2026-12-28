@@ -154,12 +154,8 @@ bool _isAbsorbed(TransactionRow r) =>
     r.origin == TransactionOrigin.manual &&
     r.reconciliationStatus == ReconciliationStatus.reconciled;
 
-bool _needsReview(ReconciliationFilter? state) => switch (state) {
-  ReconciliationFilter.awaiting ||
-  ReconciliationFilter.notFound ||
-  ReconciliationFilter.notLaunched => true,
-  ReconciliationFilter.reconciled || null => false,
-};
+bool _needsReview(ReconciliationFilter? state) =>
+    state == ReconciliationFilter.notFound;
 
 /// Um dia da lista, com o total que conta (§5.2).
 @immutable
