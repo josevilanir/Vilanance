@@ -51,6 +51,13 @@ dart run drift_dev schema generate drift_schemas/ test/database/generated/      
 
 Nunca dois `flutter test` de `app/` ao mesmo tempo: disputam `build/native_assets` e falham em falso.
 
+Dados de exemplo no emulador (`app/tool/demo/`, fora do app normal), dentro de `app/`:
+
+```bash
+flutter run -d <emulador> -t tool/demo/main_demo.dart   # popula só se o onboarding não foi feito
+flutter run -d <emulador> -t tool/demo/main_demo.dart --dart-define=DEMO_RESET=true   # APAGA todos os dados do app e popula de novo (só debug)
+```
+
 APK para o celular, dentro de `app/`: `flutter build apk --release` e depois
 `adb install -r build/app/outputs/flutter-apk/app-release.apk`.
 
