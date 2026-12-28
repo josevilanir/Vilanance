@@ -22,6 +22,7 @@ import 'package:vilanance/transactions/presentation/list/transactions_screen.dar
 import '../support/app_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
+import '../support/text_layout.dart';
 
 void main() {
   setUpAll(() async {
@@ -876,6 +877,109 @@ void main() {
     expect(inside(donut, r'R$ 123,45'), findsNWidgets(2));
     await unmountApp(tester);
   });
+
+  Finder segment(String label) => find.widgetWithText(InkWell, label);
+
+  Rect segmentRect(WidgetTester tester, String label) =>
+      tester.getRect(segment(label));
+
+  final adjustButton = find.byKey(const Key('adjust-limits'));
+
+  Future<void> openAdjustable(
+    WidgetTester tester, {
+    required double width,
+    double scale = 1,
+  }) async {
+    await seedMass();
+    await budget(SystemCategory.restaurants, 10000);
+    await open(tester, width: width, scale: scale);
+    await openFromHome(tester, 'Lazer');
+  }
+
+  void expectHalves(
+    WidgetTester tester,
+    String left,
+    String right,
+    double width,
+  ) {
+    final first = segmentRect(tester, left);
+    final second = segmentRect(tester, right);
+    expect(first.width, moreOrLessEquals(second.width, epsilon: 0.5));
+    expect(first.center.dy, second.center.dy);
+    expect(first.left, moreOrLessEquals(22, epsilon: 0.5));
+    expect(second.right, moreOrLessEquals(width - 22, epsilon: 0.5));
+  }
+
+  testWidgets('T13 em 360 dp os lados dividem a linha e o gráfico divide a '
+      'seguinte com o ajuste', (tester) async {
+    await openAdjustable(tester, width: 360);
+
+    expectHalves(tester, 'Gastos', 'Entradas', 360);
+    final donutOption = segmentRect(tester, 'Rosca');
+    final barsOption = segmentRect(tester, 'Barras');
+    final adjust = tester.getRect(adjustButton);
+    expect(donutOption.center.dy, adjust.center.dy);
+    expect(barsOption.center.dy, adjust.center.dy);
+    expect(donutOption.left, moreOrLessEquals(22, epsilon: 0.5));
+    expect(barsOption.right, lessThan(adjust.left));
+    expect(adjust.right, moreOrLessEquals(340, epsilon: 0.5));
+    expect(donutOption.top, greaterThan(segmentRect(tester, 'Gastos').bottom));
+    for (final label in ['Gastos', 'Entradas', 'Rosca', 'Barras']) {
+      expect(
+        find.descendant(of: segment(label), matching: find.byType(Icon)),
+        findsNothing,
+        reason: label,
+      );
+    }
+    await unmountApp(tester);
+  });
+
+  for (final (what, leave) in [
+    ('em Entradas', find.text('Entradas')),
+    ('no mês passado', find.byTooltip('Mês anterior')),
+  ]) {
+    testWidgets('T13 $what, sem ajuste, Rosca e Barras ocupam a linha', (
+      tester,
+    ) async {
+      await openAdjustable(tester, width: 360);
+
+      await tap(tester, leave);
+
+      expect(adjustButton, findsNothing);
+      expectHalves(tester, 'Rosca', 'Barras', 360);
+      await unmountApp(tester);
+    });
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T13 em 320 dp a $scale os controles não se cortam', (
+      tester,
+    ) async {
+      await openAdjustable(tester, width: 320, scale: scale);
+
+      expect(tester.takeException(), isNull);
+      expectHalves(tester, 'Gastos', 'Entradas', 320);
+      for (final label in ['Gastos', 'Entradas', 'Rosca', 'Barras']) {
+        expectWholeWords(tester, find.text(label), label);
+        expect(
+          segmentRect(tester, label).height,
+          greaterThanOrEqualTo(48),
+          reason: label,
+        );
+      }
+      expectWholeWords(
+        tester,
+        find.text('Ajustar limites'),
+        'Ajustar limites',
+        inOneLine: const ['Ajustar limites'],
+      );
+      final adjust = tester.getRect(adjustButton);
+      expect(adjust.height, greaterThanOrEqualTo(48));
+      expect(adjust.right, lessThanOrEqualTo(300.5));
+      expect(adjust.top, greaterThan(segmentRect(tester, 'Rosca').bottom));
+      await unmountApp(tester);
+    });
+  }
 
   testWidgets('T13 os segmentos têm 48 dp e anunciam o escolhido', (
     tester,

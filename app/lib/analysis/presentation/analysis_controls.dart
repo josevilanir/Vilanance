@@ -10,6 +10,7 @@ class AnalysisControls extends StatelessWidget {
     required this.chart,
     required this.onSide,
     required this.onChart,
+    this.adjust,
     super.key,
   });
 
@@ -17,12 +18,11 @@ class AnalysisControls extends StatelessWidget {
   final AnalysisChart chart;
   final ValueChanged<LedgerSide> onSide;
   final ValueChanged<AnalysisChart> onChart;
+  final Widget? adjust;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    spacing: 8,
-    runSpacing: 8,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AnalysisToggle(
         options: const {
@@ -31,16 +31,27 @@ class AnalysisControls extends StatelessWidget {
         },
         selected: side,
         onSelected: onSide,
+        isExpanded: true,
       ),
-      AnalysisToggle(
-        options: const {
-          AnalysisChart.donut: 'Rosca',
-          AnalysisChart.bars: 'Barras',
-        },
-        selected: chart,
-        onSelected: onChart,
-      ),
+      const SizedBox(height: 8),
+      if (adjust case final adjust?)
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [_chartToggle(isExpanded: false), adjust],
+        )
+      else
+        _chartToggle(isExpanded: true),
     ],
+  );
+
+  Widget _chartToggle({required bool isExpanded}) => AnalysisToggle(
+    options: const {AnalysisChart.donut: 'Rosca', AnalysisChart.bars: 'Barras'},
+    selected: chart,
+    onSelected: onChart,
+    isExpanded: isExpanded,
   );
 }
 
@@ -55,15 +66,15 @@ class AdjustLimitsButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerRight,
-    child: OutlinedButton.icon(
-      key: const Key('adjust-limits'),
-      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-      onPressed: onPressed,
-      icon: Icon(adjusting ? Icons.check_rounded : Icons.tune_rounded),
-      label: Text(adjusting ? 'Concluir' : 'Ajustar limites'),
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    key: const Key('adjust-limits'),
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
     ),
+    onPressed: onPressed,
+    icon: Icon(adjusting ? Icons.check_rounded : Icons.tune_rounded),
+    label: Text(adjusting ? 'Concluir' : 'Ajustar limites'),
   );
 }
 
@@ -72,6 +83,7 @@ class AnalysisToggle<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
+    required this.isExpanded,
     super.key,
   });
 
@@ -80,6 +92,7 @@ class AnalysisToggle<T> extends StatelessWidget {
   final Map<T, String> options;
   final T selected;
   final ValueChanged<T> onSelected;
+  final bool isExpanded;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -88,19 +101,24 @@ class AnalysisToggle<T> extends StatelessWidget {
       color: context.colors.track,
       borderRadius: BorderRadius.circular(VRadius.pill),
     ),
-    child: Wrap(
-      spacing: _padding,
-      runSpacing: _padding,
-      children: [
-        for (final MapEntry(key: value, value: label) in options.entries)
-          _Option(
-            label: label,
-            isSelected: value == selected,
-            onTap: () => onSelected(value),
-          ),
-      ],
-    ),
+    child: isExpanded
+        ? Row(
+            spacing: _padding,
+            children: [
+              for (final option in _options()) Expanded(child: option),
+            ],
+          )
+        : Wrap(spacing: _padding, runSpacing: _padding, children: _options()),
   );
+
+  List<Widget> _options() => [
+    for (final MapEntry(key: value, value: label) in options.entries)
+      _Option(
+        label: label,
+        isSelected: value == selected,
+        onTap: () => onSelected(value),
+      ),
+  ];
 }
 
 class _Option extends StatelessWidget {
@@ -129,27 +147,21 @@ class _Option extends StatelessWidget {
             onTap: onTap,
             borderRadius: radius,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 96),
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (isSelected) ...[
-                      const Icon(Icons.check_rounded, size: 16),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        color: isSelected ? c.text : c.textVariant,
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      color: isSelected ? c.text : c.textVariant,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

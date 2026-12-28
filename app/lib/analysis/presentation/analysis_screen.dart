@@ -103,18 +103,17 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
             _chart = chart;
             _selected = _selected?.availableIn(data, _side, chart);
           }),
+          adjust: _canAdjust(data)
+              ? AdjustLimitsButton(
+                  adjusting: _adjusting,
+                  onPressed: () => setState(() {
+                    _adjusting = !_adjusting;
+                    _selected = null;
+                  }),
+                )
+              : null,
         ),
         const SizedBox(height: 12),
-        if (_canAdjust(data)) ...[
-          AdjustLimitsButton(
-            adjusting: _adjusting,
-            onPressed: () => setState(() {
-              _adjusting = !_adjusting;
-              _selected = null;
-            }),
-          ),
-          const SizedBox(height: 12),
-        ],
         if (_adjusting && _canAdjust(data))
           LimitsPanel(
             data: data,
