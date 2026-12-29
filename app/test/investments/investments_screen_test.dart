@@ -11,9 +11,15 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/seed.dart';
 import 'package:vilanance/investments/application/investment_goal_service.dart';
 import 'package:vilanance/investments/application/investments_providers.dart';
+import 'package:vilanance/investments/presentation/carousel_dots.dart';
+import 'package:vilanance/investments/presentation/goal_card.dart';
 import 'package:vilanance/investments/presentation/goal_ring.dart';
 import 'package:vilanance/investments/presentation/goal_ring_painter.dart';
+import 'package:vilanance/investments/presentation/investment_entries.dart';
+import 'package:vilanance/investments/presentation/investment_notes.dart';
+import 'package:vilanance/investments/presentation/investment_timeline.dart';
 import 'package:vilanance/investments/presentation/investments_screen.dart';
+import 'package:vilanance/investments/presentation/saved_totals.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
@@ -103,6 +109,35 @@ void main() {
     await tester.ensureVisible(find.text('Investimentos'));
     await settle(tester);
     await tester.tap(find.text('Investimentos'));
+    await settle(tester);
+  }
+
+  const pages = {
+    'Meta': GoalCard,
+    'Resumo': SavedTotals,
+    'Evolução': InvestmentTimeline,
+    'Lançamentos': InvestmentEntries,
+  };
+
+  Finder dot(String page) =>
+      find.byWidgetPredicate((w) => w is CarouselDot && w.name == page);
+
+  void shows(String page) {
+    for (final MapEntry(key: name, value: type) in pages.entries) {
+      expect(
+        find.byType(type),
+        name == page ? findsOneWidget : findsNothing,
+        reason: '$name com a página $page aberta',
+      );
+    }
+  }
+
+  Future<void> swipe(WidgetTester tester, {required bool forward}) async {
+    await tester.timedDrag(
+      find.byType(PageView),
+      Offset(forward ? -300 : 300, 0),
+      const Duration(milliseconds: 200),
+    );
     await settle(tester);
   }
 
@@ -425,4 +460,206 @@ void main() {
     expect(ringProgress(tester), 0.4);
     await unmountApp(tester);
   });
+
+  testWidgets('T14 as quatro páginas passam com o gesto, ida e volta', (
+    tester,
+  ) async {
+    await invest(40000);
+    await open(tester);
+
+    shows('Meta');
+    for (final page in ['Resumo', 'Evolução', 'Lançamentos']) {
+      await swipe(tester, forward: true);
+      shows(page);
+    }
+    for (final page in ['Evolução', 'Resumo', 'Meta']) {
+      await swipe(tester, forward: false);
+      shows(page);
+    }
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 os indicadores levam à página e dizem nome e posição', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await invest(40000);
+    await open(tester);
+
+    Matcher indicator(String label, {required bool selected}) => isSemantics(
+      label: label,
+      isButton: true,
+      hasTapAction: true,
+      hasSelectedState: true,
+      isSelected: selected,
+    );
+    var position = 0;
+    for (final page in pages.keys) {
+      final label = '$page, página ${++position} de 4';
+      expect(tester.getSize(dot(page)), const Size(48, 48));
+      await tester.tap(dot(page));
+      await settle(tester);
+      shows(page);
+      expect(tester.getSemantics(dot(page)), indicator(label, selected: true));
+    }
+    expect(
+      tester.getSemantics(dot('Meta')),
+      indicator('Meta, página 1 de 4', selected: false),
+    );
+    semantics.dispose();
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 o indicador acompanha o gesto', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await invest(40000);
+    await open(tester);
+
+    await swipe(tester, forward: true);
+
+    expect(tester.getSemantics(dot('Resumo')), isSemantics(isSelected: true));
+    expect(tester.getSemantics(dot('Meta')), isSemantics(isSelected: false));
+    semantics.dispose();
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 trocar o mês mantém a página', (tester) async {
+    await invest(40000);
+    await open(tester);
+    await tester.tap(dot('Evolução'));
+    await settle(tester);
+
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await settle(tester);
+
+    shows('Evolução');
+    expect(find.text('12 meses até setembro'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 sem movimento nenhum não há carrossel', (tester) async {
+    await open(tester);
+
+    expect(find.byType(PageView), findsNothing);
+    expect(find.byType(CarouselDots), findsNothing);
+    expect(find.byType(GoalCard), findsOneWidget);
+    expect(find.byType(NothingSavedNote), findsOneWidget);
+    expect(find.byType(YieldNote), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 ir a outra página e voltar mantém a rolagem', (
+    tester,
+  ) async {
+    for (var i = 0; i < 20; i++) {
+      await invest(1000);
+    }
+    await open(tester);
+    tester.view.physicalSize = const Size(412 * 3, 500 * 3);
+    await settle(tester);
+    await tester.tap(dot('Lançamentos'));
+    await settle(tester);
+    final entries = find.byType(InvestmentEntries);
+    final topBefore = tester.getTopLeft(entries).dy;
+    await tester.drag(find.byType(PageView), const Offset(0, -200));
+    await settle(tester);
+    final scrolled = tester.getTopLeft(entries).dy;
+    expect(scrolled, lessThan(topBefore));
+
+    await tester.tap(dot('Meta'));
+    await settle(tester);
+    await tester.tap(dot('Lançamentos'));
+    await settle(tester);
+
+    expect(tester.getTopLeft(entries).dy, scrolled);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 cada página rola sozinha na vertical', (tester) async {
+    for (var i = 0; i < 8; i++) {
+      await invest(1000);
+    }
+    await open(tester);
+    tester.view.physicalSize = const Size(412 * 3, 500 * 3);
+    await settle(tester);
+    await tester.tap(dot('Lançamentos'));
+    await settle(tester);
+    final last = find.byType(InvestmentEntryTile).last;
+    final dotTop = tester.getTopLeft(dot('Meta')).dy;
+    expect(tester.getTopLeft(last).dy, greaterThan(dotTop));
+
+    await tester.ensureVisible(last);
+    await settle(tester);
+
+    expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(dotTop));
+    expect(tester.getTopLeft(dot('Meta')).dy, dotTop);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T14 os indicadores ficam acima da barra do sistema', (
+    tester,
+  ) async {
+    await invest(40000);
+    await pumpApp(tester, db, bottomInset: 48);
+    await tester.tap(find.text('Ajustes').last);
+    await settle(tester);
+    await tester.ensureVisible(find.text('Investimentos'));
+    await settle(tester);
+    await tester.tap(find.text('Investimentos'));
+    await settle(tester);
+
+    expect(tester.getBottomLeft(dot('Meta')).dy, lessThanOrEqualTo(915 - 48));
+    await unmountApp(tester);
+  });
+
+  for (final disabled in [true, false]) {
+    testWidgets('T14 o indicador ${disabled ? 'sem' : 'com'} animação', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: disabled);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await invest(40000);
+      await open(tester);
+
+      await tester.tap(dot('Lançamentos'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+
+      expect(
+        find.byType(InvestmentEntries),
+        disabled ? findsOneWidget : findsNothing,
+      );
+      await settle(tester);
+      shows('Lançamentos');
+      await unmountApp(tester);
+    });
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T14 em 320 dp a ${(scale * 100).round()}% o título, a meta e '
+        'os indicadores cabem', (tester) async {
+      await goal(1234567);
+      await invest(234567);
+      await open(tester, width: 320, scale: scale);
+      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+      await settle(tester);
+
+      final title = find.descendant(
+        of: find.byType(InvestmentsScreen),
+        matching: find.text('Investimentos'),
+      );
+      expectWholeWords(tester, title, 'Investimentos');
+      expectWholeWords(tester, find.text('Meta do mês'), 'Meta do mês');
+      for (final page in pages.keys) {
+        expect(tester.getRect(dot(page)).left, greaterThanOrEqualTo(0));
+        expect(tester.getRect(dot(page)).right, lessThanOrEqualTo(320));
+        expect(tester.getRect(dot(page)).bottom, lessThanOrEqualTo(640));
+      }
+      expect(tester.takeException(), isNull);
+      await unmountApp(tester);
+    });
+  }
 }

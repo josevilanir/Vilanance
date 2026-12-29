@@ -10,6 +10,7 @@ import 'goal_card.dart';
 import 'investment_entries.dart';
 import 'investment_notes.dart';
 import 'investment_timeline.dart';
+import 'investments_carousel.dart';
 import 'saved_totals.dart';
 
 class InvestmentsScreen extends ConsumerWidget {
@@ -65,49 +66,76 @@ class _InvestmentsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final monthCents = summarizeMonth(month, entries).netInvestedCents;
-    final hasMoves = entries.any((e) => sideOf(e) == LedgerSide.investment);
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        32 + MediaQuery.paddingOf(context).bottom,
+    final goal = GoalCard(
+      netCents: monthCents,
+      goalCents: goalCents,
+      discreet: discreet,
+    );
+    final title = Semantics(
+      header: true,
+      child: Text(
+        'Investimentos',
+        style: Theme.of(context).textTheme.headlineSmall,
       ),
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Investimentos',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+    );
+    if (!entries.any((e) => sideOf(e) == LedgerSide.investment)) {
+      return ListView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          32 + MediaQuery.paddingOf(context).bottom,
         ),
-        _gap,
-        GoalCard(
-          netCents: monthCents,
-          goalCents: goalCents,
-          discreet: discreet,
-        ),
-        _gap,
-        if (hasMoves) ...[
-          SavedTotals(
-            month: month,
-            monthCents: monthCents,
-            balanceCents: investedBalance(entries, month),
-            discreet: discreet,
-          ),
+        children: [
+          title,
           _gap,
-          InvestmentTimeline(
-            month: month,
-            entries: entries,
-            discreet: discreet,
-          ),
+          goal,
           _gap,
-          InvestmentEntries(month: month, entries: entries, discreet: discreet),
-        ] else
           const NothingSavedNote(),
-        _gap,
-        const YieldNote(),
+          _gap,
+          const YieldNote(),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          child: title,
+        ),
+        Expanded(child: _carousel(goal, monthCents)),
       ],
     );
   }
+
+  Widget _carousel(Widget goal, int monthCents) => InvestmentsCarousel(
+    pages: [
+      ('Meta', goal),
+      (
+        'Resumo',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SavedTotals(
+              month: month,
+              monthCents: monthCents,
+              balanceCents: investedBalance(entries, month),
+              discreet: discreet,
+            ),
+            _gap,
+            const YieldNote(),
+          ],
+        ),
+      ),
+      (
+        'Evolução',
+        InvestmentTimeline(month: month, entries: entries, discreet: discreet),
+      ),
+      (
+        'Lançamentos',
+        InvestmentEntries(month: month, entries: entries, discreet: discreet),
+      ),
+    ],
+  );
 }
