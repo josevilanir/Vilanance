@@ -7,6 +7,7 @@ import '../../people/presentation/balance_text.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
+import '../../transactions/presentation/lancar/receivable_shortcut.dart';
 import 'home_card.dart';
 
 typedef _Debt = ({String id, String name, int cents});
@@ -22,9 +23,8 @@ class OwedCard extends ConsumerWidget {
     final discreet = ref.watch(discreetModeProvider);
     if (balances.hasError) return const _ReadFailure();
     final byId = balances.value;
-    if (byId == null || !byId.values.any((b) => b.dueCents > 0)) {
-      return const SizedBox.shrink();
-    }
+    if (byId == null) return const SizedBox.shrink();
+    if (!byId.values.any((b) => b.dueCents > 0)) return _empty(context);
     final people = ref.watch(allPeopleProvider);
     if (people.hasError) return const _ReadFailure();
     final list = people.value;
@@ -34,7 +34,7 @@ class OwedCard extends ConsumerWidget {
         if (byId[p.id] case final balance? when balance.dueCents > 0)
           (id: p.id, name: p.name, cents: balance.dueCents),
     ]..sort(_largestFirst);
-    if (debts.isEmpty) return const SizedBox.shrink();
+    if (debts.isEmpty) return _empty(context);
     return _card(context, debts, discreet: discreet);
   }
 
@@ -42,6 +42,27 @@ class OwedCard extends ConsumerWidget {
     final byCents = b.cents.compareTo(a.cents);
     return byCents != 0 ? byCents : a.name.compareTo(b.name);
   }
+
+  Widget _empty(BuildContext context) => HomeCard(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const HomeCardTitle('A receber'),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            'Ninguém te deve agora',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.colors.textVariant),
+          ),
+        ),
+        _AddButton(onPressed: () => addReceivable(context)),
+      ],
+    ),
+  );
 
   Widget _card(
     BuildContext context,
@@ -72,10 +93,31 @@ class OwedCard extends ConsumerWidget {
               debt: debt,
               discreet: discreet,
             ),
+          _AddButton(onPressed: () => addReceivable(context)),
         ],
       ),
     );
   }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: TextButton.icon(
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: onPressed,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Adicionar', semanticsLabel: addReceivableLabel),
+      ),
+    ),
+  );
 }
 
 class _ReadFailure extends StatelessWidget {

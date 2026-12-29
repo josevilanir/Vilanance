@@ -19,6 +19,7 @@ import '../support/pump_app.dart';
 import '../support/share_fixtures.dart';
 import '../support/test_database.dart';
 import '../support/text_layout.dart';
+import '../support/type_amount.dart';
 
 void main() {
   setUpAll(() async {
@@ -96,6 +97,54 @@ void main() {
 
     expect(find.textContaining('Ninguém por aqui ainda.'), findsOneWidget);
     expect(find.textContaining('De quem é'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets(
+    'R19.3 sem ninguém, "Adicionar" cria a pessoa e abre o + Lançar',
+    (tester) async {
+      await open(tester);
+
+      await tester.tap(find.text('Adicionar'));
+      await settle(tester);
+      expect(find.text('Quem vai te pagar?'), findsOneWidget);
+      await tester.tap(find.text('Nova pessoa'));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('new-person-name')), 'Duda');
+      await tester.tap(find.byTooltip('Adicionar'));
+      await settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('lancar-owner')),
+          matching: find.text('De Duda'),
+        ),
+        findsOneWidget,
+      );
+      await typeAmount(tester, '2500');
+      await tester.tap(find.byKey(const Key('category-Lazer')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('lancar-save')));
+      await settle(tester);
+      expect(find.textContaining('Duda deve'), findsOneWidget);
+      expect(find.textContaining('25,00'), findsWidgets);
+      expect(find.text('Adicionar'), findsOneWidget);
+      await unmountApp(tester);
+    },
+  );
+
+  testWidgets('R19.3 com gente na lista, "Adicionar" segue ao alcance', (
+    tester,
+  ) async {
+    final ana = await person('Ana');
+    await open(tester);
+
+    await tester.tap(find.text('Adicionar'));
+    await settle(tester);
+    await tester.tap(find.byKey(ValueKey('owner-$ana')));
+    await settle(tester);
+
+    expect(find.text('De Ana'), findsOneWidget);
     await unmountApp(tester);
   });
 

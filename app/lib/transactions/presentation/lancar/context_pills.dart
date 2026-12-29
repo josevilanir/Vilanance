@@ -18,6 +18,7 @@ class ContextPills extends StatelessWidget {
     required this.onDate,
     required this.onDetails,
     super.key,
+    this.owner,
     this.detailsFilled = false,
   });
 
@@ -32,6 +33,7 @@ class ContextPills extends StatelessWidget {
   final DateTime date;
   final DateTime today;
   final ValueChanged<DateTime> onDate;
+  final Widget? owner;
   final bool detailsFilled;
   final VoidCallback onDetails;
 
@@ -130,7 +132,7 @@ class ContextPills extends StatelessWidget {
       spacing: _wrapSpacing,
       runSpacing: _wrapRunSpacing,
       children: [
-        _ContextPill(
+        ContextPill(
           key: const Key('context-pill-account'),
           label: account?.name ?? 'Conta',
           semanticsLabel: 'Conta: ${account?.name ?? 'não selecionada'}',
@@ -139,7 +141,7 @@ class ContextPills extends StatelessWidget {
             await _pickAccount(context);
           },
         ),
-        _ContextPill(
+        ContextPill(
           key: const Key('context-pill-date'),
           label: dateLabel,
           semanticsLabel: 'Data: $dateLabel',
@@ -153,7 +155,8 @@ class ContextPills extends StatelessWidget {
             );
           },
         ),
-        _ContextPill(
+        ?owner,
+        ContextPill(
           key: const Key('context-pill-details'),
           label: '+ detalhes',
           semanticsLabel: detailsFilled
@@ -168,8 +171,8 @@ class ContextPills extends StatelessWidget {
   }
 }
 
-class _ContextPill extends StatelessWidget {
-  const _ContextPill({
+class ContextPill extends StatelessWidget {
+  const ContextPill({
     required this.label,
     required this.semanticsLabel,
     required this.onTap,

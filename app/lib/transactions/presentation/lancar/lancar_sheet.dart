@@ -2,6 +2,7 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../people/application/owner_choice.dart';
 import '../../application/lancar_controller.dart';
 import 'amount_display.dart';
 import 'lancar_actions.dart';
@@ -10,13 +11,11 @@ import 'lancar_layout.dart';
 import 'lancar_middle.dart';
 import 'saved_line.dart';
 
-/// T06 "+ Lançar". [categoryId] vem preenchido quando aberto pelo "+" de uma
-/// linha do bloco Acompanhados; [batchId], no "Esqueceu algo?" do recebimento
-/// (R4.10).
 Future<void> showLancarSheet(
   BuildContext context, {
   String? categoryId,
   String? batchId,
+  OwnerChoice? owner,
 }) async {
   final openSheets = ProviderScope.containerOf(
     context,
@@ -29,8 +28,9 @@ Future<void> showLancarSheet(
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: false,
-      builder: (context) =>
-          LancarSheet(args: (categoryId: categoryId, batchId: batchId)),
+      builder: (context) => LancarSheet(
+        args: (categoryId: categoryId, batchId: batchId, owner: owner),
+      ),
     );
   } finally {
     openSheets._count -= 1;

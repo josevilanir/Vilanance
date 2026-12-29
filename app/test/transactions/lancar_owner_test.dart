@@ -95,7 +95,6 @@ void main() {
       tapVisible(tester, find.text('Pronto'));
 
   Future<void> openOwner(WidgetTester tester) async {
-    await openDetails(tester);
     await tapVisible(tester, field);
   }
 
@@ -104,7 +103,6 @@ void main() {
     final back = find.text('Voltar');
     if (back.evaluate().isNotEmpty) await tapVisible(tester, back);
     await tapAndSettle(tester, find.byKey(ValueKey('owner-$personId')));
-    await closeDetails(tester);
   }
 
   Future<void> markSplit(WidgetTester tester, List<String> ids) async {
@@ -114,7 +112,6 @@ void main() {
       await tapVisible(tester, find.byKey(ValueKey('split-$id')));
     }
     await tapVisible(tester, find.text('Concluir'));
-    await closeDetails(tester);
   }
 
   Future<void> pickInstallments(WidgetTester tester, String label) async {
@@ -233,8 +230,8 @@ void main() {
   ) async {
     await start(tester);
     await typeAmount(tester, '5000');
+    expect(field, findsOneWidget);
     await pickInvestment(tester);
-    await openDetails(tester);
 
     expect(field, findsNothing);
     await unmountApp(tester);
@@ -250,7 +247,7 @@ void main() {
 
     await pickInvestment(tester);
 
-    expect(find.bySemanticsLabel('Adicionar detalhes'), findsOneWidget);
+    expect(field, findsNothing);
     await tapAndSettle(tester, save);
     expect((await rows()).single.categoryId, investmentCategoryId);
     expect((await rows()).single.othersCents, 0);
@@ -269,7 +266,7 @@ void main() {
 
     await tapAndSettle(tester, lazer);
 
-    expect(find.bySemanticsLabel('Detalhes preenchidos'), findsOneWidget);
+    expect(fieldTexts(tester), 'De Ana');
     await tapAndSettle(tester, save);
     expect(await sharesOfRows(), [
       {ana: -5000},
@@ -301,8 +298,8 @@ void main() {
       'Reserva',
     );
     await settle(tester);
-    expect(field, findsOneWidget);
     await closeDetails(tester);
+    expect(field, findsOneWidget);
     await tapAndSettle(tester, lazer);
     await tapAndSettle(tester, save);
 
@@ -318,12 +315,10 @@ void main() {
     await markWhole(tester, ana);
 
     await tapAndSettle(tester, find.text('Entrada'));
-    await openDetails(tester);
     expect(field, findsNothing);
-    await closeDetails(tester);
     await tapAndSettle(tester, find.text('Gasto'));
 
-    expect(find.bySemanticsLabel('Adicionar detalhes'), findsOneWidget);
+    expect(fieldTexts(tester), 'De quem é: Minha');
     await tapAndSettle(tester, lazer);
     await tapAndSettle(tester, save);
     expect(await sharesOfRows(), [<String, int>{}]);
@@ -340,10 +335,12 @@ void main() {
       await openDetails(tester);
 
       await tapVisible(tester, find.byType(Switch));
-      expect(field, findsNothing);
-      await tapVisible(tester, find.byType(Switch));
-      expect(fieldTexts(tester), contains('Sua'));
       await closeDetails(tester);
+      expect(field, findsNothing);
+      await openDetails(tester);
+      await tapVisible(tester, find.byType(Switch));
+      await closeDetails(tester);
+      expect(fieldTexts(tester), 'De quem é: Minha');
       await tapAndSettle(tester, save);
 
       expect(await sharesOfRows(), [<String, int>{}]);
@@ -351,15 +348,15 @@ void main() {
     },
   );
 
-  testWidgets('T06 + detalhes mostra quem foi marcado e marca a pílula', (
+  testWidgets('T06 a pílula mostra quem foi marcado e não conta em detalhes', (
     tester,
   ) async {
     await start(tester);
     await markWhole(tester, ana);
 
-    expect(find.bySemanticsLabel('Detalhes preenchidos'), findsOneWidget);
-    await openDetails(tester);
-    expect(fieldTexts(tester), 'De quem é | De Ana');
+    expect(fieldTexts(tester), 'De Ana');
+    expect(find.bySemanticsLabel('De quem é: De Ana'), findsOneWidget);
+    expect(find.bySemanticsLabel('Adicionar detalhes'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -372,7 +369,6 @@ void main() {
     await start(tester);
     await typeAmount(tester, '10000');
     await markSplit(tester, [ana]);
-    await openDetails(tester);
 
     expect(fieldTexts(tester), contains('Ana deve'));
     expect(fieldTexts(tester), isNot(contains('50,00')));
@@ -388,7 +384,7 @@ void main() {
     await markWhole(tester, ana);
     await tapAndSettle(tester, saveAndNew);
 
-    expect(find.bySemanticsLabel('Adicionar detalhes'), findsOneWidget);
+    expect(fieldTexts(tester), 'De quem é: Minha');
     await typeAmount(tester, '700');
     await tapAndSettle(tester, save);
 
@@ -440,9 +436,7 @@ void main() {
       expect(find.text(_tooSmall), findsOneWidget);
       expect(await rows(), isEmpty);
     }
-    await openDetails(tester);
-    expect(fieldTexts(tester), 'De quem é | $_tooSmall');
-    await closeDetails(tester);
+    expect(fieldTexts(tester), 'Dividida com Ana');
 
     await typeAmount(tester, '100');
     await settle(tester);
@@ -502,7 +496,6 @@ void main() {
       await settle(tester);
     }
     await tapVisible(tester, find.text('Concluir'));
-    await closeDetails(tester);
   }
 
   testWidgets('R19.1 partes desiguais seguem a proporção se o valor muda', (
@@ -598,12 +591,11 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T06 o campo "De quem é" é botão para o leitor de tela', (
+  testWidgets('T06 a pílula "De quem é" é botão para o leitor de tela', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     await start(tester);
-    await openDetails(tester);
     await tester.ensureVisible(field);
     await settle(tester);
 
@@ -618,7 +610,7 @@ void main() {
   });
 
   for (final scale in [1.0, 2.0]) {
-    testWidgets('T06 o campo se lê em 320 dp a ${(scale * 100).round()}%', (
+    testWidgets('T06 a pílula se lê em 320 dp a ${(scale * 100).round()}%', (
       tester,
     ) async {
       await start(tester);
@@ -629,9 +621,6 @@ void main() {
       tester.view.physicalSize = const Size(320 * 3, 640 * 3);
       await settle(tester);
 
-      await tester.ensureVisible(detailsPill);
-      await settle(tester);
-      await openDetails(tester);
       await tester.ensureVisible(field);
       await settle(tester);
 
@@ -641,7 +630,7 @@ void main() {
         final paragraph = element.renderObject! as RenderParagraph;
         expect(paragraph.didExceedMaxLines, isFalse);
       }
-      for (final word in ['quem', 'deve', 'R\$']) {
+      for (final word in ['Ana', 'deve', 'R\$']) {
         final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(
             of: field,

@@ -10,9 +10,11 @@ import 'manual_entry_service.dart';
 export 'lancar_form.dart';
 export 'lancar_options.dart';
 
-/// Com o que a sheet abre: a categoria do "+" de uma linha do Início e, no
-/// "Esqueceu algo?" do recebimento (R4.10), o lote em staging.
-typedef LancarArgs = ({String? categoryId, String? batchId});
+typedef LancarArgs = ({
+  String? categoryId,
+  String? batchId,
+  OwnerChoice? owner,
+});
 
 /// Um controlador por abertura da sheet.
 class LancarController extends Notifier<LancarForm> {
@@ -27,6 +29,7 @@ class LancarController extends Notifier<LancarForm> {
     date: _today(),
     categoryId: args.categoryId,
     categoryTouched: args.categoryId != null,
+    owner: args.owner ?? const OwnerMine(),
   );
 
   DateTime _today() {
@@ -123,6 +126,7 @@ class LancarController extends Notifier<LancarForm> {
     categoryId: state.categoryId,
     categoryTouched: state.categoryTouched,
     income: state.income,
+    owner: args.owner == null ? const OwnerMine() : state.owner,
   );
 }
 

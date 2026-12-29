@@ -7,14 +7,15 @@ import '../../database/app_database.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../shell/routes.dart';
 import '../../theme/components.dart';
+import '../../transactions/presentation/lancar/receivable_shortcut.dart';
 import '../application/people_providers.dart';
 import 'balance_text.dart';
 import 'people_notice.dart';
 
 const _emptyText =
-    'Ninguém por aqui ainda.\n\nPara marcar uma compra como de outra pessoa, '
-    'abra o lançamento no Extrato e toque em "De quem é", ou use "+ detalhes" '
-    'ao lançar.';
+    'Ninguém por aqui ainda.\n\nToque em "Adicionar" para lançar o que alguém '
+    'vai te pagar. Se a compra já está no Extrato, abra o lançamento e toque '
+    'em "De quem é".';
 
 class PeopleScreen extends ConsumerWidget {
   const PeopleScreen({super.key});
@@ -25,14 +26,35 @@ class PeopleScreen extends ConsumerWidget {
     final balances = ref.watch(personBalancesProvider);
     final discreet = ref.watch(discreetModeProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Pessoas')),
+      appBar: AppBar(
+        title: const Text('Pessoas'),
+        actions: [
+          if (people.value?.isNotEmpty ?? false)
+            TextButton(
+              onPressed: () => addReceivable(context),
+              child: const Text(
+                'Adicionar',
+                semanticsLabel: addReceivableLabel,
+              ),
+            ),
+        ],
+      ),
       body: switch ((people, balances)) {
         _ when people.hasError || balances.hasError => const PeopleNotice(
           'Não consegui ler as pessoas.',
         ),
         (AsyncValue(value: final list?), AsyncValue(value: final byId?)) =>
           list.isEmpty
-              ? const PeopleNotice(_emptyText)
+              ? PeopleNotice(
+                  _emptyText,
+                  action: FilledButton(
+                    onPressed: () => addReceivable(context),
+                    child: const Text(
+                      'Adicionar',
+                      semanticsLabel: addReceivableLabel,
+                    ),
+                  ),
+                )
               : _PeopleList(people: list, balances: byId, discreet: discreet),
         _ => const Center(child: CircularProgressIndicator()),
       },

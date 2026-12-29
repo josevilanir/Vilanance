@@ -42,8 +42,7 @@ class LancarForm {
       description.trim().isNotEmpty ||
       note.trim().isNotEmpty ||
       installments > 1 ||
-      ownTransfer ||
-      effectiveOwner is! OwnerMine;
+      ownTransfer;
 
   OwnerChoice get effectiveOwner =>
       isInvestmentCategory(categoryId) ? const OwnerMine() : owner;

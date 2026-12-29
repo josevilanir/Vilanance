@@ -10,6 +10,7 @@ import 'category_grid.dart';
 import 'complete_month_notice.dart';
 import 'context_pills.dart';
 import 'details_sheet.dart';
+import 'owner_field.dart';
 
 class LancarMiddle extends ConsumerWidget {
   const LancarMiddle({required this.args, required this.options, super.key});
@@ -69,6 +70,7 @@ class LancarMiddle extends ConsumerWidget {
               date: form.date,
               today: DateTime.utc(now.year, now.month, now.day),
               onDate: controller.setDate,
+              owner: form.takesOwner ? OwnerPill(args: args) : null,
               detailsFilled: form.hasDetails,
               onDetails: () => showDetailsSheet(context, args),
             ),

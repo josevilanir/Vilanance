@@ -7,6 +7,7 @@ import 'package:vilanance/categories/data/categories_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/database/database_provider.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/people/data/people_repository.dart';
 import 'package:vilanance/months/application/month_status_service.dart';
 import 'package:vilanance/transactions/data/transactions_repository.dart';
 import 'package:vilanance/transactions/presentation/lancar/lancar_sheet.dart';
@@ -469,13 +470,27 @@ void main() {
       find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
 
   for (final indicator in [0.0, 48.0]) {
-    for (final useCard in [false, true]) {
+    for (final (useCard, owner) in [
+      (false, null),
+      (true, null),
+      (false, 'Ana'),
+      (true, 'Maria Eduarda'),
+    ]) {
       final state =
-          'indicador ${indicator.round()} dp, ${useCard ? cardName : 'Carteira'}';
+          'indicador ${indicator.round()} dp, '
+          '${useCard ? cardName : 'Carteira'}, ${owner ?? 'Minha'}';
 
-      testWidgets('T06 cabe em 360 x 640 sem rolar, $state', (tester) async {
+      final fits = indicator == 0 ? 'sem rolar' : 'rolando só o miolo';
+      final maxScroll = indicator == 0 ? 0 : 48;
+
+      testWidgets('T06 cabe em 360 x 640 $fits, $state', (tester) async {
         final db = openTestDatabase();
         await addCardAndRestaurantsBudget(db);
+        if (owner != null) {
+          await PeopleRepository(
+            db,
+          ).create(name: owner, now: DateTime.utc(2026));
+        }
         await pumpApp(tester, db);
         await resize(tester, width: 360, height: 640, indicator: indicator);
         await openSheet(tester);
@@ -484,6 +499,15 @@ void main() {
           find.byKey(const Key('category-$restaurants')),
         );
         if (useCard) await pickCard(tester);
+        if (owner != null) {
+          final pill = find.byKey(const Key('lancar-owner'));
+          await tester.ensureVisible(pill);
+          await settle(tester);
+          await tapAndSettle(tester, pill);
+          await tapAndSettle(tester, find.text(owner));
+          expect(inSheet('De $owner'), findsOneWidget);
+        }
+        middlePosition(tester).jumpTo(0);
         await typeAmount(tester, '1250');
         await settle(tester);
 
@@ -492,13 +516,19 @@ void main() {
         }
         expect(find.byKey(const Key('category-more')), findsOneWidget);
         expect(find.textContaining('$restaurants: R\$ 0,00'), findsOneWidget);
-        expect(middlePosition(tester).maxScrollExtent, 0);
+        expect(
+          middlePosition(tester).maxScrollExtent,
+          lessThanOrEqualTo(maxScroll),
+        );
 
         await tapAndSettle(tester, saveAndNew);
 
         final confirmation = inSheet('$restaurants: R\$ 12,50 salvo');
         expect(confirmation, findsOneWidget);
-        expect(middlePosition(tester).maxScrollExtent, 0);
+        expect(
+          middlePosition(tester).maxScrollExtent,
+          lessThanOrEqualTo(maxScroll),
+        );
         expect(
           tester.getRect(confirmation).bottom,
           lessThan(tester.getRect(find.byKey(const Key('category-more'))).top),

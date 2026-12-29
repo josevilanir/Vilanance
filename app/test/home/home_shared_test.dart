@@ -18,6 +18,7 @@ import '../support/pump_app.dart';
 import '../support/share_fixtures.dart';
 import '../support/test_database.dart';
 import '../support/text_layout.dart';
+import '../support/type_amount.dart';
 
 void main() {
   setUpAll(() async {
@@ -316,13 +317,17 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('R19.3 sem dívida o card some', (tester) async {
+  testWidgets('R19.3 sem dívida o card diz e oferece "Adicionar"', (
+    tester,
+  ) async {
     await person('Ana');
     await entry(cents: 5000);
     await open(tester);
 
     expect(find.text('Por categoria'), findsOneWidget);
-    expect(card, findsNothing);
+    expect(find.text('A receber'), findsOneWidget);
+    expect(find.text('Ninguém te deve agora'), findsOneWidget);
+    expect(find.text('Adicionar'), findsOneWidget);
     expect(find.text('Ver todas'), findsNothing);
     await unmountApp(tester);
   });
@@ -362,7 +367,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('R19.8 deixar de cobrar no detalhe tira o card na volta', (
+  testWidgets('R19.8 deixar de cobrar no detalhe tira a dívida do card', (
     tester,
   ) async {
     final ana = await person('Ana');
@@ -375,7 +380,8 @@ void main() {
     await back(tester);
 
     expect(tester.takeException(), isNull);
-    expect(card, findsNothing);
+    expect(row(ana), findsNothing);
+    expect(find.text('Ninguém te deve agora'), findsOneWidget);
     expect(totalLine, findsNothing);
     await unmountApp(tester);
   });
@@ -458,6 +464,109 @@ void main() {
     await unmountApp(tester);
   });
 
+  final addButton = find.text('Adicionar');
+  final ownerPill = find.byKey(const Key('lancar-owner'));
+
+  Finder pillText(String text) =>
+      find.descendant(of: ownerPill, matching: find.text(text));
+
+  testWidgets('R19.3 "Adicionar" pergunta quem paga, abre o + Lançar com ela e '
+      'o salvo vira dívida, não gasto', (tester) async {
+    final ana = await person('Ana');
+    await entry(cents: 5000);
+    await open(tester);
+
+    await tap(tester, addButton);
+    expect(find.text('Quem vai te pagar?'), findsOneWidget);
+    expect(find.text('Minha'), findsNothing);
+    expect(find.text('Dividir'), findsNothing);
+    await tap(tester, find.byKey(ValueKey('owner-$ana')));
+
+    expect(pillText('De Ana'), findsOneWidget);
+    await typeAmount(tester, '4000');
+    await tap(tester, find.byKey(const Key('category-Lazer')));
+    await tap(tester, find.byKey(const Key('lancar-save')));
+
+    expect(inRow(ana, brl('40,00')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('hero-spent')),
+        matching: find.text('R\$ 50,00'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Adicionar'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T06 pelo "Adicionar", "Salvar e outro" mantém a última pessoa '
+      'escolhida', (tester) async {
+    final ana = await person('Ana');
+    final bia = await person('Bia');
+    await open(tester);
+    await tap(tester, addButton);
+    await tap(tester, find.byKey(ValueKey('owner-$ana')));
+    await tap(tester, ownerPill);
+    await tap(tester, find.byKey(ValueKey('owner-$bia')));
+
+    await tap(tester, find.byKey(const Key('category-Lazer')));
+    for (final digits in ['1000', '2000']) {
+      await typeAmount(tester, digits);
+      await tap(tester, find.byKey(const Key('lancar-save-and-new')));
+      expect(pillText('De Bia'), findsOneWidget);
+    }
+    await tap(tester, find.byTooltip('Fechar'));
+
+    expect(inRow(bia, brl('30,00')), findsOneWidget);
+    expect(row(ana), findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R19.3 fechar "Quem vai te pagar?" não abre o + Lançar', (
+    tester,
+  ) async {
+    await person('Ana');
+    await open(tester);
+    await tap(tester, addButton);
+
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(ownerPill, findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T02 "Adicionar" diz de quê ao leitor de tela e tem 48 dp', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+
+    final node = find.bySemanticsLabel('Adicionar a receber');
+    expect(
+      tester.getSemantics(node),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    expect(tester.getSize(node).height, greaterThanOrEqualTo(48));
+    semantics.dispose();
+    await unmountApp(tester);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T02 card sem dívida se lê em 320 dp a ${scale}x', (
+      tester,
+    ) async {
+      await open(tester, width: 320, scale: scale);
+
+      expect(tester.takeException(), isNull);
+      for (final text in ['Ninguém te deve agora', 'Adicionar']) {
+        expectWholeWords(tester, find.text(text), text);
+      }
+      await unmountApp(tester);
+    });
+  }
+
   for (final (name, override) in [
     (
       'dos saldos',
@@ -500,12 +609,13 @@ void main() {
 
     pending.add({ana: const PersonBalance(dueCents: 0, futureCents: 0)});
     await settle(tester);
-    expect(top(tester, find.text('Por categoria')), empty);
+    expect(find.text('Ninguém te deve agora'), findsOneWidget);
+    expect(top(tester, find.text('Por categoria')), greaterThan(empty));
 
     pending.add({ana: const PersonBalance(dueCents: 4000, futureCents: 0)});
     await settle(tester);
-    expect(card, findsOneWidget);
-    expect(top(tester, find.text('Por categoria')), greaterThan(empty));
+    expect(row(ana), findsOneWidget);
+    expect(find.text('Ninguém te deve agora'), findsNothing);
     await unmountApp(tester);
   });
 

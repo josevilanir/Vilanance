@@ -448,6 +448,7 @@ void main() {
         cardOf('Acompanhados'),
         cardOf('Gastos em $month · $status'),
         if (status == 'completo') cardOf('Continuar recebimento'),
+        cardOf('A receber'),
         cardOf('Por categoria'),
         cardOf('Por conta'),
       ];
@@ -478,12 +479,13 @@ void main() {
     final tops = [
       for (final block in [
         cardOf('Acompanhados'),
+        cardOf('A receber'),
         cardOf('Lance seu primeiro gasto'),
       ])
         tester.getTopLeft(block).dy,
     ];
     expect(tops, orderedEquals([...tops]..sort()));
-    expect(find.byType(VCard), findsNWidgets(2));
+    expect(find.byType(VCard), findsNWidgets(3));
     expect(missingText, findsNothing);
     await unmountApp(tester);
   });

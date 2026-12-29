@@ -17,6 +17,7 @@ Future<OwnerChoice?> showOwnerSheet(
   required int amountCents,
   OwnerChoice current = const OwnerMine(),
   bool isIncome = false,
+  bool isReceivable = false,
 }) => showModalBottomSheet<OwnerChoice>(
   context: context,
   useRootNavigator: true,
@@ -27,6 +28,7 @@ Future<OwnerChoice?> showOwnerSheet(
     amountCents: amountCents,
     current: current,
     isIncome: isIncome,
+    isReceivable: isReceivable,
   ),
 );
 
@@ -35,11 +37,13 @@ class _OwnerSheet extends ConsumerStatefulWidget {
     required this.amountCents,
     required this.current,
     required this.isIncome,
+    required this.isReceivable,
   });
 
   final int amountCents;
   final OwnerChoice current;
   final bool isIncome;
+  final bool isReceivable;
 
   @override
   ConsumerState<_OwnerSheet> createState() => _OwnerSheetState();
@@ -97,6 +101,7 @@ class _OwnerSheetState extends ConsumerState<_OwnerSheet> {
                   : _OwnerList(
                       current: widget.current,
                       isIncome: widget.isIncome,
+                      isReceivable: widget.isReceivable,
                       people: people,
                       onPick: _finish,
                       onSplit: () => setState(() => _isSplitting = true),
@@ -113,6 +118,7 @@ class _OwnerList extends StatelessWidget {
   const _OwnerList({
     required this.current,
     required this.isIncome,
+    required this.isReceivable,
     required this.people,
     required this.onPick,
     required this.onSplit,
@@ -120,9 +126,15 @@ class _OwnerList extends StatelessWidget {
 
   final OwnerChoice current;
   final bool isIncome;
+  final bool isReceivable;
   final List<PersonRow> people;
   final ValueChanged<OwnerChoice> onPick;
   final VoidCallback onSplit;
+
+  String get _title {
+    if (isReceivable) return 'Quem vai te pagar?';
+    return isIncome ? 'De quem veio?' : 'De quem é essa compra?';
+  }
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -131,16 +143,14 @@ class _OwnerList extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            isIncome ? 'De quem veio?' : 'De quem é essa compra?',
-            style: Theme.of(context).textTheme.headlineSmall,
+          child: Text(_title, style: Theme.of(context).textTheme.headlineSmall),
+        ),
+        if (!isReceivable)
+          PickRow(
+            label: isIncome ? 'De ninguém' : 'Minha',
+            isSelected: current is OwnerMine,
+            onTap: () => onPick(const OwnerMine()),
           ),
-        ),
-        PickRow(
-          label: isIncome ? 'De ninguém' : 'Minha',
-          isSelected: current is OwnerMine,
-          onTap: () => onPick(const OwnerMine()),
-        ),
         for (final person in people)
           PickRow(
             key: ValueKey('owner-${person.id}'),
@@ -149,7 +159,7 @@ class _OwnerList extends StatelessWidget {
             onTap: () => onPick(OwnerWhole(person.id)),
           ),
         NewPersonField(onCreated: (p) => onPick(OwnerWhole(p.id))),
-        if (!isIncome)
+        if (!isIncome && !isReceivable)
           PickRow(
             label: 'Dividir',
             icon: Icons.call_split_rounded,

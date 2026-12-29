@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../theme/tokens.dart';
 import '../../application/lancar_controller.dart';
 import 'installments_row.dart';
-import 'owner_field.dart';
 
 class MoreOptions extends ConsumerStatefulWidget {
   const MoreOptions({required this.args, super.key});
@@ -87,7 +86,6 @@ class _MoreOptionsState extends ConsumerState<MoreOptions> {
           value: form.ownTransfer,
           onChanged: controller.setOwnTransfer,
         ),
-        if (form.takesOwner) OwnerField(args: widget.args),
       ],
     );
   }
