@@ -58,11 +58,21 @@ class CategoryEntries extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final entry in entries) _line(context, entry),
+        Expanded(
+          child: ListView.builder(
+            itemCount: entries.length,
+            itemBuilder: (context, i) => _line(context, entries[i]),
+          ),
+        ),
         Align(
           alignment: Alignment.centerRight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.fromLTRB(
+              12,
+              4,
+              12,
+              8 + MediaQuery.paddingOf(context).bottom,
+            ),
             child: TextButton(
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: onOpenStatement,

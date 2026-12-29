@@ -13,6 +13,7 @@ import '../../transactions/application/transactions_list_providers.dart';
 import '../application/analysis_providers.dart';
 import 'analysis_content.dart';
 import 'analysis_controls.dart';
+import 'category_entries_sheet.dart';
 import 'limits_panel.dart';
 
 class AnalysisScreen extends ConsumerStatefulWidget {
@@ -27,9 +28,35 @@ class AnalysisScreen extends ConsumerStatefulWidget {
 
 class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   late LedgerSide _side = widget.side;
-  late AnalysisSelection? _selected = widget.initial;
+  late AnalysisSelection? _initial = widget.initial;
+  AnalysisSelection? _selected;
   AnalysisChart _chart = AnalysisChart.donut;
   bool _adjusting = false;
+
+  void _openInitial(AnalysisData data) {
+    final initial = _initial?.availableIn(data, _side, _chart);
+    _initial = null;
+    if (initial == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openEntries(data.month, initial);
+    });
+  }
+
+  Future<void> _openEntries(
+    YearMonth month,
+    AnalysisSelection selection,
+  ) async {
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    setState(() => _selected = selection);
+    await showCategoryEntriesSheet(
+      context,
+      side: _side,
+      chart: _chart,
+      selection: selection,
+      onOpenStatement: (categoryIds) => _showStatement(month, categoryIds),
+    );
+    if (mounted) setState(() => _selected = null);
+  }
 
   void _showStatement(YearMonth month, Set<String?> categoryIds) {
     ref
@@ -48,6 +75,7 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
   Widget build(BuildContext context) {
     ref.listen(selectedMonthProvider, (_, _) {
       setState(() {
+        _initial = null;
         _selected = null;
         _adjusting = false;
       });
@@ -78,62 +106,58 @@ class _AnalysisScreenState extends ConsumerState<AnalysisScreen> {
     );
   }
 
-  Widget _body(AnalysisData data, bool discreet) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      20,
-      12,
-      20,
-      32 + MediaQuery.paddingOf(context).bottom,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AnalysisControls(
-          side: _side,
-          chart: _chart,
-          onSide: (side) => setState(() {
-            if (side != _side) {
-              _selected = null;
-              _adjusting = false;
-            }
-            _side = side;
-          }),
-          onChart: (chart) => setState(() {
-            _adjusting = false;
-            _chart = chart;
-            _selected = _selected?.availableIn(data, _side, chart);
-          }),
-          adjust: _canAdjust(data)
-              ? AdjustLimitsButton(
-                  adjusting: _adjusting,
-                  onPressed: () => setState(() {
-                    _adjusting = !_adjusting;
-                    _selected = null;
-                  }),
-                )
-              : null,
-        ),
-        const SizedBox(height: 12),
-        if (_adjusting && _canAdjust(data))
-          LimitsPanel(
-            data: data,
-            discreet: discreet,
-            onExpired: () => setState(() => _adjusting = false),
-          )
-        else
-          AnalysisContent(
-            data: data,
+  Widget _body(AnalysisData data, bool discreet) {
+    _openInitial(data);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AnalysisControls(
             side: _side,
             chart: _chart,
-            selected: _selected?.availableIn(data, _side, _chart),
-            discreet: discreet,
-            onSelected: (selection) => setState(() => _selected = selection),
-            onOpenStatement: (categoryIds) =>
-                _showStatement(data.month, categoryIds),
+            onSide: (side) => setState(() {
+              if (side != _side) _adjusting = false;
+              _side = side;
+            }),
+            onChart: (chart) => setState(() {
+              _adjusting = false;
+              _chart = chart;
+            }),
+            adjust: _canAdjust(data)
+                ? AdjustLimitsButton(
+                    adjusting: _adjusting,
+                    onPressed: () => setState(() {
+                      _adjusting = !_adjusting;
+                    }),
+                  )
+                : null,
           ),
-      ],
-    ),
-  );
+          const SizedBox(height: 12),
+          if (_adjusting && _canAdjust(data))
+            LimitsPanel(
+              data: data,
+              discreet: discreet,
+              onExpired: () => setState(() => _adjusting = false),
+            )
+          else
+            AnalysisContent(
+              data: data,
+              side: _side,
+              chart: _chart,
+              selected: _selected?.availableIn(data, _side, _chart),
+              discreet: discreet,
+              onSelected: (selection) => _openEntries(data.month, selection),
+            ),
+        ],
+      ),
+    );
+  }
 
   bool _canAdjust(AnalysisData data) =>
       _side == LedgerSide.expense &&

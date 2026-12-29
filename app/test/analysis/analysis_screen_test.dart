@@ -220,6 +220,18 @@ void main() {
   Future<void> openFromHome(WidgetTester tester, String name) =>
       tap(tester, homeRow(name));
 
+  Future<void> closeEntries(WidgetTester tester) async {
+    expect(panel, findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    expect(panel, findsNothing);
+  }
+
+  Future<void> openAnalysis(WidgetTester tester, String name) async {
+    await openFromHome(tester, name);
+    await closeEntries(tester);
+  }
+
   String textOf(WidgetTester tester, Key key) =>
       tester.widget<Text>(find.byKey(key)).data!;
 
@@ -309,7 +321,7 @@ void main() {
     await seedMass();
     await open(tester);
     expect(inside(find.byType(HomeScreen), r'R$ 412,00'), findsOneWidget);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
 
     expect(inside(donut, r'R$ 412,00'), findsOneWidget);
     expect(inside(donut, 'Demais'), findsOneWidget);
@@ -342,7 +354,7 @@ void main() {
     ) async {
       await seedMass();
       await open(tester);
-      await openFromHome(tester, 'Mercado');
+      await openAnalysis(tester, 'Mercado');
 
       await tap(tester, inside(donut, name));
 
@@ -429,7 +441,7 @@ void main() {
     await insert('Feira', -5000, category: SystemCategory.groceries, month: 9);
     await open(tester);
     await tap(tester, find.byTooltip('Mês anterior'));
-    await openFromHome(tester, 'Mercado');
+    await openAnalysis(tester, 'Mercado');
     await tap(tester, find.byTooltip('Próximo mês'));
 
     expect(find.text('Nenhum gasto em outubro.'), findsOneWidget);
@@ -469,7 +481,7 @@ void main() {
       type: TransactionType.refund,
     );
     await open(tester);
-    await openFromHome(tester, 'Mercado');
+    await openAnalysis(tester, 'Mercado');
 
     expect(tester.takeException(), isNull);
     expect(inside(donut, r'-R$ 60,00'), findsOneWidget);
@@ -490,7 +502,9 @@ void main() {
       expect(inside(panel, name), findsOneWidget, reason: name);
     }
     expect(inside(panel, 'Feira'), findsNothing);
+    await closeEntries(tester);
     await tap(tester, find.text('Rosca'));
+    await tap(tester, refunds);
     expect(textOf(tester, const Key('category-total')), r'-R$ 80,00');
 
     await tap(tester, find.text('Ver no Extrato'));
@@ -510,7 +524,7 @@ void main() {
       type: TransactionType.refund,
     );
     await open(tester);
-    await openFromHome(tester, 'Mercado');
+    await openAnalysis(tester, 'Mercado');
 
     expect(refunds, findsNothing);
     await tap(tester, find.text('Entradas'));
@@ -558,7 +572,7 @@ void main() {
     await percentBudget(SystemCategory.shopping);
     await insert('Cinema', -5000, category: SystemCategory.leisure);
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     await tap(tester, find.text('Barras'));
 
     for (final name in ['Lazer', 'Compras']) {
@@ -584,7 +598,7 @@ void main() {
     await insert('Show', -5000, category: SystemCategory.leisure, month: 9);
     await open(tester);
     await tap(tester, find.byTooltip('Mês anterior'));
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     await tap(tester, find.byTooltip('Próximo mês'));
 
     expect(find.textContaining('Nenhum gasto'), findsNothing);
@@ -604,7 +618,7 @@ void main() {
           ..where((c) => c.id.equals(cat[SystemCategory.shopping]!)))
         .write(const CategoriesCompanion(archived: Value(true)));
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     await tap(tester, find.text('Barras'));
 
     expect(inside(bars, 'Lazer'), findsOneWidget);
@@ -727,7 +741,7 @@ void main() {
     await budget(SystemCategory.leisure, 45000);
     await budget(SystemCategory.shopping, 3000);
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     await tap(tester, find.text('Barras'));
 
     final tops = [
@@ -762,7 +776,7 @@ void main() {
   ) async {
     await seedMass();
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
 
     await tap(tester, find.byTooltip('Mês anterior'));
     expect(inside(donut, r'R$ 123,45'), findsNWidgets(2));
@@ -782,7 +796,7 @@ void main() {
   ) async {
     await seedMass();
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
 
     await tester.tap(find.byTooltip('Mês anterior').last);
     await tester.pump();
@@ -795,33 +809,135 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T13 trocar lado desfaz a escolha; gráfico mantém o que existe', (
+  testWidgets(
+    'T13 a folha abre em Rosca e em Barras e fechar limpa a escolha',
+    (tester) async {
+      await seedMass();
+      await open(tester);
+      await openAnalysis(tester, 'Lazer');
+      await tap(tester, inside(donut, 'Demais'));
+      expect(inside(panel, 'Demais'), findsOneWidget);
+      expectListed(['Pix ao João', 'Farmácia', 'Música']);
+      expect(textOf(tester, const Key('category-total')), r'R$ 65,00');
+      CategoryLine line(Finder chart, String name) =>
+          tester.widget<CategoryLine>(
+            find.ancestor(
+              of: inside(chart, name),
+              matching: find.byType(CategoryLine),
+            ),
+          );
+      expect(line(donut, 'Demais').selected, isTrue);
+
+      await closeEntries(tester);
+      expect(line(donut, 'Demais').selected, isFalse);
+
+      await tap(tester, find.text('Barras'));
+      expect(panel, findsNothing);
+      await tap(tester, inside(bars, 'Saúde'));
+      expectListed(['Farmácia']);
+      expect(line(bars, 'Saúde').selected, isTrue);
+      await closeEntries(tester);
+      expect(line(bars, 'Saúde').selected, isFalse);
+      await unmountApp(tester);
+    },
+  );
+
+  testWidgets('T13 dois toques seguidos abrem uma folha só', (tester) async {
+    await seedMass();
+    await open(tester);
+    await openAnalysis(tester, 'Lazer');
+
+    for (final name in ['Lazer', 'Demais']) {
+      tester
+          .widget<CategoryLine>(
+            find.ancestor(
+              of: inside(donut, name),
+              matching: find.byType(CategoryLine),
+            ),
+          )
+          .onTap();
+    }
+    await settle(tester);
+
+    expectListed(['Cinemark', 'Ingresso estornado']);
+    await closeEntries(tester);
+    expect(donut, findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T13 a folha vinda do Início abre uma vez só', (tester) async {
+    await seedMass();
+    await open(tester);
+    await openAnalysis(tester, 'Lazer');
+
+    await insert('Teatro', -1000, category: SystemCategory.leisure);
+    await settle(tester);
+
+    expect(inside(donut, r'R$ 80,00'), findsOneWidget);
+    expect(panel, findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T13 a folha aberta acompanha a mudança dos lançamentos', (
     tester,
   ) async {
     await seedMass();
     await open(tester);
     await openFromHome(tester, 'Lazer');
 
-    await tap(tester, find.text('Barras'));
+    await insert('Teatro', -1000, category: SystemCategory.leisure);
+    await settle(tester);
+
+    expect(inside(panel, 'Teatro'), findsOneWidget);
+    expect(textOf(tester, const Key('category-total')), r'R$ 80,00');
+    await unmountApp(tester);
+  });
+
+  testWidgets('T13 na folha só a lista rola', (tester) async {
+    for (var i = 0; i < 30; i++) {
+      await insert('Compra $i', -1000, category: SystemCategory.leisure);
+    }
+    await open(tester, width: 360);
+    await openFromHome(tester, 'Lazer');
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    await settle(tester);
+    final total = find.byKey(const Key('category-total'));
+    final button = find.text('Ver no Extrato');
+    final before = (tester.getRect(total), tester.getRect(button));
+
+    await tester.drag(
+      find.descendant(of: panel, matching: find.byType(ListView)),
+      const Offset(0, -300),
+    );
+    await settle(tester);
+
+    expect(inside(panel, 'Compra 0'), findsNothing);
+    expect((tester.getRect(total), tester.getRect(button)), before);
+    expect(button.hitTestable(), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T13 excluir um de vários mantém a folha, com "Desfazer" ao '
+      'alcance', (tester) async {
+    await seedMass();
+    await insert(
+      'Teatro',
+      -1000,
+      category: SystemCategory.leisure,
+      origin: TransactionOrigin.manual,
+      status: ReconciliationStatus.awaiting,
+    );
+    await open(tester);
+    await openFromHome(tester, 'Lazer');
+    await tap(tester, inside(panel, 'Teatro'));
+
+    await tap(tester, find.byTooltip('Excluir'));
+
+    expect(inside(panel, 'Teatro'), findsNothing);
     expect(textOf(tester, const Key('category-total')), r'R$ 70,00');
-    await tap(tester, inside(bars, 'Saúde'));
-    expectListed(['Farmácia']);
-    await tap(tester, find.text('Rosca'));
-    expectListed(['Pix ao João', 'Farmácia', 'Música']);
-    expect(textOf(tester, const Key('category-total')), r'R$ 65,00');
-    await tap(tester, find.text('Barras'));
-    expect(panel, findsNothing);
-
-    await tap(tester, find.text('Rosca'));
-    await tap(tester, inside(donut, 'Demais'));
-    await tap(tester, find.text('Barras'));
-    expect(panel, findsNothing);
-
-    await tap(tester, inside(bars, 'Lazer'));
-    await tap(tester, find.text('Entradas'));
-    expect(panel, findsNothing);
-    await tap(tester, find.text('Gastos'));
-    expect(panel, findsNothing);
+    await tester.tap(find.text('Desfazer').hitTestable());
+    await settle(tester);
+    expect(inside(panel, 'Teatro'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -851,6 +967,7 @@ void main() {
     final money = find.textContaining(RegExp(r'R\$ ?\d'));
     expect(panel, findsOneWidget);
     expect(money, findsNothing);
+    await closeEntries(tester);
     await tap(tester, find.text('Barras'));
     expect(money, findsNothing);
     await unmountApp(tester);
@@ -868,7 +985,7 @@ void main() {
         ).overrideWith((ref) => Stream.error(StateError('falhou'))),
       ],
     );
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     await tap(tester, find.byTooltip('Mês anterior'));
     await tap(tester, find.byTooltip('Mês anterior'));
 
@@ -894,7 +1011,7 @@ void main() {
     await seedMass();
     await budget(SystemCategory.restaurants, 10000);
     await open(tester, width: width, scale: scale);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
   }
 
   void expectHalves(
@@ -987,7 +1104,7 @@ void main() {
   ) async {
     await seedMass();
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
     final surface = tester.element(find.text('Gastos')).colors.surface1;
 
     for (final (label, color, weight) in [
@@ -1013,7 +1130,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await seedMass();
     await open(tester);
-    await openFromHome(tester, 'Lazer');
+    await openAnalysis(tester, 'Lazer');
 
     for (final (label, selected) in [
       ('Gastos', true),
@@ -1099,6 +1216,7 @@ void main() {
       expectOneLine(const Key('category-total'));
       final button = find.widgetWithText(TextButton, 'Ver no Extrato');
       expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      await closeEntries(tester);
       await tap(tester, find.text('Barras'));
       expectOneLine(const Key('analysis-total'));
       await unmountApp(tester);
