@@ -1103,6 +1103,7 @@ Sem mudança de schema e sem dependência nova. A spec é a que vale para o comp
 **Fatias em aberto:**
 - [ ] `spec-telas` — registrar as regras e telas na spec.
 - [ ] `conferir-contador` — Conferir só com "Não encontrado" (T03, R11.8).
+- [ ] `manter-recebimento` — "Manter" no Recebimento também tira de Conferir (R11.8, T05).
 - [ ] `extrato-categorias` — categorias seguem o tipo (T03).
 - [ ] `extrato-topo` — tipo em pílula que expande; contas nos filtros avançados (T03).
 - [ ] `inicio-topo` — Acompanhados primeiro; exclamação no cabeçalho (T02, R12.3).

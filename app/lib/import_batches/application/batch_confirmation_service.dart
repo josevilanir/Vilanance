@@ -234,7 +234,10 @@ class BatchConfirmationService {
   /// "Confirmar e fechar período": tudo numa transação. O manual unido não é
   /// apagado: fica `reconciled`, fora das somas, apontando para o importado
   /// (R11.6), e volta no "Desfazer recebimento" (R11.11).
-  Future<void> confirm(String batchId) => _inTransaction(() async {
+  Future<void> confirm(
+    String batchId, {
+    Set<String> keptManualIds = const {},
+  }) => _inTransaction(() async {
     final plan = await _plan(batchId);
     final staged = plan.staged;
     final now = _clock();
@@ -278,7 +281,9 @@ class BatchConfirmationService {
       if (plan.acceptedByManual.containsKey(m.id)) continue;
       await _transactions.updateReconciliation(
         m.id,
-        status: ReconciliationStatus.notFound,
+        status: keptManualIds.contains(m.id)
+            ? ReconciliationStatus.awaiting
+            : ReconciliationStatus.notFound,
       );
     }
     await _transactions.updateMany(

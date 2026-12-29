@@ -223,7 +223,71 @@ void main() {
       await unmountApp(tester);
     });
 
-    testWidgets('"Manter" só confirma: nada muda no banco', (tester) async {
+    for (final (tapped, expected) in [
+      (true, ReconciliationStatus.awaiting),
+      (false, ReconciliationStatus.notFound),
+    ]) {
+      testWidgets('R11.8 ao confirmar, ${tapped ? 'com' : 'sem'} "Manter" o '
+          'manual fica ${expected.name}', (tester) async {
+        await reachResult(tester, reconcileFile);
+        if (tapped) {
+          await see(tester, 'Manter');
+          await tester.tap(find.text('Manter'));
+          await settle(tester);
+        }
+        await tester.tap(find.text(confirmLabel));
+        await settle(tester);
+
+        expect((await row('online'))!.reconciliationStatus, expected);
+        await unmountApp(tester);
+      });
+    }
+
+    testWidgets('R4.8 "Manter" sobrevive a sair e continuar', (tester) async {
+      await reachResult(tester, reconcileFile);
+      await see(tester, 'Manter');
+      await tester.tap(find.text('Manter'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Sair'));
+      await settle(tester);
+      await tester.tap(find.text('Continuar recebimento'));
+      await settle(tester);
+
+      await see(tester, 'Mantido: continua contando');
+      expect(find.text('Manter'), findsNothing);
+      await tester.tap(find.text(confirmLabel));
+      await settle(tester);
+      expect(
+        (await row('online'))!.reconciliationStatus,
+        ReconciliationStatus.awaiting,
+      );
+      await unmountApp(tester);
+    });
+
+    testWidgets('R11.8 desfazer o "Manter" devolve as ações e a pendência', (
+      tester,
+    ) async {
+      await reachResult(tester, reconcileFile);
+      await see(tester, 'Manter');
+      await tester.tap(find.text('Manter'));
+      await settle(tester);
+      final undo = find.widgetWithIcon(IconButton, Icons.undo_rounded);
+      expect(tester.getSize(undo).height, greaterThanOrEqualTo(48));
+      await tester.tap(undo);
+      await settle(tester);
+
+      expect(find.text('Mantido: continua contando'), findsNothing);
+      expect(find.text('Vincular'), findsOneWidget);
+      await tester.tap(find.text(confirmLabel));
+      await settle(tester);
+      expect(
+        (await row('online'))!.reconciliationStatus,
+        ReconciliationStatus.notFound,
+      );
+      await unmountApp(tester);
+    });
+
+    testWidgets('"Manter" antes de confirmar não muda o banco', (tester) async {
       await reachResult(tester, reconcileFile);
       await see(tester, 'Manter');
       await tester.tap(find.text('Manter'));

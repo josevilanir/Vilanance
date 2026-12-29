@@ -67,7 +67,12 @@ class _ReceiptResultState extends ConsumerState<ReceiptResult> {
     setState(() => _confirming = true);
     final end = widget.batch.periodEnd!;
     try {
-      await ref.read(batchConfirmationServiceProvider).confirm(widget.batch.id);
+      await ref
+          .read(batchConfirmationServiceProvider)
+          .confirm(
+            widget.batch.id,
+            keptManualIds: ref.read(keptManualsProvider(widget.batch.id)),
+          );
     } on Object catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(

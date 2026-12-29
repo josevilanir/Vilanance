@@ -14,8 +14,6 @@ import '../application/receipt_providers.dart';
 import 'link_sheet.dart';
 
 /// "Não encontrados" (R11.8): manual dentro do período sem par no arquivo.
-/// "Manter" não grava nada: ao confirmar, ele vira "Não encontrado" e
-/// continua contando. "Mudar conta" e "Excluir" valem na hora (F05).
 class NotFoundTile extends ConsumerStatefulWidget {
   const NotFoundTile({required this.manual, super.key});
 
@@ -25,18 +23,11 @@ class NotFoundTile extends ConsumerStatefulWidget {
   ConsumerState<NotFoundTile> createState() => _NotFoundTileState();
 }
 
-class _NotFoundTileState extends ConsumerState<NotFoundTile>
-    with AutomaticKeepAliveClientMixin {
-  var _kept = false;
-
-  @override
-  bool get wantKeepAlive => _kept;
-
+class _NotFoundTileState extends ConsumerState<NotFoundTile> {
   TransactionsService get _service => ref.read(transactionsServiceProvider);
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final m = widget.manual;
     final c = context.colors;
     final discreet = ref.watch(discreetModeProvider);
@@ -44,6 +35,9 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile>
     final staged = batchId == null
         ? null
         : ref.watch(stagedBatchProvider(batchId)).value;
+    final kept =
+        batchId != null &&
+        ref.watch(keptManualsProvider(batchId)).contains(m.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
       child: Column(
@@ -62,22 +56,33 @@ class _NotFoundTileState extends ConsumerState<NotFoundTile>
               context,
             ).textTheme.bodySmall!.copyWith(color: c.textVariant),
           ),
-          if (_kept)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'Mantido: continua contando',
-                style: TextStyle(color: c.textVariant),
-              ),
+          if (kept)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mantido: continua contando',
+                    style: TextStyle(color: c.textVariant),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Desfazer Manter',
+                  icon: const Icon(Icons.undo_rounded),
+                  onPressed: () => ref
+                      .read(keptManualsProvider(batchId).notifier)
+                      .undo(m.id),
+                ),
+              ],
             )
           else
             Wrap(
               children: [
                 TextButton(
-                  onPressed: () {
-                    setState(() => _kept = true);
-                    updateKeepAlive();
-                  },
+                  onPressed: batchId == null
+                      ? null
+                      : () => ref
+                            .read(keptManualsProvider(batchId).notifier)
+                            .keep(m.id),
                   child: const Text('Manter'),
                 ),
                 TextButton(

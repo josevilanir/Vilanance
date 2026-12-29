@@ -53,6 +53,22 @@ final confirmationSummaryProvider = FutureProvider.autoDispose
       return ref.watch(batchConfirmationServiceProvider).summary(batchId);
     });
 
+class KeptManuals extends Notifier<Set<String>> {
+  KeptManuals(this.batchId);
+
+  final String batchId;
+
+  @override
+  Set<String> build() => const {};
+
+  void keep(String manualId) => state = {...state, manualId};
+
+  void undo(String manualId) => state = {...state}..remove(manualId);
+}
+
+final keptManualsProvider =
+    NotifierProvider.family<KeptManuals, Set<String>, String>(KeptManuals.new);
+
 final statementsRevisionProvider = StreamProvider.autoDispose<int>((ref) {
   var revision = 0;
   return ref
