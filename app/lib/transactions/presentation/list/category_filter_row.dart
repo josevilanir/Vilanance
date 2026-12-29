@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../categories/application/categories_provider.dart';
 import '../../../database/app_database.dart';
+import '../../application/category_options.dart';
 import '../../application/transactions_list_providers.dart';
 import 'category_filter_tile.dart';
 
@@ -54,22 +55,22 @@ class _CategoryFilterRowState extends ConsumerState<CategoryFilterRow> {
   @override
   Widget build(BuildContext context) {
     ref.listen(transactionFilterProvider, (previous, next) {
-      if (_isTapping || setEquals(previous?.categoryIds, next.categoryIds)) {
-        return;
-      }
+      final isSameRow =
+          previous?.segment == next.segment &&
+          setEquals(previous?.categoryIds, next.categoryIds);
+      if (_isTapping || isSameRow) return;
       _shouldReveal = next.categoryIds.isNotEmpty;
     });
-    final selected = ref.watch(transactionFilterProvider).categoryIds;
+    final filter = ref.watch(transactionFilterProvider);
+    final selected = filter.categoryIds;
     final set = ref.read(transactionFilterProvider.notifier);
-    final active = ref.watch(categoriesProvider).value;
-    final all = ref.watch(allCategoriesProvider).value ?? const <CategoryRow>[];
-    final activeIds = {for (final c in active ?? const <CategoryRow>[]) c.id};
-    final options = <CategoryRow>[
-      for (final c in all)
-        if (selected.contains(c.id) && !activeIds.contains(c.id)) c,
-      ...?active,
-    ];
-    if (_shouldReveal && active != null) {
+    final all = ref.watch(allCategoriesProvider).value;
+    final options = categoryOptions(
+      all ?? const <CategoryRow>[],
+      filter.segment,
+      selected,
+    );
+    if (_shouldReveal && all != null) {
       _shouldReveal = false;
       _reveal([
         for (final c in options)

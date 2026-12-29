@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../categories/application/categories_provider.dart';
+import '../../../database/app_database.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
@@ -24,6 +26,8 @@ class KindSegments extends ConsumerWidget {
     final current = ref.watch(
       transactionFilterProvider.select((f) => f.segment),
     );
+    final categories =
+        ref.watch(allCategoriesProvider).value ?? const <CategoryRow>[];
     final reviewCount = watchCurrentList(ref)?.reviewCount ?? 0;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -50,7 +54,7 @@ class KindSegments extends ConsumerWidget {
                   minWidth: cell,
                   onTap: () => ref
                       .read(transactionFilterProvider.notifier)
-                      .setSegment(segment),
+                      .setSegment(segment, categories: categories),
                 ),
             ],
           );

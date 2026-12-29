@@ -5,6 +5,7 @@ import '../../database/app_database.dart';
 import '../../categories/application/categories_provider.dart';
 import '../../database/database_provider.dart';
 import '../../months/application/selected_month_provider.dart';
+import 'category_options.dart';
 import 'transaction_filter.dart';
 
 class TransactionFilterController extends Notifier<TransactionFilter> {
@@ -23,8 +24,12 @@ class TransactionFilterController extends Notifier<TransactionFilter> {
   void toggleCategory(String? id) =>
       setCategories(_toggled(state.categoryIds, id));
 
-  void setSegment(KindSegment segment) => state = state.copyWith(
+  void setSegment(
+    KindSegment segment, {
+    List<CategoryRow> categories = const [],
+  }) => state = state.copyWith(
     segment: segment,
+    categoryIds: keepFitting(state.categoryIds, categories, segment),
     reconciliation: segment == KindSegment.review ? () => null : null,
   );
 

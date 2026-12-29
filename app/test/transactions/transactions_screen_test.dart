@@ -930,6 +930,47 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('T03 as categorias seguem o tipo, e trocar tira a que não cabe', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+    final container = containerOf(tester);
+    Set<String?> chosen() =>
+        container.read(transactionFilterProvider).categoryIds;
+    expect(categoryTile('Lazer'), findsOneWidget);
+    expect(categoryTile('Freelance'), findsOneWidget);
+
+    await tapAndSettle(tester, categoryTile('Lazer'));
+    await tapAndSettle(tester, categoryTile('Sem categoria'));
+    await tapAndSettle(tester, segment('Gastos'));
+    expect(categoryTile('Freelance'), findsNothing);
+    expect(chosen(), {cat[SystemCategory.leisure], null});
+
+    await tapAndSettle(tester, segment('Entradas'));
+    expect(categoryTile('Freelance'), findsOneWidget);
+    expect(categoryTile('Lazer'), findsNothing);
+    expect(categoryTile('Sem categoria'), findsOneWidget);
+    expect(chosen(), {null});
+
+    await tapAndSettle(tester, segment('Conferir'));
+    expect(categoryTile('Lazer'), findsOneWidget);
+    expect(categoryTile('Freelance'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T03 trocar o tipo mantém à vista a categoria escolhida', (
+    tester,
+  ) async {
+    await openTransactions(tester);
+    await tapAndSettle(tester, categoryTile('Salário'));
+    await tapAndSettle(tester, segment('Entradas'));
+
+    final tile = tester.getRect(categoryTile('Salário'));
+    expect(tile.left, greaterThanOrEqualTo(0));
+    expect(tile.right, lessThanOrEqualTo(412));
+    await unmountApp(tester);
+  });
+
   testWidgets('T13 abre o Extrato num mês com lado e várias categorias', (
     tester,
   ) async {
