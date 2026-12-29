@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../accounts/application/accounts_provider.dart';
+import '../../database/app_database.dart';
 import '../../months/application/month_status_service.dart';
 import '../../shell/routes.dart';
 import '../application/coverage_text.dart';
@@ -35,7 +36,9 @@ class _MissingCoverageSheet extends ConsumerWidget {
     final missing =
         ref.watch(monthCompletenessProvider(month)).value?.missing ?? const [];
     final accounts = {
-      for (final a in ref.watch(allAccountsProvider).value ?? const []) a.id: a,
+      for (final a
+          in ref.watch(allAccountsProvider).value ?? const <AccountRow>[])
+        a.id: a,
     };
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(

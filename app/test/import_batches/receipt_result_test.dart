@@ -182,6 +182,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Sair'));
       await settle(tester);
+      await see(tester, 'Continuar recebimento');
       await tester.tap(find.text('Continuar recebimento'));
       await settle(tester);
       expect((await importedPairedWith('bar')).pairDeclined, isTrue);
@@ -250,6 +251,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.byTooltip('Sair'));
       await settle(tester);
+      await see(tester, 'Continuar recebimento');
       await tester.tap(find.text('Continuar recebimento'));
       await settle(tester);
 

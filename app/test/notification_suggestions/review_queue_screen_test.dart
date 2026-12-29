@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart' show BackButton, SnackBar;
 import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:statement_parser/statement_parser.dart';
@@ -63,7 +64,15 @@ void main() {
         transactionsRepositoryProvider.overrideWithValue(transactions),
       ],
     );
-    await tester.tap(find.textContaining('para revisar'));
+    final toReview = find.textContaining('para revisar');
+    await tester.scrollUntilVisible(
+      toReview,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(toReview);
+    await settle(tester);
+    await tester.tap(toReview);
     await settle(tester);
     expect(find.byType(ReviewQueueScreen), findsOneWidget);
   }
