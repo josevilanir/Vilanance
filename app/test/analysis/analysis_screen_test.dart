@@ -16,6 +16,7 @@ import 'package:vilanance/home/application/home_providers.dart';
 import 'package:vilanance/home/presentation/home_screen.dart';
 import 'package:vilanance/home/presentation/tracked_row.dart';
 import 'package:vilanance/l10n/dates.dart';
+import 'package:vilanance/theme/tokens.dart';
 import 'package:vilanance/transactions/application/transactions_list_providers.dart';
 import 'package:vilanance/transactions/presentation/list/transactions_screen.dart';
 
@@ -980,6 +981,31 @@ void main() {
       await unmountApp(tester);
     });
   }
+
+  testWidgets('T13 o segmento escolhido se destaca por fundo e peso', (
+    tester,
+  ) async {
+    await seedMass();
+    await open(tester);
+    await openFromHome(tester, 'Lazer');
+    final surface = tester.element(find.text('Gastos')).colors.surface1;
+
+    for (final (label, color, weight) in [
+      ('Gastos', surface, FontWeight.w600),
+      ('Entradas', Colors.transparent, FontWeight.w500),
+    ]) {
+      final material = find
+          .ancestor(of: find.text(label), matching: find.byType(Material))
+          .first;
+      expect(tester.widget<Material>(material).color, color, reason: label);
+      expect(
+        tester.widget<Text>(find.text(label)).style!.fontWeight,
+        weight,
+        reason: label,
+      );
+    }
+    await unmountApp(tester);
+  });
 
   testWidgets('T13 os segmentos têm 48 dp e anunciam o escolhido', (
     tester,
