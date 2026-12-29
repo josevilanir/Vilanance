@@ -235,3 +235,17 @@ Formato:
 **Causa raiz**: a chave do cache do Drift é o SQL mais as variáveis.
 **Regra**: aviso de mudança de tabela só por `watchTables`, que põe os nomes no SQL. Teste de stream abre duas leituras ao mesmo tempo.
 **Corrigido**: as quatro leituras, com teste em `table_changes_test.dart`.
+
+## [2026-12-28] — Queda no meio do teste de mutação deixa a sabotagem no código
+**Contexto**: retomada das melhorias de telas (fatia `investimentos-carrossel`), depois de a máquina cair.
+**Erro**: o arquivo ficou com `if (true)` no lugar de `if (!discreet)`: o modo discreto mostraria o guardado.
+**Causa raiz**: a mutação editava a única cópia, sem commit, e a restauração dependia de o script chegar ao fim.
+**Regra**: antes de sabotar código, guardar os originais fora do repositório; ao retomar trabalho interrompido, procurar mutação esquecida (o `mut` na transcrição) antes de confiar no diff.
+**Corrigido**: arquivo restaurado e as sete mutações refeitas, com cópia e `trap`.
+
+## [2026-12-28] — Mudar a ordem do Início quebra testes de outras pastas
+**Contexto**: melhorias de telas (fatia `inicio-topo`), com os testes da pasta verdes.
+**Erro**: com Acompanhados no topo, quatro testes de `import_batches` e `notification_suggestions` tocavam num card que desceu para fora da tela; e um erro de tipo só o `flutter analyze` via.
+**Causa raiz**: a fatia feita em worktree foi conferida só com os testes da própria pasta.
+**Regra**: fatia de worktree só é integrada depois de `flutter analyze` e da suíte inteira na `main`. Teste que parte do Início rola até o card antes de tocar.
+**Corrigido**: os quatro testes e `missing_coverage_sheet.dart` (fb6f250).

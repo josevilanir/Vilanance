@@ -1101,18 +1101,18 @@ Sem mudança de schema e sem dependência nova. A spec é a que vale para o comp
 - Em Investimentos, a evolução é uma linha do guardado acumulado e lista só os meses com movimento.
 
 **Fatias em aberto:**
-- [ ] `spec-telas` — registrar as regras e telas na spec.
-- [ ] `conferir-contador` — Conferir só com "Não encontrado" (T03, R11.8).
-- [ ] `manter-recebimento` — "Manter" no Recebimento também tira de Conferir (R11.8, T05).
-- [ ] `extrato-categorias` — categorias seguem o tipo (T03).
+- [x] `spec-telas` — registrar as regras e telas na spec. (3191557)
+- [x] `conferir-contador` — Conferir só com "Não encontrado" (T03, R11.8). (fdd1340)
+- [x] `manter-recebimento` — "Manter" no Recebimento também tira de Conferir (R11.8, T05). (2806ae7)
+- [x] `extrato-categorias` — categorias seguem o tipo (T03). (0d4f91d)
 - [ ] `extrato-topo` — tipo em pílula que expande; contas nos filtros avançados (T03).
-- [ ] `inicio-topo` — Acompanhados primeiro; exclamação no cabeçalho (T02, R12.3).
+- [x] `inicio-topo` — Acompanhados primeiro; exclamação no cabeçalho (T02, R12.3). (fc893bc, fb6f250)
 - [ ] `a-receber` — "Adicionar" no Início e em Pessoas; "De quem é" no `+ Lançar` (R19.3, T06).
 - [ ] `ritmo-contraste` — curva do mês anterior legível, com a diferença em frase (R20.7).
-- [ ] `analise-controles` — controles simétricos no topo da Análise (T13).
+- [x] `analise-controles` — controles simétricos no topo da Análise (T13). (18ff876, 749763f)
 - [ ] `analise-folha` — lançamentos da categoria numa folha (T13).
 - [ ] `limite-arrastavel` — barra arrastável também no editor de teto (T12, R10.12).
-- [ ] `investimentos-carrossel` — Investimentos em quatro páginas (T14).
+- [x] `investimentos-carrossel` — Investimentos em quatro páginas (T14). (77cd2d7)
 - [ ] `fechar-telas` — conferir no emulador e registrar a lição do contador.
 
 No iPhone fica pendente, porque só compila no Mac.
