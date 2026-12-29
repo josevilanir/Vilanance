@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../budgets/application/tracking_service.dart';
 import '../../budgets/presentation/budget_band_label.dart';
+import '../../budgets/presentation/limit_drag_bar.dart';
 import '../../theme/tokens.dart';
-import 'limit_drag_bar.dart';
 
 class LimitRow extends StatelessWidget {
   const LimitRow({

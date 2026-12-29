@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:finance_core/finance_core.dart';
 
-import '../../budgets/application/tracking_service.dart';
+import 'tracking_service.dart';
 
 typedef LimitChange = ({BudgetTarget target, int limitCents});
 

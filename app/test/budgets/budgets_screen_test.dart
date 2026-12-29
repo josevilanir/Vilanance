@@ -9,13 +9,19 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 
+import '../support/app_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
+import '../support/text_layout.dart';
+import '../support/type_amount.dart';
 
 final oct = YearMonth(2026, 10);
 
 void main() {
-  setUpAll(initDateFormats);
+  setUpAll(() async {
+    await initDateFormats();
+    await loadAppFonts();
+  });
 
   late AppDatabase db;
   late Map<SystemCategory, String> cat;
@@ -82,6 +88,245 @@ void main() {
     await tester.tap(find.text(category).last);
     await settle(tester);
     expect(find.text('Teto de $category'), findsOneWidget);
+  }
+
+  final amountButton = find.byKey(const Key('teto-valor'));
+  final percentField = find.byKey(const Key('teto-percentual'));
+
+  Future<void> typeLimit(WidgetTester tester, String digits) async {
+    await tester.tap(amountButton);
+    await settle(tester);
+    await typeAmount(tester, digits);
+    await tester.tap(find.byKey(const Key('lancar-save')));
+    await settle(tester);
+  }
+
+  Finder handleOf(SystemCategory category) =>
+      find.byKey(ValueKey(('limit-handle', cat[category]!)));
+
+  Future<void> dragLimit(
+    WidgetTester tester,
+    SystemCategory category, {
+    required int byCents,
+    required int scaleCents,
+  }) async {
+    const sheetPadding = 24.0;
+    const track = 412 - 2 * sheetPadding - 48;
+    const beyondSlop = Offset(60, 0);
+    final gesture = await tester.startGesture(
+      tester.getCenter(handleOf(category)),
+    );
+    await gesture.moveBy(beyondSlop);
+    await gesture.moveBy(Offset(byCents / scaleCents * track, 0) - beyondSlop);
+    await gesture.up();
+    await settle(tester);
+  }
+
+  String percentTyped(WidgetTester tester) =>
+      tester.widget<TextField>(percentField).controller!.text;
+
+  Future<Budget?> storedNow(SystemCategory category) async =>
+      activeBudget(cat[category]!, oct, await BudgetsRepository(db).all());
+
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.text('Salvar teto'));
+    await settle(tester);
+  }
+
+  testWidgets('R10.12 T12 arrastar em valor fixo muda o rascunho e só "Salvar '
+      'teto" grava', (tester) async {
+    await open(tester);
+    await openEditor(tester, 'Lazer');
+
+    await dragLimit(
+      tester,
+      SystemCategory.leisure,
+      byCents: 5000,
+      scaleCents: 90000,
+    );
+    expect(find.text(r'R$ 500,00 por mês'), findsOneWidget);
+    expect(find.text('= 6,25% da base'), findsOneWidget);
+    expect((await storedNow(SystemCategory.leisure))!.amountCents, 45000);
+
+    await save(tester);
+    expect((await storedNow(SystemCategory.leisure))!.amountCents, 50000);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R10.12 T12 arrastar em percentual: campo, conversão e gravado '
+      'iguais', (tester) async {
+    await open(tester);
+    await openEditor(tester, 'Restaurantes e Delivery');
+
+    await dragLimit(
+      tester,
+      SystemCategory.restaurants,
+      byCents: 3000,
+      scaleCents: 160000,
+    );
+    expect(percentTyped(tester), '10,38');
+    expect(find.text(r'= R$ 830,40 por mês'), findsOneWidget);
+    expect((await storedNow(SystemCategory.restaurants))!.basisPoints, 1000);
+
+    await save(tester);
+    final stored = await storedNow(SystemCategory.restaurants);
+    expect(stored!.kind, BudgetKind.percentOfIncome);
+    expect(stored.basisPoints, 1038);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R10.12 T12 digitar o percentual move a alça', (tester) async {
+    await open(tester);
+    await openEditor(tester, 'Restaurantes e Delivery');
+    final semantics = tester.ensureSemantics();
+
+    await tester.enterText(percentField, '12,34');
+    await settle(tester);
+
+    expect(
+      tester.getSemantics(handleOf(SystemCategory.restaurants)).value,
+      r'R$ 987,20',
+    );
+    await save(tester);
+    expect((await storedNow(SystemCategory.restaurants))!.basisPoints, 1234);
+    semantics.dispose();
+    await unmountApp(tester);
+  });
+
+  for (final (name, past, current, expected) in [
+    ('na média', 12345, 9000, r'R$ 123,45 por mês'),
+    ('sem média, no gasto do mês', 0, 9000, r'R$ 90,00 por mês'),
+    ('sem média nem gasto, em R\$ 200', 0, 0, r'R$ 200,00 por mês'),
+  ]) {
+    testWidgets('T12 sem teto, a alça começa $name', (tester) async {
+      if (past > 0) {
+        await spend(SystemCategory.shopping, past, DateTime.utc(2026, 9, 12));
+      }
+      if (current > 0) {
+        await spend(
+          SystemCategory.shopping,
+          current,
+          DateTime.utc(2026, 10, 5),
+        );
+      }
+      await open(tester);
+      await openEditor(tester, 'Compras');
+
+      expect(find.text(expected), findsOneWidget);
+      expect(handleOf(SystemCategory.shopping), findsOneWidget);
+      expect(await storedNow(SystemCategory.shopping), isNull);
+      await unmountApp(tester);
+    });
+  }
+
+  testWidgets('T12 trocar o tipo leva o limite que está na tela', (
+    tester,
+  ) async {
+    await open(tester);
+    await openEditor(tester, 'Lazer');
+    await dragLimit(
+      tester,
+      SystemCategory.leisure,
+      byCents: 35000,
+      scaleCents: 90000,
+    );
+    expect(find.text(r'R$ 800,00 por mês'), findsOneWidget);
+
+    await tester.tap(find.text('Percentual'));
+    await settle(tester);
+    expect(percentTyped(tester), '10');
+
+    await tester.enterText(percentField, '5');
+    await settle(tester);
+    await tester.tap(find.text('Valor fixo'));
+    await settle(tester);
+    expect(find.text(r'R$ 400,00 por mês'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R10.12 T12 percentual sem base fica só com o campo', (
+    tester,
+  ) async {
+    await SettingsRepository(
+      db,
+    ).update(const AppSettingsCompanion(referenceIncomeCents: Value(null)));
+    await open(tester);
+    await openEditor(tester, 'Restaurantes e Delivery');
+
+    expect(percentTyped(tester), '10');
+    expect(handleOf(SystemCategory.restaurants), findsNothing);
+    await tester.enterText(percentField, '15');
+    await settle(tester);
+    await save(tester);
+    expect((await storedNow(SystemCategory.restaurants))!.basisPoints, 1500);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R13.5 T12 no modo discreto o editor não mostra nem fala valor', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await SettingsRepository(
+      db,
+    ).update(const AppSettingsCompanion(discreetMode: Value(true)));
+    await open(tester);
+    final money = RegExp(r'\d+,\d{2}');
+
+    for (final category in ['Lazer', 'Restaurantes e Delivery']) {
+      await openEditor(tester, category);
+      expect(find.textContaining('Média dos últimos 3 meses'), findsOneWidget);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.bySemanticsLabel('Alça do limite de $category')),
+      );
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(find.text(r'R$ ••••'), findsWidgets, reason: 'valor no dedo');
+      expect(find.textContaining(money), findsNothing);
+      expect(find.textContaining('da base'), findsNothing);
+      await gesture.up();
+      await settle(tester);
+
+      expect(find.textContaining(money).hitTestable(), findsNothing);
+      expect(find.bySemanticsLabel(money), findsNothing);
+      final handle = tester.getSemantics(
+        find.bySemanticsLabel('Alça do limite de $category'),
+      );
+      for (final value in [
+        handle.value,
+        handle.increasedValue,
+        handle.decreasedValue,
+      ]) {
+        expect(value, isNot(contains(money)));
+      }
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await settle(tester);
+    }
+    semantics.dispose();
+    await unmountApp(tester);
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T12 o editor se lê em 320 dp a ${scale}x', (tester) async {
+      await open(tester);
+      await openEditor(tester, 'Lazer');
+      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      const value = r'R$ 450,00 por mês';
+      expectWholeWords(
+        tester,
+        find.descendant(of: amountButton, matching: find.text(value)),
+        value,
+      );
+      expect(tester.getSize(amountButton).height, greaterThanOrEqualTo(48));
+      await tester.ensureVisible(find.text('Salvar teto'));
+      await settle(tester);
+      expect(find.text('Salvar teto').hitTestable(), findsOneWidget);
+      await unmountApp(tester);
+    });
   }
 
   testWidgets('R10.3 cabeçalho mostra a base e a soma dos tetos', (
@@ -178,8 +423,9 @@ void main() {
       find.text('Vale a partir de outubro. Os meses anteriores não mudam.'),
       findsOneWidget,
     );
-    await tester.enterText(find.byKey(const Key('teto-valor')), '50000');
-    await settle(tester);
+    await typeLimit(tester, '50037');
+    expect(find.text(r'R$ 500,37 por mês'), findsOneWidget);
+    await typeLimit(tester, '50000');
     expect(find.text('= 6,25% da base'), findsOneWidget);
     await tester.tap(find.text('Salvar teto'));
     await settle(tester);

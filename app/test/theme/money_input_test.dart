@@ -9,7 +9,6 @@ import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/theme/app_theme.dart';
-import 'package:vilanance/theme/money_input.dart';
 
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
@@ -37,11 +36,6 @@ void main() {
       );
 
   final cases = <FieldCase>[
-    (
-      name: 'T12 dinheiro',
-      field: MoneyField(cents: null, onChanged: (_) {}),
-      finder: find.byType(TextField),
-    ),
     (
       name: 'T08 dia do cartão',
       field: BillingDayField(label: 'Fecha dia', initial: 5, onChanged: (_) {}),

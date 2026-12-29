@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/dates.dart';
+import '../../settings/application/settings_providers.dart';
 import '../../theme/money_input.dart';
 import '../../theme/tokens.dart';
 import '../application/budgets_screen_providers.dart';
+import '../application/limit_draft.dart';
 import '../application/tracking_service.dart';
 import 'budget_texts.dart';
+import 'limit_drag_bar.dart';
+import 'limit_keypad_sheet.dart';
 
-/// T12: editor de teto. Percentual / Valor fixo com conversão em tempo real,
-/// média dos últimos 3 meses e nota de vigência (R10.6).
 Future<void> showBudgetEditor(
   BuildContext context, {
   required BudgetLine line,
@@ -35,21 +37,136 @@ class BudgetEditorSheet extends ConsumerStatefulWidget {
 }
 
 class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
+  static const _fallbackLimitCents = 20000;
+
   late BudgetKind _kind = widget.line.budget?.kind ?? BudgetKind.fixedAmount;
-  late int? _cents = widget.line.budget?.amountCents;
+  late int? _cents = widget.line.budget == null
+      ? _startingLimit
+      : widget.line.budget!.amountCents;
   late int? _basisPoints = widget.line.budget?.basisPoints;
-  late final _percent = TextEditingController(
-    text: switch (_basisPoints) {
-      null => '',
-      final bp => formatBasisPoints(bp).replaceAll('%', ''),
-    },
-  );
+  bool _isEdited = false;
+  bool _isTooSmall = false;
+  late final _percent = TextEditingController(text: _percentText);
 
   bool get _percentMode => _kind == BudgetKind.percentOfIncome;
+
+  int? get _base => widget.data.base.cents;
+
+  int get _startingLimit {
+    final average = widget.line.averageCents ?? 0;
+    if (average > 0) return average;
+    final spent = widget.line.spentCents;
+    return spent > 0 ? spent : _fallbackLimitCents;
+  }
+
+  String get _percentText => switch (_basisPoints) {
+    null => '',
+    final points => formatBasisPoints(points).replaceAll('%', ''),
+  };
 
   BudgetTarget? get _target => _percentMode
       ? (_basisPoints == null ? null : BudgetTarget.percent(_basisPoints!))
       : (_cents == null ? null : BudgetTarget.fixed(_cents!));
+
+  int? get _limit {
+    if (!_percentMode) return _cents;
+    final base = _base;
+    final points = _basisPoints;
+    return base == null || points == null ? null : percentOfCents(base, points);
+  }
+
+  void _switchKind(BudgetKind kind) => setState(() {
+    final limit = _limit ?? _startingLimit;
+    final base = _base;
+    _kind = kind;
+    _isTooSmall = false;
+    if (!_isEdited && _target != null) return;
+    _isEdited = false;
+    if (!_percentMode) {
+      _cents = limit;
+    } else if (base != null && canBePercentOf(limit, base)) {
+      _basisPoints = basisPointsOf(limit, base);
+      _percent.text = _percentText;
+    }
+  });
+
+  void _drag(int cents) {
+    final current = _target;
+    if (refusesPercent(current, cents: cents, baseCents: _base)) {
+      setState(() => _isTooSmall = true);
+      return;
+    }
+    _apply(limitChange(current: current, cents: cents, baseCents: _base));
+  }
+
+  void _apply(LimitChange? change) {
+    if (change == null) return;
+    setState(() {
+      _isEdited = true;
+      _isTooSmall = false;
+      if (_percentMode) {
+        _basisPoints = change.target.value;
+        _percent.text = _percentText;
+      } else {
+        _cents = change.target.value;
+      }
+    });
+  }
+
+  LimitChange? _nudged({required bool up}) => switch (_limit) {
+    null => null,
+    final limit => nudgedLimit(
+      current: _target,
+      limitCents: limit,
+      baseCents: _base,
+      up: up,
+    ),
+  };
+
+  Future<void> _type({required bool discreet}) async {
+    final cents = await showLimitKeypad(
+      context,
+      name: widget.line.category.name,
+      currentCents: _cents,
+      percentBaseCents: null,
+      discreet: discreet,
+    );
+    if (cents != null && mounted) _drag(cents);
+  }
+
+  Widget _amountButton({required bool discreet}) {
+    final value = formatBrl(_cents ?? 0, discreet: discreet);
+    void type() => _type(discreet: discreet);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        label: 'Editar valor por mês, $value',
+        onTap: type,
+        excludeSemantics: true,
+        child: TextButton(
+          key: const Key('teto-valor'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: type,
+          child: Text('$value por mês'),
+        ),
+      ),
+    );
+  }
+
+  Widget _dragBar(int limit, {required bool discreet}) => LimitDragBar(
+    categoryId: widget.line.category.id,
+    name: widget.line.category.name,
+    limitCents: limit,
+    spentCents: widget.line.spentCents,
+    upCents: _nudged(up: true)?.limitCents,
+    downCents: _nudged(up: false)?.limitCents,
+    discreet: discreet,
+    ceilingCents: limitCeiling(_target, _base),
+    currentLimit: () => _limit!,
+    onRelease: _drag,
+    onNudge: ({required up}) => _apply(_nudged(up: up)),
+  );
 
   @override
   void dispose() {
@@ -69,10 +186,12 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
     final muted = text.bodySmall!.copyWith(color: c.textVariant);
     final category = widget.line.category;
     final average = widget.line.averageCents;
+    final discreet = ref.watch(discreetModeProvider);
+    final limit = _limit;
     final value = _percentMode ? _basisPoints : _cents;
     final conversion = value == null
         ? null
-        : budgetConversionText(_kind, value, widget.data.base.cents);
+        : budgetConversionText(_kind, value, _base, discreet: discreet);
     final overIncome =
         _percentMode &&
         _basisPoints != null &&
@@ -105,7 +224,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                 ),
               ],
               selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.single),
+              onSelectionChanged: (s) => _switchKind(s.single),
             ),
             const SizedBox(height: 16),
             if (_percentMode)
@@ -120,15 +239,22 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
                   suffixText: '%',
                 ),
                 onTapOutside: dismissNumericKeyboard,
-                onChanged: (v) =>
-                    setState(() => _basisPoints = parseBasisPoints(v)),
+                onChanged: (v) => setState(() {
+                  _isEdited = true;
+                  _isTooSmall = false;
+                  _basisPoints = parseBasisPoints(v);
+                }),
               )
             else
-              MoneyField(
-                key: const Key('teto-valor'),
-                cents: _cents,
-                label: 'Valor por mês',
-                onChanged: (cents) => setState(() => _cents = cents),
+              _amountButton(discreet: discreet),
+            if (limit != null && limit > 0) _dragBar(limit, discreet: discreet),
+            if (_isTooSmall)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  percentTooSmallMessage,
+                  style: text.bodySmall!.copyWith(color: c.danger),
+                ),
               ),
             const SizedBox(height: 8),
             if (conversion != null) Text(conversion, style: text.bodyMedium),
@@ -141,7 +267,7 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
             Text(
               average == null
                   ? 'Sem meses anteriores para calcular a média.'
-                  : 'Média dos últimos 3 meses: ${formatBrl(average)}',
+                  : 'Média dos últimos 3 meses: ${formatBrl(average, discreet: discreet)}',
               style: muted,
             ),
             Text(

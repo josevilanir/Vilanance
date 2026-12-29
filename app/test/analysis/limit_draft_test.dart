@@ -1,6 +1,6 @@
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vilanance/analysis/application/limit_draft.dart';
+import 'package:vilanance/budgets/application/limit_draft.dart';
 import 'package:vilanance/budgets/application/tracking_service.dart';
 
 void main() {

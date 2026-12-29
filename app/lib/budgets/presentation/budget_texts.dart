@@ -29,13 +29,18 @@ String incomeBaseText(
 
 /// T12: a conversão em tempo real do editor. [value] em centésimos de ponto
 /// (percentual) ou centavos (valor fixo); [baseCents] da R10.3.
-String? budgetConversionText(BudgetKind kind, int value, int? baseCents) =>
-    switch ((kind, baseCents)) {
-      (BudgetKind.percentOfIncome, null) =>
-        'O valor sai quando as entradas chegarem.',
-      (BudgetKind.percentOfIncome, final base?) =>
-        '= ${formatBrl(percentOfCents(base, value))} por mês',
-      (BudgetKind.fixedAmount, null) => null,
-      (BudgetKind.fixedAmount, final base?) =>
-        '= ${formatBasisPoints(basisPointsOf(value, base)!)} da base',
-    };
+String? budgetConversionText(
+  BudgetKind kind,
+  int value,
+  int? baseCents, {
+  required bool discreet,
+}) => switch ((kind, baseCents)) {
+  (BudgetKind.percentOfIncome, null) =>
+    'O valor sai quando as entradas chegarem.',
+  (BudgetKind.percentOfIncome, final base?) =>
+    '= ${formatBrl(percentOfCents(base, value), discreet: discreet)} por mês',
+  (BudgetKind.fixedAmount, _) when discreet => null,
+  (BudgetKind.fixedAmount, null) => null,
+  (BudgetKind.fixedAmount, final base?) =>
+    '= ${formatBasisPoints(basisPointsOf(value, base)!)} da base',
+};
