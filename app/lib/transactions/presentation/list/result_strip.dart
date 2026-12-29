@@ -37,6 +37,7 @@ class ResultStrip extends ConsumerWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           runAlignment: WrapAlignment.center,
           spacing: 8,
+          runSpacing: 4,
           children: [
             const KindSegments(),
             Visibility(

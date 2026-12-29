@@ -65,7 +65,7 @@ class LancarController extends Notifier<LancarForm> {
 
   void setOwnTransfer(bool value) => state = state.copyWith(
     ownTransfer: value,
-    owner: value ? const OwnerMine() : null,
+    owner: _ownerAfter(income: state.income, ownTransfer: value),
   );
 
   /// Entrada usa outras categorias e não parcela (R3.6, R9.7).
@@ -74,8 +74,13 @@ class LancarController extends Notifier<LancarForm> {
     installments: 1,
     clearCategory: true,
     categoryTouched: false,
-    owner: const OwnerMine(),
+    owner: _ownerAfter(income: value, ownTransfer: state.ownTransfer),
   );
+
+  OwnerChoice _ownerAfter({required bool income, required bool ownTransfer}) =>
+      income || ownTransfer
+      ? const OwnerMine()
+      : args.owner ?? const OwnerMine();
 
   /// R9.8: descrição com regra preenche a categoria, se a pessoa ainda não
   /// escolheu uma.

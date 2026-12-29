@@ -522,6 +522,45 @@ void main() {
     await unmountApp(tester);
   });
 
+  for (final (name, toggle) in <(String, Future<void> Function(WidgetTester))>[
+    (
+      'Entrada',
+      (tester) async {
+        await tap(tester, find.text('Entrada'));
+        expect(ownerPill, findsNothing);
+        await tap(tester, find.text('Gasto'));
+      },
+    ),
+    (
+      'transferência própria',
+      (tester) async {
+        for (var i = 0; i < 2; i++) {
+          await tap(tester, find.textContaining('detalhe'));
+          await tap(tester, find.byType(Switch));
+          await tap(tester, find.text('Pronto'));
+          expect(ownerPill, i == 0 ? findsNothing : findsOneWidget);
+        }
+      },
+    ),
+  ]) {
+    testWidgets('R19.3 pelo "Adicionar", passar por $name e voltar a Gasto '
+        'mantém a dívida de quem paga', (tester) async {
+      final ana = await person('Ana');
+      await open(tester);
+      await tap(tester, addButton);
+      await tap(tester, find.byKey(ValueKey('owner-$ana')));
+
+      await toggle(tester);
+
+      expect(pillText('De Ana'), findsOneWidget);
+      await typeAmount(tester, '5000');
+      await tap(tester, find.byKey(const Key('category-Lazer')));
+      await tap(tester, find.byKey(const Key('lancar-save')));
+      expect(inRow(ana, brl('50,00')), findsOneWidget);
+      await unmountApp(tester);
+    });
+  }
+
   testWidgets('R19.3 fechar "Quem vai te pagar?" não abre o + Lançar', (
     tester,
   ) async {
