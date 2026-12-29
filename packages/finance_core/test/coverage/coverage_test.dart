@@ -98,7 +98,7 @@ void main() {
     expect(result.status, MonthStatus.complete);
   });
 
-  test('R12.2 conta só as importáveis não arquivadas, cobertas ou não', () {
+  test('R12.2 faltam só as importáveis não arquivadas e descobertas', () {
     final result = monthCompleteness(
       oct,
       today: today,
@@ -110,11 +110,10 @@ void main() {
         account('velha', archived: true),
       ],
     );
-    expect(result.accountCount, 3);
-    expect(result.accountCount - result.missing.length, 1);
+    expect(result.missing.map((m) => m.accountId), ['bb', 'inter']);
   });
 
-  test('R12.5 conta criada depois do mês e sem lote fica fora do total', () {
+  test('R12.5 conta criada depois do mês e sem lote não falta', () {
     final result = monthCompleteness(
       oct,
       today: today,
@@ -127,7 +126,7 @@ void main() {
         ),
       ],
     );
-    expect(result.accountCount, 1);
+    expect(result.status, MonthStatus.complete);
     expect(result.missing, isEmpty);
   });
 }

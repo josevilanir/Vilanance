@@ -388,7 +388,6 @@ void main() {
                 DateTime.utc(2026, 10, 31),
               ),
           ],
-          accountCount: month == YearMonth(2026, 10) ? 1 : 2,
         ),
       ),
     );
@@ -612,7 +611,7 @@ void main() {
                       DateTime.utc(2026, 9),
                       DateTime.utc(2026, 9, 30),
                     ),
-                  ], accountCount: 4),
+                  ]),
                 ),
               ),
             ],

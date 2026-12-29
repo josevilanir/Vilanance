@@ -212,7 +212,7 @@ void main() {
           ],
           completeness: MonthCompleteness(MonthStatus.partial, [
             MissingCoverage('nu', october.firstDay, october.lastDay),
-          ], accountCount: 1),
+          ]),
           changePercent: 1234,
         ),
         discreet: false,
@@ -239,11 +239,7 @@ void main() {
         data: data(
           october,
           pace(previous: [200]),
-          completeness: const MonthCompleteness(
-            MonthStatus.complete,
-            [],
-            accountCount: 1,
-          ),
+          completeness: const MonthCompleteness(MonthStatus.complete, []),
         ),
         discreet: false,
       ),

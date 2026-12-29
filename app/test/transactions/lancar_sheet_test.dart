@@ -338,9 +338,8 @@ void main() {
       db,
       overrides: [
         monthCompletenessProvider(YearMonth(2026, 10)).overrideWith(
-          (ref) => Stream.value(
-            const MonthCompleteness(MonthStatus.complete, [], accountCount: 1),
-          ),
+          (ref) =>
+              Stream.value(const MonthCompleteness(MonthStatus.complete, [])),
         ),
       ],
     );
