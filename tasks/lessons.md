@@ -249,3 +249,17 @@ Formato:
 **Causa raiz**: a fatia feita em worktree foi conferida só com os testes da própria pasta.
 **Regra**: fatia de worktree só é integrada depois de `flutter analyze` e da suíte inteira na `main`. Teste que parte do Início rola até o card antes de tocar.
 **Corrigido**: os quatro testes e `missing_coverage_sheet.dart` (fb6f250).
+
+## [2026-12-28] — Estado informativo contado como pendência
+**Contexto**: melhorias de telas (fatia `conferir-contador`), pelo uso real do app.
+**Erro**: "Conferir" contava também Aguardando fatura e Não lançado, então o número nunca zerava, nem depois de "Manter".
+**Causa raiz**: o contador juntou todo estado diferente de conciliado, sem perguntar se a pessoa tinha algo a fazer.
+**Regra**: contador de pendência só soma estado com ação que o tira da conta. O teste faz a ação e exige zero.
+**Corrigido**: `_needsReview` só com "Não encontrado" (fdd1340) e "Manter" no Recebimento (2806ae7).
+
+## [2026-12-28] — Trocar de modo e voltar apaga o que já estava preenchido
+**Contexto**: revisão final das melhorias de telas, com as suítes verdes.
+**Erro**: no editor de teto, ir a Percentual sem base e voltar trocava R$ 450 fixos pela média; no `+ Lançar` aberto por "Adicionar", ir a Entrada e voltar trocava a pessoa por "Minha".
+**Causa raiz**: a troca de modo gravava o valor padrão sem ver que havia um valor guardado (`_cents`) ou recebido na abertura (`args.owner`).
+**Regra**: valor padrão só entra onde não há valor. Toda tela com troca de modo tem teste de ida e volta que salva e confere o banco.
+**Corrigido**: `_switchKind` e `_ownerAfter`, este também na transferência própria.

@@ -1100,22 +1100,38 @@ Sem mudança de schema e sem dependência nova. A spec é a que vale para o comp
 - A curva do mês anterior segue atrás do chip `vs mês anterior`, desligado por padrão (R20.7).
 - Em Investimentos, a evolução é uma linha do guardado acumulado e lista só os meses com movimento.
 
-**Fatias em aberto:**
+**Fatias:**
 - [x] `spec-telas` — registrar as regras e telas na spec. (3191557)
 - [x] `conferir-contador` — Conferir só com "Não encontrado" (T03, R11.8). (fdd1340)
 - [x] `manter-recebimento` — "Manter" no Recebimento também tira de Conferir (R11.8, T05). (2806ae7)
 - [x] `extrato-categorias` — categorias seguem o tipo (T03). (0d4f91d)
-- [ ] `extrato-topo` — tipo em pílula que expande; contas nos filtros avançados (T03).
+- [x] `extrato-topo` — tipo em pílula que expande; contas nos filtros avançados (T03). (56e2166)
 - [x] `inicio-topo` — Acompanhados primeiro; exclamação no cabeçalho (T02, R12.3). (fc893bc, fb6f250)
-- [ ] `a-receber` — "Adicionar" no Início e em Pessoas; "De quem é" no `+ Lançar` (R19.3, T06).
-- [ ] `ritmo-contraste` — curva do mês anterior legível, com a diferença em frase (R20.7).
+- [x] `a-receber` — "Adicionar" no Início e em Pessoas; "De quem é" no `+ Lançar` (R19.3, T06). (08eef17)
+- [x] `ritmo-contraste` — curva do mês anterior legível, com a diferença em frase (R20.7). (6ab8b74)
 - [x] `analise-controles` — controles simétricos no topo da Análise (T13). (18ff876, 749763f)
-- [ ] `analise-folha` — lançamentos da categoria numa folha (T13).
-- [ ] `limite-arrastavel` — barra arrastável também no editor de teto (T12, R10.12).
+- [x] `analise-folha` — lançamentos da categoria numa folha (T13). (dbfb0f3)
+- [x] `limite-arrastavel` — barra arrastável também no editor de teto (T12, R10.12). (da319f8)
 - [x] `investimentos-carrossel` — Investimentos em quatro páginas (T14). (77cd2d7)
-- [ ] `fechar-telas` — conferir no emulador e registrar a lição do contador.
+- [x] `fechar-telas` — conferir no emulador e registrar a lição do contador.
 
-No iPhone fica pendente, porque só compila no Mac.
+**Conferido no emulador (Pixel 7 Pro, dados de demonstração, 2026-12-28):**
+- Claro: Início (ordem, exclamação e folha, curva de novembro com legenda e diferença, "Adicionar"
+  até o `+ Lançar` com "De Ana"), Análise (rosca, barras, folha da categoria e de Demais, "Ver no
+  Extrato"), editor de teto (arrastar e salvar em R$ e em %, valor pelo teclado), Extrato (pílula de
+  tipo, contas na folha, número no botão).
+- Escuro: Início, folha da Análise, Extrato, Investimentos (quatro páginas e troca de mês) e editor.
+- Modo discreto: Início e editor de teto.
+
+**Revisão final (3d18d88..005e4a4):** dois achados, corrigidos com
+teste. Passar por Percentual sem limite calculável trocava o teto fixo pela média; e, pelo
+"Adicionar" de A receber, passar por Entrada e voltar a Gasto perdia a pessoa.
+
+Pendências:
+- "Manter" não foi visto no emulador: os dados de demonstração não têm "Não encontrado". Está coberto
+  por teste (R11.8). Estornos na Análise e Investimentos no modo discreto também ficaram só nos testes.
+- Em tela de 360x640 com a barra de três botões, o meio do `+ Lançar` rola 48 dp.
+- iPhone: nada conferido, porque só compila no Mac.
 
 ---
 
