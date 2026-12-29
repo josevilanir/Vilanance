@@ -76,11 +76,12 @@ class _BudgetEditorSheetState extends ConsumerState<BudgetEditorSheet> {
   }
 
   void _switchKind(BudgetKind kind) => setState(() {
-    final limit = _limit ?? _startingLimit;
+    final current = _limit;
+    final limit = current ?? _startingLimit;
     final base = _base;
     _kind = kind;
     _isTooSmall = false;
-    if (!_isEdited && _target != null) return;
+    if (_target != null && (!_isEdited || current == null)) return;
     _isEdited = false;
     if (!_percentMode) {
       _cents = limit;

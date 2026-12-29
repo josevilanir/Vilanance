@@ -244,6 +244,41 @@ void main() {
     await unmountApp(tester);
   });
 
+  for (final (name, hasBase, typed) in [
+    ('sem base', false, '10'),
+    ('com o campo apagado', true, ''),
+  ]) {
+    testWidgets('T12 passar por Percentual $name não troca o valor fixo', (
+      tester,
+    ) async {
+      if (!hasBase) {
+        await SettingsRepository(
+          db,
+        ).update(const AppSettingsCompanion(referenceIncomeCents: Value(null)));
+      }
+      await open(tester);
+      await openEditor(tester, 'Lazer');
+
+      await tester.tap(find.text('Percentual'));
+      await settle(tester);
+      await tester.enterText(percentField, typed);
+      await settle(tester);
+      await tester.tap(find.text('Valor fixo'));
+      await settle(tester);
+
+      expect(
+        find.descendant(
+          of: amountButton,
+          matching: find.text(r'R$ 450,00 por mês'),
+        ),
+        findsOneWidget,
+      );
+      await save(tester);
+      expect((await storedNow(SystemCategory.leisure))!.amountCents, 45000);
+      await unmountApp(tester);
+    });
+  }
+
   testWidgets('R10.12 T12 percentual sem base fica só com o campo', (
     tester,
   ) async {
