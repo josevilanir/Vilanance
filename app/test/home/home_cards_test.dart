@@ -19,6 +19,7 @@ import 'package:vilanance/notification_suggestions/application/review_queue.dart
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/budget_bar.dart';
 import 'package:vilanance/theme/category_badge.dart';
+import 'package:vilanance/theme/tokens.dart';
 import 'package:vilanance/theme/v_card.dart';
 import 'package:vilanance/transactions/presentation/lancar/lancar_sheet.dart';
 
@@ -142,18 +143,24 @@ void main() {
   Finder cardOf(String label) =>
       find.ancestor(of: find.text(label), matching: find.byType(VCard));
 
-  final pill = find.textContaining(RegExp(r'^\d+/\d+( extratos?)?$'));
+  final missingButton = find.widgetWithIcon(
+    IconButton,
+    Icons.error_outline_rounded,
+  );
   final missingText = find.textContaining('Falta a fatura');
   final resume = find.text('Continuar recebimento');
+  final sheet = find.byType(BottomSheet);
+  final receive = find.widgetWithText(FilledButton, 'Receber');
 
-  Finder homeButton(String label) => find.descendant(
-    of: find.byType(HomeScreen),
-    matching: find.widgetWithText(TextButton, label),
-  );
+  Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await settle(tester);
+  }
 
   Future<void> expectCoverageThenLeave(WidgetTester tester) async {
     final receipt = find.byType(ReceiptScreen);
     expect(receipt, findsOneWidget);
+    expect(find.byType(BottomSheet, skipOffstage: false), findsNothing);
     await growView(tester);
     for (var i = 1; i <= 4; i++) {
       expect(
@@ -163,67 +170,112 @@ void main() {
     }
     expect(find.text('Recebido até 31/10'), findsNWidgets(2));
     expect(find.text('Nada recebido ainda'), findsNWidgets(2));
-    await tester.tap(find.byTooltip('Sair'));
-    await settle(tester);
+    await tapAndSettle(tester, find.byTooltip('Sair'));
     expect(receipt, findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   }
 
-  testWidgets('R12.2 a pílula diz 2/4 extratos e abre o Recebimento', (
+  testWidgets('R12.2 a exclamação diz quantos faltam, à esquerda do olho', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
     await seed();
     await pumpApp(tester, db);
 
-    expect(find.text('2/4 extratos'), findsOneWidget);
-    final target = find.bySemanticsLabel(
-      'Cobertura: 2 de 4 extratos recebidos',
-    );
+    expect(find.byTooltip('Falta receber 2 extratos'), findsOneWidget);
+    final target = find.bySemanticsLabel('Falta receber 2 extratos');
     expect(target, findsOneWidget);
     expect(
       tester.getSemantics(target),
       isSemantics(isButton: true, hasTapAction: true),
     );
-    final size = tester.getSize(
-      find.ancestor(of: pill, matching: find.byType(InkWell)),
-    );
-    expect(size.height, greaterThanOrEqualTo(44));
-    expect(size.width, greaterThanOrEqualTo(44));
+    final size = tester.getSize(missingButton);
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(size.width, greaterThanOrEqualTo(48));
     expect(
-      tester.getRect(pill).right,
-      lessThan(tester.getRect(find.byTooltip('Ocultar valores')).left),
+      tester.getRect(missingButton).right,
+      lessThanOrEqualTo(tester.getRect(find.byTooltip('Ocultar valores')).left),
     );
-
-    await tester.tap(pill);
-    await settle(tester);
-    await expectCoverageThenLeave(tester);
+    expect(find.textContaining(RegExp(r'\d+/\d+')), findsNothing);
     handle.dispose();
     await unmountApp(tester);
   });
 
-  testWidgets('a pílula fala no singular com uma conta só', (tester) async {
+  testWidgets('a exclamação fala no singular com um extrato só', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await seed(accounts: 1, covered: 0);
     await pumpApp(tester, db);
 
-    expect(find.text('0/1 extrato'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Cobertura: 0 de 1 extrato recebido'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Falta receber 1 extrato'), findsOneWidget);
     handle.dispose();
     await unmountApp(tester);
   });
 
-  testWidgets('sem conta importável não há pílula nem card de ação', (
+  testWidgets('R12.3 a folha diz o que falta em cada conta e abre o T05', (
+    tester,
+  ) async {
+    await seed();
+    await pumpApp(tester, db);
+    expect(missingText, findsNothing);
+
+    await tapAndSettle(tester, missingButton);
+    for (final name in ['Banco 3', 'Banco 4']) {
+      expect(
+        find.descendant(
+          of: sheet,
+          matching: find.text('Falta a fatura do $name de 01/10 a 31/10'),
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(missingText, findsNWidgets(2));
+    expect(tester.getSize(receive).height, greaterThanOrEqualTo(48));
+
+    await tapAndSettle(tester, receive);
+    await expectCoverageThenLeave(tester);
+    await unmountApp(tester);
+  });
+
+  testWidgets('dois toques seguidos abrem uma folha e um Recebimento', (
+    tester,
+  ) async {
+    await seed();
+    await pumpApp(tester, db);
+
+    await tester.tap(missingButton);
+    await tester.tap(missingButton);
+    await settle(tester);
+    expect(find.byType(BottomSheet, skipOffstage: false), findsOneWidget);
+
+    await tester.tap(receive);
+    await tester.tap(receive);
+    await settle(tester);
+    expect(find.byType(ReceiptScreen, skipOffstage: false), findsOneWidget);
+
+    await tapAndSettle(tester, find.byTooltip('Sair'));
+    await tapAndSettle(tester, missingButton);
+    expect(sheet, findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('sem nada faltando não há exclamação', (tester) async {
+    await seed(accounts: 2, covered: 2);
+    await pumpApp(tester, db);
+    await tapAndSettle(tester, find.byTooltip('Mês anterior'));
+
+    expect(missingButton, findsNothing);
+    await unmountApp(tester);
+  });
+
+  testWidgets('sem conta importável não há exclamação nem card de ação', (
     tester,
   ) async {
     await seed(accounts: 0, covered: 0);
     await pumpApp(tester, db);
 
-    expect(find.text('Acompanhados'), findsOneWidget);
-    expect(pill, findsNothing);
+    expect(missingButton, findsNothing);
     expect(missingText, findsNothing);
     expect(resume, findsNothing);
     expect(
@@ -233,7 +285,22 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('R12.3 lote em staging vem antes da conta por fechar', (
+  testWidgets('a exclamação é neutra no mês corrente e âmbar no parcial', (
+    tester,
+  ) async {
+    await seed();
+    await pumpApp(tester, db);
+    final colors = tester.element(find.byType(HomeScreen)).colors;
+    Color? color() =>
+        tester.widget<Icon>(find.byIcon(Icons.error_outline_rounded)).color;
+
+    expect(color(), colors.textVariant);
+    await tapAndSettle(tester, find.byTooltip('Mês anterior'));
+    expect(color(), colors.warning);
+    await unmountApp(tester);
+  });
+
+  testWidgets('R12.3 lote em staging fica no card e a exclamação continua', (
     tester,
   ) async {
     final ids = await seed();
@@ -243,18 +310,14 @@ void main() {
     expect(cardOf('Continuar recebimento'), findsOneWidget);
     expect(find.text('Banco 4, aguardando sua confirmação'), findsOneWidget);
     expect(missingText, findsNothing);
-    expect(homeButton('Receber'), findsNothing);
-    expect(find.textContaining('e mais'), findsNothing);
+    expect(missingButton, findsOneWidget);
 
-    await tester.tap(resume);
-    await settle(tester);
+    await tapAndSettle(tester, resume);
     expect(find.byType(ReceiptScreen), findsOneWidget);
     await unmountApp(tester);
   });
 
-  testWidgets('R14 o card vai do lote para a revisão e para a cobertura', (
-    tester,
-  ) async {
+  testWidgets('R14 o card vai do lote para a revisão e some', (tester) async {
     final ids = await seed();
     await batch(ids.last, status: BatchStatus.staging);
     await addSuggestion(db);
@@ -267,18 +330,16 @@ void main() {
     await settle(tester);
     expect(resume, findsNothing);
     expect(cardOf('2 para revisar'), findsOneWidget);
-    expect(missingText, findsNothing);
 
     await db.delete(db.notificationSuggestions).go();
     await settle(tester);
     expect(find.textContaining('para revisar'), findsNothing);
-    expect(missingText, findsOneWidget);
+    expect(missingText, findsNothing);
+    expect(missingButton, findsOneWidget);
     await unmountApp(tester);
   });
 
-  testWidgets('R14 erro ao ler a fila não esconde a conta por fechar', (
-    tester,
-  ) async {
+  testWidgets('R14 erro ao ler a fila não derruba o Início', (tester) async {
     await seed();
     await pumpApp(
       tester,
@@ -289,23 +350,27 @@ void main() {
         ),
       ],
     );
-    expect(missingText, findsOneWidget);
+    expect(find.text('Acompanhados'), findsOneWidget);
+    expect(find.textContaining('para revisar'), findsNothing);
+    expect(missingButton, findsOneWidget);
+    expect(tester.takeException(), isNull);
     await unmountApp(tester);
   });
 
-  for (final (door, tap) in [('card', resume), ('pílula', pill)]) {
+  for (final (door, taps) in [
+    ('card', [resume]),
+    ('exclamação', [missingButton, receive]),
+  ]) {
     testWidgets('R4.4 descartar pelo $door volta ao Início', (tester) async {
       final ids = await seed();
       await batch(ids.last, status: BatchStatus.staging);
       await pumpApp(tester, db);
-      await tester.tap(tap);
-      await settle(tester);
-      await tester.tap(find.byTooltip('Mais opções'));
-      await settle(tester);
-      await tester.tap(find.text('Descartar recebimento'));
-      await settle(tester);
-      await tester.tap(find.text('Descartar'));
-      await settle(tester);
+      for (final target in taps) {
+        await tapAndSettle(tester, target);
+      }
+      await tapAndSettle(tester, find.byTooltip('Mais opções'));
+      await tapAndSettle(tester, find.text('Descartar recebimento'));
+      await tapAndSettle(tester, find.text('Descartar'));
       expect(find.byType(ReceiptScreen, skipOffstage: false), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(resume, findsNothing);
@@ -313,46 +378,11 @@ void main() {
     });
   }
 
-  testWidgets('R12.3 um card diz o período que falta e "e mais N"', (
+  testWidgets('R14 a revisão não pisca enquanto o lote carrega', (
     tester,
   ) async {
     await seed();
-    await pumpApp(tester, db);
-    await growView(tester);
-
-    expect(missingText, findsOneWidget);
-    expect(
-      find.text('Falta a fatura do Banco 3 de 01/10 a 31/10'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Banco 4 de'), findsNothing);
-    expect(homeButton('Receber'), findsOneWidget);
-    final more = homeButton('e mais 1');
-    expect(tester.getSize(more).height, greaterThanOrEqualTo(44));
-    expect(tester.getSize(more).width, greaterThanOrEqualTo(44));
-
-    await tester.tap(more);
-    await settle(tester);
-    await expectCoverageThenLeave(tester);
-    await unmountApp(tester);
-  });
-
-  testWidgets('com uma conta faltando não há "e mais N"', (tester) async {
-    await seed(accounts: 2, covered: 1);
-    await pumpApp(tester, db);
-
-    expect(missingText, findsOneWidget);
-    expect(find.textContaining('e mais'), findsNothing);
-    await tester.tap(homeButton('Receber'));
-    await settle(tester);
-    expect(find.byType(ReceiptScreen), findsOneWidget);
-    await unmountApp(tester);
-  });
-
-  testWidgets('a conta por fechar não pisca enquanto o lote carrega', (
-    tester,
-  ) async {
-    await seed();
+    await addSuggestion(db);
     final staging = StreamController<ImportBatchRow?>();
     await pumpApp(
       tester,
@@ -361,19 +391,18 @@ void main() {
     );
 
     expect(find.text('Acompanhados'), findsOneWidget);
-    expect(missingText, findsNothing);
+    expect(find.textContaining('para revisar'), findsNothing);
 
     staging.add(null);
     await settle(tester);
-    expect(missingText, findsOneWidget);
+    expect(find.text('1 para revisar'), findsOneWidget);
     await unmountApp(tester);
     unawaited(staging.close());
   });
 
-  testWidgets('erro ao ler o lote não esconde a conta por fechar', (
-    tester,
-  ) async {
+  testWidgets('erro ao ler o lote não esconde a revisão', (tester) async {
     await seed();
+    await addSuggestion(db);
     await pumpApp(
       tester,
       db,
@@ -384,7 +413,7 @@ void main() {
       ],
     );
 
-    expect(missingText, findsOneWidget);
+    expect(find.text('1 para revisar'), findsOneWidget);
     await unmountApp(tester);
   });
 
@@ -393,7 +422,7 @@ void main() {
     ('parcial', september, 0, true, 'parcial'),
     ('completo, com lote pendente', september, 2, true, 'completo'),
   ]) {
-    testWidgets('T02 $name: hero, ação, Acompanhados, categoria, conta', (
+    testWidgets('T02 $name: Acompanhados, hero, ação, categoria, conta', (
       tester,
     ) async {
       final ids = await seed(accounts: 2, covered: covered);
@@ -416,9 +445,9 @@ void main() {
 
       final month = goBack ? 'setembro' : 'outubro';
       final blocks = [
-        cardOf('Gastos em $month · $status'),
-        status == 'completo' ? cardOf('Continuar recebimento') : missingText,
         cardOf('Acompanhados'),
+        cardOf('Gastos em $month · $status'),
+        if (status == 'completo') cardOf('Continuar recebimento'),
         cardOf('Por categoria'),
         cardOf('Por conta'),
       ];
@@ -429,7 +458,8 @@ void main() {
         for (final element in find.byType(VCard).evaluate())
           tester.getRect(find.byElementPredicate((e) => e == element)),
       ];
-      expect(cards, hasLength(5));
+      expect(cards, hasLength(blocks.length));
+      expect(missingText, findsNothing);
       for (final (i, rect) in cards.indexed) {
         expect(rect.left, 20);
         expect(rect.right, 392);
@@ -439,9 +469,7 @@ void main() {
     });
   }
 
-  testWidgets('T02 mês vazio: ação, Acompanhados, primeiro gasto', (
-    tester,
-  ) async {
+  testWidgets('T02 mês vazio: Acompanhados é o primeiro card', (tester) async {
     await seed();
     await pumpApp(tester, db);
     await growView(tester);
@@ -449,14 +477,14 @@ void main() {
     expect(find.textContaining('Gastos em'), findsNothing);
     final tops = [
       for (final block in [
-        missingText,
         cardOf('Acompanhados'),
         cardOf('Lance seu primeiro gasto'),
       ])
         tester.getTopLeft(block).dy,
     ];
     expect(tops, orderedEquals([...tops]..sort()));
-    expect(find.byType(VCard), findsNWidgets(3));
+    expect(find.byType(VCard), findsNWidgets(2));
+    expect(missingText, findsNothing);
     await unmountApp(tester);
   });
 
@@ -612,23 +640,6 @@ void main() {
       await db.close();
     });
   }
-
-  testWidgets('em tela estreita a pílula encurta e deixa espaço para o mês', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await seed();
-    await pumpHome(tester, const Size(320, 800));
-
-    expect(find.text('2/4'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Cobertura: 2 de 4 extratos recebidos'),
-      findsOneWidget,
-    );
-    handle.dispose();
-    await unmountApp(tester);
-    await db.close();
-  });
 
   testWidgets('primeiro gasto do mês mantém viva a barra de Acompanhados', (
     tester,

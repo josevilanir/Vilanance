@@ -6,7 +6,7 @@ import '../../months/application/selected_month_provider.dart';
 import '../../months/presentation/month_selector.dart';
 import '../../settings/application/settings_providers.dart';
 import '../../theme/tokens.dart';
-import 'coverage_pill.dart';
+import 'missing_coverage_button.dart';
 
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const HomeAppBar({this.shownMonth, super.key});
@@ -30,7 +30,7 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w600),
       ),
       actions: [
-        CoveragePill(month: shownMonth ?? selected),
+        MissingCoverageButton(month: shownMonth ?? selected),
         IconButton(
           tooltip: discreet ? 'Mostrar valores' : 'Ocultar valores',
           icon: Icon(

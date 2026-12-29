@@ -34,12 +34,12 @@ class HomeScreen extends ConsumerWidget {
             bottom: 32 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            TrackedBlock(data: value, discreet: discreet),
             if (value.isEmpty)
               const SizedBox.shrink()
             else
               MonthSummarySection(data: value, discreet: discreet),
-            PendingActionCard(data: value),
-            TrackedBlock(data: value, discreet: discreet),
+            const PendingActionCard(),
             InvestedCard(summary: value.summary, discreet: discreet),
             const OwedCard(),
             if (value.isEmpty)

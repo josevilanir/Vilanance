@@ -7,14 +7,10 @@ import '../../import_batches/presentation/staging_strip.dart';
 import '../../notification_suggestions/application/review_queue.dart';
 import '../../shell/routes.dart';
 import '../../theme/tokens.dart';
-import '../application/coverage_text.dart';
-import '../application/home_providers.dart';
 import 'home_card.dart';
 
 class PendingActionCard extends ConsumerWidget {
-  const PendingActionCard({required this.data, super.key});
-
-  final HomeData data;
+  const PendingActionCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,24 +26,9 @@ class PendingActionCard extends ConsumerWidget {
         ),
       );
     }
-    final queue = ref.watch(reviewQueueProvider);
-    if (!queue.hasValue && !queue.hasError) return const SizedBox.shrink();
-    final toReview = queue.value?.length ?? 0;
-    if (toReview > 0) {
-      return HomeCard(padding: EdgeInsets.zero, child: _ToReview(toReview));
-    }
-    final missing = data.completeness.missing;
-    if (missing.isEmpty) return const SizedBox.shrink();
-    return HomeCard(
-      padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-      child: _MissingCoverage(
-        missingCoverageText(
-          missing.first,
-          data.accounts[missing.first.accountId],
-        ),
-        others: missing.length - 1,
-      ),
-    );
+    final toReview = ref.watch(reviewQueueProvider).value?.length ?? 0;
+    if (toReview == 0) return const SizedBox.shrink();
+    return HomeCard(padding: EdgeInsets.zero, child: _ToReview(toReview));
   }
 }
 
@@ -92,47 +73,4 @@ class _ToReview extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MissingCoverage extends StatelessWidget {
-  const _MissingCoverage(this.message, {required this.others});
-
-  static const _targetSize = 44.0;
-
-  final String message;
-  final int others;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Text(
-          message,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: context.colors.warning),
-        ),
-      ),
-      Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 8,
-        children: [
-          if (others > 0)
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size.square(_targetSize),
-              ),
-              onPressed: () => context.push(Routes.receipt),
-              child: Text('e mais $others'),
-            ),
-          TextButton(
-            onPressed: () => context.push(Routes.receipt),
-            child: const Text('Receber'),
-          ),
-        ],
-      ),
-    ],
-  );
 }

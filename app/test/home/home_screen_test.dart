@@ -23,11 +23,14 @@ import 'package:vilanance/settings/data/settings_repository.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/transactions/presentation/list/transactions_screen.dart';
 
+import '../support/app_fonts.dart';
 import '../support/pump_app.dart';
 import '../support/test_database.dart';
 import '../support/type_amount.dart';
 
 void main() {
+  setUpAll(loadAppFonts);
+
   setUpAll(initDateFormats);
 
   late AppDatabase db;
@@ -200,6 +203,9 @@ void main() {
 
     expect(find.text('Setembro'), findsOneWidget);
     expect(find.text('Gastos em setembro · parcial'), findsOneWidget);
+    expect(find.textContaining('Falta a fatura'), findsNothing);
+    await tester.tap(find.byIcon(Icons.error_outline_rounded));
+    await settle(tester);
     expect(
       find.textContaining('Falta a fatura do Nubank Cartão'),
       findsOneWidget,
@@ -207,14 +213,16 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T02 "Receber" ao lado do que falta abre o T05', (tester) async {
+  testWidgets('T02 "Receber" na folha do que falta abre o T05', (tester) async {
     await seedF01();
     await spend('Cinema', SystemCategory.leisure, 5000, september);
     await pumpApp(tester, db);
     await tester.tap(find.byTooltip('Mês anterior'));
     await settle(tester);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Receber'));
+    await tester.tap(find.byIcon(Icons.error_outline_rounded));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Receber'));
     await settle(tester);
     expect(find.byType(ReceiptScreen), findsOneWidget);
 
@@ -224,7 +232,7 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets('T02 mês em andamento: total antes dos Acompanhados', (
+  testWidgets('T02 mês em andamento: Acompanhados antes do total', (
     tester,
   ) async {
     await seedF01();
@@ -233,14 +241,14 @@ void main() {
     await growView(tester);
 
     expect(
-      topOf(tester, 'Gastos em outubro · em andamento'),
-      lessThan(topOf(tester, 'Acompanhados')),
+      topOf(tester, 'Acompanhados'),
+      lessThan(topOf(tester, 'Gastos em outubro · em andamento')),
     );
     await unmountApp(tester);
   });
 
   testWidgets(
-    'T02 mês parcial: total, Acompanhados, Por categoria, Por conta',
+    'T02 mês parcial: Acompanhados, total, Por categoria, Por conta',
     (tester) async {
       await seedF01();
       await spend('Cinema', SystemCategory.leisure, 5000, september);
@@ -251,8 +259,8 @@ void main() {
 
       final tops = [
         for (final label in [
-          'Gastos em setembro · parcial',
           'Acompanhados',
+          'Gastos em setembro · parcial',
           'Por categoria',
           'Por conta',
         ])
@@ -372,7 +380,14 @@ void main() {
           month == YearMonth(2026, 10)
               ? MonthStatus.inProgress
               : MonthStatus.complete,
-          const [],
+          [
+            if (month == YearMonth(2026, 10))
+              MissingCoverage(
+                'conta',
+                DateTime.utc(2026, 10),
+                DateTime.utc(2026, 10, 31),
+              ),
+          ],
           accountCount: month == YearMonth(2026, 10) ? 1 : 2,
         ),
       ),
@@ -396,7 +411,11 @@ void main() {
       await tester.tap(find.byTooltip('Mês anterior'));
       await tester.pump();
 
-      expect(find.text('1/1 extrato'), findsOneWidget);
+      final missing = find.widgetWithIcon(
+        IconButton,
+        Icons.error_outline_rounded,
+      );
+      expect(missing, findsOneWidget);
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('Gastos em outubro · em andamento'), findsOneWidget);
@@ -404,7 +423,7 @@ void main() {
       await settle(tester);
       expect(shown(tester), r'R$ 900,00');
       expect(find.text('Gastos em setembro · completo'), findsOneWidget);
-      expect(find.text('2/2 extratos'), findsOneWidget);
+      expect(missing, findsNothing);
       await unmountApp(tester);
     });
 
@@ -587,11 +606,13 @@ void main() {
               toggleDiscreetModeProvider.overrideWithValue(() async {}),
               monthCompletenessProvider.overrideWith(
                 (ref, month) => Stream.value(
-                  const MonthCompleteness(
-                    MonthStatus.partial,
-                    [],
-                    accountCount: 4,
-                  ),
+                  MonthCompleteness(MonthStatus.partial, [
+                    MissingCoverage(
+                      'conta',
+                      DateTime.utc(2026, 9),
+                      DateTime.utc(2026, 9, 30),
+                    ),
+                  ], accountCount: 4),
                 ),
               ),
             ],
@@ -611,17 +632,26 @@ void main() {
         await tester.pump();
         expect(find.text('Setembro 2025'), findsOneWidget);
         expect(tester.takeException(), isNull);
-        final pill = tester.getRect(
-          find.ancestor(of: find.text('4/4'), matching: find.byType(InkWell)),
+        final title = find.text('Setembro 2025');
+        final titleBox = tester.renderObject<RenderBox>(title);
+        final fontSize =
+            MediaQuery.textScalerOf(
+              tester.element(title),
+            ).scale(tester.widget<Text>(title).style!.fontSize!) *
+            tester.getRect(title).height /
+            titleBox.size.height;
+        expect(fontSize, greaterThanOrEqualTo(14));
+        final missing = tester.getRect(
+          find.widgetWithIcon(IconButton, Icons.error_outline_rounded),
         );
         final eye = tester.getRect(find.byTooltip('Ocultar valores'));
-        expect(pill.height, greaterThanOrEqualTo(44));
-        expect(pill.width, greaterThanOrEqualTo(44));
-        expect(pill.right, lessThanOrEqualTo(eye.left));
+        expect(missing.height, greaterThanOrEqualTo(48));
+        expect(missing.width, greaterThanOrEqualTo(48));
+        expect(missing.right, lessThanOrEqualTo(eye.left));
         expect(eye.right, lessThanOrEqualTo(320));
         expect(
           tester.getRect(find.byTooltip('Próximo mês')).right,
-          lessThanOrEqualTo(pill.left),
+          lessThanOrEqualTo(missing.left),
         );
       },
       variant: const TargetPlatformVariant({

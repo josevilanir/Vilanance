@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:finance_core/finance_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,7 +107,9 @@ void main() {
 
   testWidgets('com o Recebimento já aberto, não empilha outro', (tester) async {
     await pumpApp(tester, db, files: files);
-    await tester.tap(find.text('0/1 extrato'));
+    await tester.tap(find.byIcon(Icons.error_outline_rounded));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Receber'));
     await settle(tester);
     files.share(file);
     await settle(tester);
