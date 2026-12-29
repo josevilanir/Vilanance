@@ -13,6 +13,7 @@ class AdvancedFiltersButton extends ConsumerWidget {
     final c = context.colors;
     final filter = ref.watch(transactionFilterProvider);
     final active = [
+      filter.accountIds.isNotEmpty,
       filter.origin != null,
       filter.reconciliation != null,
       filter.transfersOnly,

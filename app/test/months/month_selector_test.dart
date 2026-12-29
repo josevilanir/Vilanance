@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vilanance/accounts/data/accounts_repository.dart';
 import 'package:vilanance/database/app_database.dart';
 import 'package:vilanance/l10n/dates.dart';
-import 'package:vilanance/transactions/presentation/list/account_filter_row.dart';
 import 'package:vilanance/months/presentation/month_selector.dart';
 
 import '../support/app_fonts.dart';
@@ -209,15 +208,25 @@ void main() {
     await tester.longPress(find.text('Pizza'));
     await settle(tester);
     expect(find.text('1 selecionado'), findsOneWidget);
-    Finder pill(String label) => find.descendant(
-      of: find.byType(AccountFilterRow),
-      matching: find.text(label),
-    );
-    await tapAndSettle(tester, pill('Nubank Cartão'));
+    Future<void> pickAccount(String label) async {
+      await tapAndSettle(
+        tester,
+        find.byKey(const Key('transactions-advanced')),
+      );
+      final sheet = find.byType(BottomSheet);
+      await tapAndSettle(
+        tester,
+        find.descendant(of: sheet, matching: find.text(label)),
+      );
+      Navigator.of(tester.element(sheet)).pop();
+      await settle(tester);
+    }
+
+    await pickAccount('Nubank Cartão');
     expect(find.text('1 selecionado'), findsNothing);
 
     await tapAndSettle(tester, find.byTooltip('Mês anterior'));
-    await tapAndSettle(tester, pill('Todas as contas'));
+    await pickAccount('Todas as contas');
     expect(shownMonth('Setembro'), findsOneWidget);
     await unmountApp(tester);
   });

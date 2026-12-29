@@ -7,6 +7,7 @@ import '../../../settings/application/settings_providers.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
+import 'kind_segments.dart';
 
 TransactionList? watchCurrentList(WidgetRef ref) {
   final data = ref.watch(transactionGroupsProvider);
@@ -35,7 +36,9 @@ class ResultStrip extends ConsumerWidget {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           runAlignment: WrapAlignment.center,
+          spacing: 8,
           children: [
+            const KindSegments(),
             Visibility(
               visible: list != null,
               maintainState: true,

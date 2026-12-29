@@ -207,6 +207,8 @@ void main() {
       await insert('Salário', 100000, income: true);
       await open(tester);
 
+      await tester.tap(find.byKey(const Key('kind-pill')));
+      await settle(tester);
       await tester.tap(find.text('Entradas').first);
       await settle(tester);
 

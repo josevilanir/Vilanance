@@ -2,10 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'account_filter_row.dart';
 import 'advanced_filters_button.dart';
 import 'category_filter_row.dart';
-import 'kind_segments.dart';
 import 'result_strip.dart';
 import 'search_field.dart';
 
@@ -31,10 +29,7 @@ class FilterBar extends StatelessWidget {
           ],
         ),
       ),
-      const KindSegments(),
-      const SizedBox(height: 8),
       const CategoryFilterRow(),
-      const AccountFilterRow(),
       const ResultStrip(),
     ],
   );

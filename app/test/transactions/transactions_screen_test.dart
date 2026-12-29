@@ -12,7 +12,6 @@ import 'package:vilanance/months/application/selected_month_provider.dart';
 import 'package:vilanance/settings/application/settings_providers.dart';
 import 'package:vilanance/transactions/application/transaction_filter.dart';
 import 'package:vilanance/transactions/application/transactions_list_providers.dart';
-import 'package:vilanance/transactions/presentation/list/account_filter_row.dart';
 import 'package:vilanance/transactions/presentation/list/category_filter_row.dart';
 import 'package:vilanance/transactions/presentation/list/category_filter_tile.dart';
 import 'package:vilanance/transactions/presentation/list/kind_segments.dart';
@@ -146,7 +145,6 @@ void main() {
       find.descendant(of: find.byType(type), matching: find.text(label));
   Finder segment(String label) => inside(KindSegments, label);
   Finder categoryTile(String label) => inside(CategoryFilterRow, label);
-  Finder accountPill(String label) => inside(AccountFilterRow, label);
   Finder inSheet(String label) => inside(BottomSheet, label);
   final advanced = find.byKey(const Key('transactions-advanced'));
 
@@ -154,6 +152,19 @@ void main() {
     await tester.ensureVisible(finder);
     await settle(tester);
     await tester.tap(finder);
+    await settle(tester);
+  }
+
+  final kindPill = find.byKey(const Key('kind-pill'));
+
+  Future<void> pickSegment(WidgetTester tester, String label) async {
+    await tapAndSettle(tester, kindPill);
+    await tapAndSettle(tester, segment(label));
+    expect(kindPill, findsOneWidget, reason: 'recolhe ao escolher');
+  }
+
+  Future<void> closeSheet(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await settle(tester);
   }
 
@@ -176,27 +187,73 @@ void main() {
     );
     await openTransactions(tester);
 
+    expect(segment('Tudo'), findsOneWidget);
+    expect(segment('Gastos'), findsNothing);
+    await tapAndSettle(tester, kindPill);
+    expect(kindPill, findsNothing);
     expectSelected(tester, segment('Tudo'), true);
     expectSelected(tester, segment('Gastos'), false);
     expect(segment('1'), findsOneWidget, reason: 'contador de Conferir');
+    await tapAndSettle(tester, segment('Tudo'));
 
-    await tapAndSettle(tester, segment('Entradas'));
-    expectSelected(tester, segment('Entradas'), true);
+    await pickSegment(tester, 'Entradas');
+    expect(segment('Entradas'), findsOneWidget);
+    expect(segment('Tudo'), findsNothing);
     expect(find.text('Freela'), findsOneWidget);
     expect(find.text('Pizza'), findsNothing);
     expect(find.text(r'1 lançamento · entradas R$ 500,00'), findsOneWidget);
 
-    await tapAndSettle(tester, segment('Gastos'));
+    await pickSegment(tester, 'Gastos');
     expect(find.text('Freela'), findsNothing);
     expect(find.text(r'3 lançamentos · gastos R$ 185,00'), findsOneWidget);
 
-    await tapAndSettle(tester, segment('Conferir'));
+    await pickSegment(tester, 'Conferir');
     expect(find.text('Cinemark'), findsNothing);
     expect(find.text('Pizza'), findsNothing);
     expect(find.text('Livro'), findsOneWidget);
 
-    await tapAndSettle(tester, segment('Tudo'));
+    await pickSegment(tester, 'Tudo');
     expect(find.text(r'4 lançamentos · gastos R$ 185,00'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('T03 a pílula recolhida é botão, diz o tipo e só mostra o '
+      'contador com pendência', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openTransactions(tester);
+
+    expect(segment('1'), findsOneWidget);
+    expect(
+      tester.getSemantics(kindPill),
+      isSemantics(
+        label: 'Tipo: Tudo, 1 para conferir',
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: false,
+      ),
+    );
+    final strip = inside(ResultStrip, r'3 lançamentos · gastos R$ 185,00');
+    expect(
+      (tester.getCenter(strip).dy - tester.getCenter(kindPill).dy).abs(),
+      lessThan(1),
+    );
+
+    await tapAndSettle(tester, kindPill);
+    expect(
+      tester.getSemantics(segment('Tudo')),
+      isSemantics(isSelected: true, hasExpandedState: true, isExpanded: true),
+    );
+    await tapAndSettle(tester, segment('Tudo'));
+
+    await (db.delete(db.transactions)..where((t) => t.id.equals('m3'))).go();
+    await settle(tester);
+    expect(segment('1'), findsNothing);
+    expect(
+      tester.getSemantics(kindPill),
+      isSemantics(label: 'Tipo: Tudo', isButton: true),
+    );
+    semantics.dispose();
     await unmountApp(tester);
   });
 
@@ -247,26 +304,28 @@ void main() {
     await openTransactions(tester);
 
     await tester.tap(categoryTile('Todas'));
-    await tester.tap(accountPill('Nubank Cartão'));
-    await tester.tap(accountPill('Conta BB'));
+    await tapAndSettle(tester, advanced);
+    await tester.tap(inSheet('Nubank Cartão'));
+    await tester.tap(inSheet('Conta BB'));
     await settle(tester);
 
     final filter = containerOf(tester).read(transactionFilterProvider);
     expect(filter.accountIds, {card, wallet});
-    expectSelected(tester, accountPill('Nubank Cartão'), true);
-    expectSelected(tester, accountPill('Conta BB'), true);
-    expectSelected(tester, accountPill('Todas as contas'), false);
+    expectSelected(tester, inSheet('Nubank Cartão'), true);
+    expectSelected(tester, inSheet('Conta BB'), true);
+    expectSelected(tester, inSheet('Todas as contas'), false);
 
-    await tester.tap(accountPill('Conta BB'));
-    await tester.tap(accountPill('Conta BB'));
+    await tester.tap(inSheet('Conta BB'));
+    await tester.tap(inSheet('Conta BB'));
     await settle(tester);
     expect(containerOf(tester).read(transactionFilterProvider).accountIds, {
       card,
       wallet,
     });
 
-    await tapAndSettle(tester, accountPill('Todas as contas'));
-    expectSelected(tester, accountPill('Todas as contas'), true);
+    await tapAndSettle(tester, inSheet('Todas as contas'));
+    expectSelected(tester, inSheet('Todas as contas'), true);
+    await closeSheet(tester);
 
     final names = tester
         .widgetList<CategoryFilterTile>(find.byType(CategoryFilterTile))
@@ -284,35 +343,36 @@ void main() {
     await unmountApp(tester);
   });
 
-  testWidgets(
-    'T03 categoria e conta arquivadas em filtro aparecem na fileira',
-    (tester) async {
-      await (db.update(db.categories)
-            ..where((c) => c.id.equals(cat[SystemCategory.restaurants]!)))
-          .write(const CategoriesCompanion(archived: Value(true)));
-      final old = await AccountsRepository(db).create(
-        name: 'Cartão antigo',
-        institution: Institution.other,
-        kind: AccountKind.creditCard,
-        now: DateTime.utc(2026, 2),
-      );
-      await (db.update(db.accounts)..where((a) => a.id.equals(old))).write(
-        const AccountsCompanion(archived: Value(true)),
-      );
-      await openTransactions(tester);
-      expect(categoryTile('Restaurantes e Delivery'), findsNothing);
-      expect(accountPill('Cartão antigo'), findsNothing);
+  testWidgets('T03 categoria e conta arquivadas em filtro continuam à vista', (
+    tester,
+  ) async {
+    await (db.update(db.categories)
+          ..where((c) => c.id.equals(cat[SystemCategory.restaurants]!)))
+        .write(const CategoriesCompanion(archived: Value(true)));
+    final old = await AccountsRepository(db).create(
+      name: 'Cartão antigo',
+      institution: Institution.other,
+      kind: AccountKind.creditCard,
+      now: DateTime.utc(2026, 2),
+    );
+    await (db.update(db.accounts)..where((a) => a.id.equals(old))).write(
+      const AccountsCompanion(archived: Value(true)),
+    );
+    await openTransactions(tester);
+    expect(categoryTile('Restaurantes e Delivery'), findsNothing);
+    await tapAndSettle(tester, advanced);
+    expect(inSheet('Nubank Cartão'), findsOneWidget);
+    expect(inSheet('Cartão antigo'), findsNothing);
 
-      containerOf(tester).read(transactionFilterProvider.notifier)
-        ..toggleCategory(cat[SystemCategory.restaurants])
-        ..toggleAccount(old);
-      await settle(tester);
+    containerOf(tester).read(transactionFilterProvider.notifier)
+      ..toggleCategory(cat[SystemCategory.restaurants])
+      ..toggleAccount(old);
+    await settle(tester);
 
-      expectSelected(tester, categoryTile('Restaurantes e Delivery'), true);
-      expectSelected(tester, accountPill('Cartão antigo'), true);
-      await unmountApp(tester);
-    },
-  );
+    expectSelected(tester, categoryTile('Restaurantes e Delivery'), true);
+    expectSelected(tester, inSheet('Cartão antigo'), true);
+    await unmountApp(tester);
+  });
 
   testWidgets('T03 filtro vindo de fora rola a fileira até a categoria', (
     tester,
@@ -340,10 +400,11 @@ void main() {
     );
 
     await tapAndSettle(tester, advanced);
-    for (final title in ['Origem', 'Situação', 'Transferências']) {
+    for (final title in ['Contas', 'Origem', 'Situação', 'Transferências']) {
       expect(inSheet(title), findsOneWidget);
     }
     for (final neutral in [
+      'Todas as contas',
       'Todas as origens',
       'Todas as situações',
       'Mostrar tudo',
@@ -356,21 +417,23 @@ void main() {
     await tapAndSettle(tester, inSheet('Não encontrado'));
     expectSelected(tester, inSheet('Não encontrado'), true);
     await tapAndSettle(tester, inSheet('Lançados por mim'));
+    await tapAndSettle(tester, inSheet('Nubank Cartão'));
+    expectSelected(tester, inSheet('Todas as contas'), false);
     Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await settle(tester);
 
     expect(find.text('Livro'), findsOneWidget);
     expect(find.text('Pizza'), findsNothing);
     expect(
-      find.descendant(of: advanced, matching: find.text('2')),
+      find.descendant(of: advanced, matching: find.text('3')),
       findsOneWidget,
     );
     expect(
       tester.getSemantics(advanced),
-      isSemantics(label: 'Filtros avançados, 2 ativos', isButton: true),
+      isSemantics(label: 'Filtros avançados, 3 ativos', isButton: true),
     );
 
-    await tapAndSettle(tester, segment('Conferir'));
+    await pickSegment(tester, 'Conferir');
     expect(
       containerOf(tester).read(transactionFilterProvider).reconciliation,
       isNull,
@@ -417,7 +480,7 @@ void main() {
 
   testWidgets('T03 mês sem lançamentos não culpa o filtro', (tester) async {
     await openTransactions(tester);
-    await tapAndSettle(tester, segment('Gastos'));
+    await pickSegment(tester, 'Gastos');
     await tapAndSettle(tester, find.byTooltip('Mês anterior'));
 
     expect(find.text('Nenhum lançamento neste mês.'), findsOneWidget);
@@ -487,7 +550,7 @@ void main() {
 
     tester.view.physicalSize = const Size(320 * 3, 800 * 3);
     await settle(tester);
-    await tapAndSettle(tester, segment('Gastos'));
+    await pickSegment(tester, 'Gastos');
     final strip = tester.getSize(find.byType(ResultStrip));
 
     await tester.tap(find.byTooltip('Mês anterior'));
@@ -503,12 +566,11 @@ void main() {
 
   testWidgets('T03 os controles têm alvo de 48 dp', (tester) async {
     await openTransactions(tester);
+    expect(tester.getSize(kindPill).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(kindPill).width, greaterThanOrEqualTo(48));
+    await tapAndSettle(tester, kindPill);
 
-    for (final target in [
-      segment('Gastos'),
-      categoryTile('Todas'),
-      accountPill('Todas as contas'),
-    ]) {
+    for (final target in [segment('Gastos'), categoryTile('Todas')]) {
       final ink = find.ancestor(of: target, matching: find.byType(InkWell));
       expect(tester.getSize(ink.first).height, greaterThanOrEqualTo(48));
       expect(tester.getSize(ink.first).width, greaterThanOrEqualTo(48));
@@ -540,6 +602,13 @@ void main() {
       await settle(tester);
 
       expect(tester.takeException(), isNull);
+      expectWhole(tester, segment('Tudo'), 'Tudo');
+      expect(segment('1'), findsOneWidget);
+      expect(find.text('Todas as contas'), findsNothing);
+      final summary = inside(ResultStrip, r'3 lançamentos · gastos R$ 185,00');
+      expectWhole(tester, summary, '185,00');
+      await tapAndSettle(tester, kindPill);
+      expect(tester.takeException(), isNull);
       for (final label in ['Tudo', 'Gastos', 'Entradas', 'Conferir']) {
         expectWhole(tester, segment(label), label);
         expect(tester.getRect(segment(label)).right, lessThanOrEqualTo(320));
@@ -550,7 +619,6 @@ void main() {
         'Restaurantes',
       );
       expectWhole(tester, categoryTile('Sem categoria'), 'categoria');
-      expectWhole(tester, accountPill('Todas as contas'), 'Todas as contas');
       final strip = inside(ResultStrip, r'3 lançamentos · gastos R$ 185,00');
       expectWhole(tester, strip, '185,00');
 
@@ -570,17 +638,52 @@ void main() {
           ),
         ),
       );
-      expect(filters.controller!.position.maxScrollExtent, greaterThan(0));
+      expect(
+        filters.controller!.position.maxScrollExtent,
+        scale == 1 ? 0 : greaterThan(0),
+        reason: 'a 1x os filtros cabem inteiros; a 2x rolam',
+      );
       await tester.ensureVisible(strip);
       await settle(tester);
       expect(strip.hitTestable(), findsOneWidget);
 
-      await tester.tap(find.byType(TextField));
+      await tapAndSettle(tester, find.byType(TextField));
       tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
       await settle(tester);
 
       expect(tester.takeException(), isNull);
       expect(visibleListHeight(), greaterThan(40));
+      await unmountApp(tester);
+    });
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('T03 em 320 dp a ${scale}x as contas se leem na folha', (
+      tester,
+    ) async {
+      await openTransactions(tester);
+      tester.view.physicalSize = const Size(320 * 3, 640 * 3);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      await tapAndSettle(tester, advanced);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getTopLeft(inSheet('Contas')).dy,
+        lessThan(tester.getTopLeft(inSheet('Origem')).dy),
+      );
+      for (final (label, word) in [
+        ('Todas as contas', 'contas'),
+        ('Nubank Cartão', 'Cartão'),
+      ]) {
+        expectWhole(tester, inSheet(label), word);
+        final tile = find.ancestor(
+          of: inSheet(label),
+          matching: find.byType(ListTile),
+        );
+        expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
+      }
       await unmountApp(tester);
     });
   }
@@ -892,7 +995,7 @@ void main() {
     );
     await openTransactions(tester);
 
-    await tapAndSettle(tester, segment('Conferir'));
+    await pickSegment(tester, 'Conferir');
 
     expect(segment('1'), findsOneWidget);
     expect(find.text('Livro'), findsOneWidget);
@@ -924,7 +1027,7 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton));
 
     expect(segment('1'), findsNothing);
-    await tapAndSettle(tester, segment('Conferir'));
+    await pickSegment(tester, 'Conferir');
     expect(find.text('Livro'), findsNothing);
     expect(find.text('Nada com esses filtros'), findsOneWidget);
     await unmountApp(tester);
@@ -942,17 +1045,17 @@ void main() {
 
     await tapAndSettle(tester, categoryTile('Lazer'));
     await tapAndSettle(tester, categoryTile('Sem categoria'));
-    await tapAndSettle(tester, segment('Gastos'));
+    await pickSegment(tester, 'Gastos');
     expect(categoryTile('Freelance'), findsNothing);
     expect(chosen(), {cat[SystemCategory.leisure], null});
 
-    await tapAndSettle(tester, segment('Entradas'));
+    await pickSegment(tester, 'Entradas');
     expect(categoryTile('Freelance'), findsOneWidget);
     expect(categoryTile('Lazer'), findsNothing);
     expect(categoryTile('Sem categoria'), findsOneWidget);
     expect(chosen(), {null});
 
-    await tapAndSettle(tester, segment('Conferir'));
+    await pickSegment(tester, 'Conferir');
     expect(categoryTile('Lazer'), findsOneWidget);
     expect(categoryTile('Freelance'), findsOneWidget);
     await unmountApp(tester);
@@ -963,7 +1066,7 @@ void main() {
   ) async {
     await openTransactions(tester);
     await tapAndSettle(tester, categoryTile('Salário'));
-    await tapAndSettle(tester, segment('Entradas'));
+    await pickSegment(tester, 'Entradas');
 
     final tile = tester.getRect(categoryTile('Salário'));
     expect(tile.left, greaterThanOrEqualTo(0));

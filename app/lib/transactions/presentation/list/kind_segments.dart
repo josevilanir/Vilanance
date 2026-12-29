@@ -18,19 +18,39 @@ const _labels = {
 const _gap = 2.0;
 const _cellSlack = 8.0;
 
-class KindSegments extends ConsumerWidget {
+class KindSegments extends ConsumerStatefulWidget {
   const KindSegments({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KindSegments> createState() => _KindSegmentsState();
+}
+
+class _KindSegmentsState extends ConsumerState<KindSegments> {
+  bool _isOpen = false;
+
+  void _pick(KindSegment segment, List<CategoryRow> categories) {
+    ref
+        .read(transactionFilterProvider.notifier)
+        .setSegment(segment, categories: categories);
+    setState(() => _isOpen = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final current = ref.watch(
       transactionFilterProvider.select((f) => f.segment),
     );
     final categories =
         ref.watch(allCategoriesProvider).value ?? const <CategoryRow>[];
     final reviewCount = watchCurrentList(ref)?.reviewCount ?? 0;
+    if (!_isOpen) {
+      return _KindPill(
+        label: _labels[current]!,
+        reviewCount: reviewCount,
+        onTap: () => setState(() => _isOpen = true),
+      );
+    }
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(_gap),
       decoration: BoxDecoration(
         color: context.colors.track,
@@ -52,13 +72,83 @@ class KindSegments extends ConsumerWidget {
                   count: segment == KindSegment.review ? reviewCount : 0,
                   isSelected: segment == current,
                   minWidth: cell,
-                  onTap: () => ref
-                      .read(transactionFilterProvider.notifier)
-                      .setSegment(segment, categories: categories),
+                  onTap: () => _pick(segment, categories),
                 ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _KindPill extends StatelessWidget {
+  const _KindPill({
+    required this.label,
+    required this.reviewCount,
+    required this.onTap,
+  });
+
+  static const _height = 36.0;
+  static const _iconSize = 20.0;
+
+  final String label;
+  final int reviewCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(VRadius.search);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: false,
+        label: [
+          'Tipo: $label',
+          if (reviewCount > 0) '$reviewCount para conferir',
+        ].join(', '),
+        child: InkWell(
+          key: const Key('kind-pill'),
+          onTap: onTap,
+          borderRadius: radius,
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: _height),
+                  padding: const EdgeInsets.only(left: 12, right: 8),
+                  decoration: BoxDecoration(
+                    color: c.surface1,
+                    border: Border.all(color: c.divider),
+                    borderRadius: radius,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (reviewCount > 0) _Counter(reviewCount),
+                      Icon(
+                        Icons.expand_more_rounded,
+                        size: _iconSize,
+                        color: c.textVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -88,6 +178,7 @@ class _Segment extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: isSelected,
+        expanded: isSelected ? true : null,
         child: Material(
           color: isSelected ? c.surface1 : Colors.transparent,
           borderRadius: radius,

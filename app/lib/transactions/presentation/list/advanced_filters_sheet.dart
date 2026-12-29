@@ -2,6 +2,8 @@ import 'package:finance_core/finance_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../accounts/application/accounts_provider.dart';
+import '../../../database/app_database.dart';
 import '../../../theme/tokens.dart';
 import '../../application/transaction_filter.dart';
 import '../../application/transactions_list_providers.dart';
@@ -49,6 +51,20 @@ class _AdvancedFilters extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _title(context, 'Contas'),
+              _option(
+                context,
+                'Todas as contas',
+                isSelected: filter.accountIds.isEmpty,
+                onTap: () => set.setAccounts(const {}),
+              ),
+              for (final account in _accounts(ref, filter.accountIds))
+                _option(
+                  context,
+                  account.name,
+                  isSelected: filter.accountIds.contains(account.id),
+                  onTap: () => set.toggleAccount(account.id),
+                ),
               ..._section(
                 context,
                 'Origem',
@@ -77,6 +93,38 @@ class _AdvancedFilters extends ConsumerWidget {
     );
   }
 
+  List<AccountRow> _accounts(WidgetRef ref, Set<String> selected) {
+    final active = ref.watch(accountsProvider).value ?? const <AccountRow>[];
+    final all = ref.watch(allAccountsProvider).value ?? const <AccountRow>[];
+    final activeIds = {for (final a in active) a.id};
+    return [
+      for (final a in all)
+        if (selected.contains(a.id) && !activeIds.contains(a.id)) a,
+      ...active,
+    ];
+  }
+
+  Widget _title(BuildContext context, String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
+
+  Widget _option(
+    BuildContext context,
+    String label, {
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) => ListTile(
+    title: Text(label),
+    selected: isSelected,
+    selectedColor: context.colors.primary,
+    trailing: isSelected ? const Icon(Icons.check_rounded) : null,
+    onTap: onTap,
+  );
+
   List<Widget> _section<T>(
     BuildContext context,
     String title,
@@ -84,19 +132,12 @@ class _AdvancedFilters extends ConsumerWidget {
     T current,
     void Function(T) apply,
   ) => [
-    Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Semantics(
-        header: true,
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ),
-    ),
+    _title(context, title),
     for (final MapEntry(key: value, value: label) in options.entries)
-      ListTile(
-        title: Text(label),
-        selected: value == current,
-        selectedColor: context.colors.primary,
-        trailing: value == current ? const Icon(Icons.check_rounded) : null,
+      _option(
+        context,
+        label,
+        isSelected: value == current,
         onTap: () => apply(value),
       ),
   ];
