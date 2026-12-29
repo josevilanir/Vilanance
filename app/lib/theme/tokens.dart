@@ -18,6 +18,7 @@ class VColors extends ThemeExtension<VColors> {
     required this.track,
     required this.warningFill,
     required this.dangerFill,
+    required this.comparison,
   });
 
   /// `--pg`: fundo da tela e da barra inferior.
@@ -59,6 +60,7 @@ class VColors extends ThemeExtension<VColors> {
   final Color track;
   final Color warningFill;
   final Color dangerFill;
+  final Color comparison;
 
   static const dark = VColors(
     page: Color(0xFF0F1211),
@@ -76,6 +78,7 @@ class VColors extends ThemeExtension<VColors> {
     track: Color(0xFF262D2B),
     warningFill: Color(0xFFE0A63F),
     dangerFill: Color(0xFFE5675E),
+    comparison: Color(0xFFB7A8F5),
   );
 
   static const light = VColors(
@@ -94,6 +97,7 @@ class VColors extends ThemeExtension<VColors> {
     track: Color(0xFFECEAE3),
     warningFill: Color(0xFFD99A2B),
     dangerFill: Color(0xFFD4524A),
+    comparison: Color(0xFF5B4BB5),
   );
 
   /// Fundo atrás de diálogo e sheet: preto a 60%.
@@ -116,6 +120,7 @@ class VColors extends ThemeExtension<VColors> {
     Color? track,
     Color? warningFill,
     Color? dangerFill,
+    Color? comparison,
   }) => VColors(
     page: page ?? this.page,
     surface1: surface1 ?? this.surface1,
@@ -132,6 +137,7 @@ class VColors extends ThemeExtension<VColors> {
     track: track ?? this.track,
     warningFill: warningFill ?? this.warningFill,
     dangerFill: dangerFill ?? this.dangerFill,
+    comparison: comparison ?? this.comparison,
   );
 
   @override
@@ -154,6 +160,7 @@ class VColors extends ThemeExtension<VColors> {
       track: l(track, other.track),
       warningFill: l(warningFill, other.warningFill),
       dangerFill: l(dangerFill, other.dangerFill),
+      comparison: l(comparison, other.comparison),
     );
   }
 }

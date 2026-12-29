@@ -35,6 +35,12 @@ int? projectMonthEnd(
   return max(projected, summarizeMonth(month, entries).spentCents);
 }
 
+({int day, int cents})? paceDifference(List<int> current, List<int> previous) {
+  final day = min(current.length, previous.length);
+  if (day == 0) return null;
+  return (day: day, cents: current[day - 1] - previous[day - 1]);
+}
+
 int _elapsedDays(YearMonth month, DateTime today) {
   final current = YearMonth.of(today);
   if (month.isBefore(current)) return month.lastDay.day;

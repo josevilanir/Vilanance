@@ -10,8 +10,14 @@ import 'package:vilanance/l10n/dates.dart';
 import 'package:vilanance/theme/app_theme.dart';
 import 'package:vilanance/theme/tokens.dart';
 
+import '../support/app_fonts.dart';
+import '../support/text_layout.dart';
+
 void main() {
-  setUpAll(initDateFormats);
+  setUpAll(() async {
+    await initDateFormats();
+    await loadAppFonts();
+  });
 
   final october = YearMonth(2026, 10);
 
@@ -286,4 +292,117 @@ void main() {
     await pump(tester, hero(YearMonth(2026, 9)));
     expect(geometryOf(tester).previous, isEmpty);
   });
+
+  PacePainter painterOf(WidgetTester tester) => tester
+      .widgetList<CustomPaint>(find.byType(CustomPaint))
+      .map((paint) => paint.painter)
+      .whereType<PacePainter>()
+      .single;
+
+  testWidgets('R20.7 a curva anterior usa a cor própria e termina num ponto', (
+    tester,
+  ) async {
+    await pump(tester, chart(pace(previous: [200, 400]), showPrevious: true));
+
+    final painter = painterOf(tester);
+    final end = painter.geometry.previous.last;
+    expect(
+      (Canvas canvas) => painter.paint(canvas, const Size(320, 104)),
+      paints
+        ..path(color: VColors.light.comparison, strokeWidth: 2.5)
+        ..circle(x: end.dx, y: end.dy, color: VColors.light.comparison)
+        ..path(color: VColors.light.primary.withValues(alpha: 0.16))
+        ..path(color: VColors.light.primary, strokeWidth: 3.5),
+    );
+  });
+
+  Widget compared({
+    List<int> curve = const [100, 300],
+    List<int> previous = const [50, 12300],
+    bool discreet = false,
+  }) => MonthSummarySection(
+    data: data(october, pace(curve: curve, previous: previous)),
+    discreet: discreet,
+  );
+
+  final legend = find.byKey(const Key('pace-legend'));
+  final phrase = find.byKey(const Key('pace-difference'));
+  final previousChip = find.text('vs mês anterior');
+
+  for (final (name, previous, expected) in [
+    (
+      'a menos',
+      [50, 12300],
+      'R\$\u00a0120,00 a menos que em setembro até o dia 2',
+    ),
+    ('a mais', [50, 100], 'R\$\u00a02,00 a mais que em setembro até o dia 2'),
+    ('igual', [50, 300], 'Igual a setembro até o dia 2'),
+    ('mês curto', [50], 'R\$\u00a00,50 a mais que em setembro até o dia 1'),
+  ]) {
+    testWidgets('R20.7 $name: legenda e frase só com o chip ligado', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pump(tester, compared(previous: previous));
+      expect(legend, findsNothing);
+      expect(phrase, findsNothing);
+
+      await tester.tap(previousChip);
+      await tester.pump();
+      expect(
+        find.descendant(of: legend, matching: find.text('outubro')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: legend, matching: find.text('setembro')),
+        findsOneWidget,
+      );
+      expect(tester.widget<Text>(phrase).data, expected);
+      expect(
+        find.bySemanticsLabel(RegExp(RegExp.escape(expected))),
+        findsOneWidget,
+      );
+
+      await tester.tap(previousChip);
+      await tester.pump();
+      expect(legend, findsNothing);
+      expect(phrase, findsNothing);
+      semantics.dispose();
+    });
+  }
+
+  testWidgets('R13.5 R20.7 no modo discreto a frase some, também no leitor de '
+      'tela', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, compared(discreet: true));
+    await tester.tap(previousChip);
+    await tester.pump();
+
+    expect(legend, findsOneWidget);
+    expect(phrase, findsNothing);
+    expect(find.bySemanticsLabel(RegExp('a menos|a mais|Igual')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'\d,\d{2}')), findsNothing);
+    semantics.dispose();
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('R20.7 legenda e frase se leem em 320 dp a ${scale}x', (
+      tester,
+    ) async {
+      await pump(tester, compared(), textScale: scale);
+      await tester.tap(previousChip);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      final text = tester.widget<Text>(phrase).data!;
+      expectWholeWords(tester, phrase, text);
+      for (final name in ['outubro', 'setembro']) {
+        expectWholeWords(
+          tester,
+          find.descendant(of: legend, matching: find.text(name)),
+          name,
+        );
+      }
+    });
+  }
 }

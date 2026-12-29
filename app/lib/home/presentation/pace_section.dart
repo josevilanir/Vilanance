@@ -6,6 +6,7 @@ import '../../theme/tokens.dart';
 import '../application/home_providers.dart';
 import 'pace_chart.dart';
 import 'pace_footer.dart';
+import 'pace_legend.dart';
 
 class PaceSection extends StatefulWidget {
   const PaceSection({
@@ -37,13 +38,14 @@ class _PaceSectionState extends State<PaceSection>
 
   String _money(int cents) => formatBrl(cents, discreet: widget.discreet);
 
-  String get _semanticsLabel {
+  String _semanticsLabel(String? difference) {
     final curve = widget.pace.curve;
     final projected = widget.pace.projectedCents;
     return [
       'Gasto acumulado em ${monthName(widget.month)} até o dia '
           '${curve.length}: ${_money(curve.lastOrNull ?? 0)}.',
       if (projected != null) 'Projeção até o fim do mês: ${_money(projected)}.',
+      if (difference != null) '$difference.',
     ].join(' ');
   }
 
@@ -52,13 +54,22 @@ class _PaceSectionState extends State<PaceSection>
     super.build(context);
     final projected = widget.pace.projectedCents;
     final hasPrevious = widget.pace.previousCurve.any((cents) => cents != 0);
+    final isCompared = _showPrevious && hasPrevious;
+    final difference = isCompared
+        ? paceDifferenceText(
+            widget.month,
+            widget.pace.curve,
+            widget.pace.previousCurve,
+            discreet: widget.discreet,
+          )
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           container: true,
           image: true,
-          label: _semanticsLabel,
+          label: _semanticsLabel(difference),
           child: ExcludeSemantics(
             child: Column(
               children: [
@@ -66,11 +77,15 @@ class _PaceSectionState extends State<PaceSection>
                   key: const Key('pace-chart'),
                   month: widget.month,
                   pace: widget.pace,
-                  showPrevious: _showPrevious && hasPrevious,
+                  showPrevious: isCompared,
                   discreet: widget.discreet,
                 ),
                 const SizedBox(height: 4),
                 _Axis(widget.month),
+                if (isCompared) ...[
+                  const SizedBox(height: 8),
+                  PaceLegend(month: widget.month, difference: difference),
+                ],
               ],
             ),
           ),

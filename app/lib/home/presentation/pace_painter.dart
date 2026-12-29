@@ -58,6 +58,8 @@ class PacePainter extends CustomPainter {
   static const _dash = 3.0;
   static const _dashStep = 8.0;
   static const _dotRadius = 5.0;
+  static const _previousDotRadius = 3.5;
+  static const _areaAlpha = 0.16;
 
   final PaceGeometry geometry;
   final Offset? anchor;
@@ -70,9 +72,9 @@ class PacePainter extends CustomPainter {
       Offset(size.width, paceBottom),
       _stroke(colors.divider, 1),
     );
-    _line(canvas, geometry.previous, _stroke(colors.outline, 2));
+    _previous(canvas);
     _area(canvas);
-    _line(canvas, geometry.curve, _stroke(colors.primary, 2.5));
+    _line(canvas, geometry.curve, _stroke(colors.primary, 3.5));
     _projection(canvas);
     _dot(canvas);
   }
@@ -89,6 +91,17 @@ class PacePainter extends CustomPainter {
     canvas.drawPath(Path()..addPolygon(points, false), paint);
   }
 
+  void _previous(Canvas canvas) {
+    final points = geometry.previous;
+    if (points.isEmpty) return;
+    _line(canvas, points, _stroke(colors.comparison, 2.5));
+    canvas.drawCircle(
+      points.last,
+      _previousDotRadius,
+      Paint()..color = colors.comparison,
+    );
+  }
+
   void _area(Canvas canvas) {
     final points = geometry.curve;
     if (points.isEmpty) return;
@@ -99,7 +112,7 @@ class PacePainter extends CustomPainter {
     ];
     canvas.drawPath(
       Path()..addPolygon(area, true),
-      Paint()..color = colors.primary.withValues(alpha: 0.1),
+      Paint()..color = colors.primary.withValues(alpha: _areaAlpha),
     );
   }
 

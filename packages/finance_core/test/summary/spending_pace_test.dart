@@ -166,6 +166,31 @@ void main() {
     });
   });
 
+  group('R20.7 diferença até o mesmo dia', () {
+    test('R20.7 compara com o mesmo dia do mês anterior', () {
+      expect(paceDifference([100, 300], [50, 700, 9000]), (
+        day: 2,
+        cents: -400,
+      ));
+      expect(paceDifference([100, 900], [50, 700, 9000]), (day: 2, cents: 200));
+    });
+
+    test('R20.7 sem diferença dá zero', () {
+      expect(paceDifference([0, 700], [100, 700]), (day: 2, cents: 0));
+    });
+
+    test('R20.7 mês anterior mais curto para no último dia dele', () {
+      final current = [for (var d = 1; d <= 31; d++) d * 100];
+      final before = [for (var d = 1; d <= 28; d++) d * 10];
+      expect(paceDifference(current, before), (day: 28, cents: 2800 - 280));
+    });
+
+    test('R20.7 sem uma das curvas não há comparação', () {
+      expect(paceDifference([], [100]), isNull);
+      expect(paceDifference([100], []), isNull);
+    });
+  });
+
   group('R20.5 projeção', () {
     test('R20.5 421860 no dia 18 de 31 projeta 726537', () {
       expect(projection([entry(day(5), -421860)], today: day(18)), 726537);

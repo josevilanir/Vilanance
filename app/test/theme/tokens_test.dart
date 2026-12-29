@@ -65,6 +65,13 @@ void main() {
       }
     });
 
+    test('comparison tem contraste de 4,5:1 sobre surface1 ($mode)', () {
+      expect(
+        _contrast(c.comparison, c.surface1),
+        greaterThanOrEqualTo(_minTextContrast),
+      );
+    });
+
     test('onPrimary tem contraste de 4,5:1 sobre primary ($mode)', () {
       expect(
         _contrast(c.onPrimary, c.primary),
@@ -137,6 +144,16 @@ void main() {
     c.warningFill,
     c.dangerFill,
   ];
+
+  test('comparison muda com copyWith e chega ao outro tema no lerp', () {
+    const color = Color(0xFF123456);
+    expect(VColors.light.copyWith(comparison: color).comparison, color);
+    expect(VColors.light.copyWith().comparison, VColors.light.comparison);
+    expect(
+      VColors.light.lerp(VColors.dark, 1).comparison,
+      VColors.dark.comparison,
+    );
+  });
 
   test('trilho e preenchimentos da barra têm cores próprias', () {
     expect(budgetFillsOf(VColors.light), const [
